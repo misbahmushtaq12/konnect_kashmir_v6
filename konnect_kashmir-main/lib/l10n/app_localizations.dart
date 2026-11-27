@@ -2739,6 +2739,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When something changes for your business, you will see it here.'**
   String get noNotificationsBody;
+
+  /// No description provided for @deenGreetingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalamu Alaikum,'**
+  String get deenGreetingLine;
+
+  /// No description provided for @deenBlessing.
+  ///
+  /// In en, this message translates to:
+  /// **'May Allah accept your deeds.'**
+  String get deenBlessing;
+
+  /// No description provided for @deenQiblaDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Qibla Direction'**
+  String get deenQiblaDirection;
+
+  /// No description provided for @deenFromNorth.
+  ///
+  /// In en, this message translates to:
+  /// **'from North'**
+  String get deenFromNorth;
+
+  /// No description provided for @deenReadQuran.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Quran'**
+  String get deenReadQuran;
+
+  /// No description provided for @deenCloserToAllah.
+  ///
+  /// In en, this message translates to:
+  /// **'Get closer to Allah'**
+  String get deenCloserToAllah;
 }
 
 class _AppLocalizationsDelegate

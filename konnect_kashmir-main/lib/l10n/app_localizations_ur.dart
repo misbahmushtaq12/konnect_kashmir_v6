@@ -1572,4 +1572,22 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get noNotificationsBody =>
       'آپ کے کاروبار میں کچھ بدلنے پر یہاں نظر آئے گا۔';
+
+  @override
+  String get deenGreetingLine => 'السلام علیکم،';
+
+  @override
+  String get deenBlessing => 'اللہ آپ کے اعمال قبول فرمائے۔';
+
+  @override
+  String get deenQiblaDirection => 'قبلے کی سمت';
+
+  @override
+  String get deenFromNorth => 'شمال سے';
+
+  @override
+  String get deenReadQuran => 'قرآن پڑھیں';
+
+  @override
+  String get deenCloserToAllah => 'اللہ کے اور قریب ہوں';
 }

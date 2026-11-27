@@ -444,5 +444,11 @@
   "notificationsUnread": "{count} غیر پڑھی",
   "markAllRead": "سب کو پڑھا ہوا نشان زد کریں",
   "noNotificationsYet": "ابھی کوئی اطلاع نہیں",
-  "noNotificationsBody": "آپ کے کاروبار میں کچھ بدلنے پر یہاں نظر آئے گا۔"
+  "noNotificationsBody": "آپ کے کاروبار میں کچھ بدلنے پر یہاں نظر آئے گا۔",
+  "deenGreetingLine": "السلام علیکم،",
+  "deenBlessing": "اللہ آپ کے اعمال قبول فرمائے۔",
+  "deenQiblaDirection": "قبلے کی سمت",
+  "deenFromNorth": "شمال سے",
+  "deenReadQuran": "قرآن پڑھیں",
+  "deenCloserToAllah": "اللہ کے اور قریب ہوں"
 }

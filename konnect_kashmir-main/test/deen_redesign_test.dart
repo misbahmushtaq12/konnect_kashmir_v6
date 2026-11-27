@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konnect_kashmir/l10n/l10n.dart';
 import 'package:konnect_kashmir/providers/auth_provider.dart';
+import 'package:konnect_kashmir/screens/deen/deen_art.dart';
 import 'package:konnect_kashmir/screens/deen/deen_tab.dart';
 import 'package:konnect_kashmir/screens/deen/prayer_service.dart';
 import 'package:konnect_kashmir/screens/deen/weather_service.dart';
@@ -15,6 +16,8 @@ import 'package:konnect_kashmir/widgets/floating_nav_bar.dart';
 import 'package:konnect_kashmir/services/prayer_alarm/prayer_alarm_service.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
+import 'package:konnect_kashmir/widgets/app_header.dart';
+import 'package:konnect_kashmir/widgets/app_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,12 +45,18 @@ Map<String, Object> _saved() {
 }
 
 Widget _app(Widget home,
-    {ThemeData? theme, double textScale = 1.0, Locale? locale}) {
-  final auth = AuthProvider();
+    {ThemeData? theme,
+    double textScale = 1.0,
+    Locale? locale,
+    AuthProvider? auth}) {
+  // A signed-in [auth] is only for what the screen reads from it: LiveSync stays
+  // signed out, as it would otherwise need a real backend.
+  final live = LiveSync(AuthProvider());
+  auth ??= AuthProvider();
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthProvider>.value(value: auth),
-      ChangeNotifierProvider<LiveSync>.value(value: LiveSync(auth)),
+      ChangeNotifierProvider<LiveSync>.value(value: live),
     ],
     child: MaterialApp(
       theme: theme,
@@ -116,14 +125,27 @@ void main() {
       await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
       await _settle(tester);
 
-      // Header: logo, place (first part of the saved name), title.
-      expect(find.byType(Image), findsWidgets);
+      // The app's header with the logo, then the greeting (nobody is signed in
+      // here, so no name), the blessing and the mosque. With no weather card, the
+      // place (first part of the saved name) is named by the prayer times.
+      expect(
+          find.descendant(of: find.byType(AppHeader), matching: find.byType(Image)),
+          findsOneWidget);
+      expect(find.text('Assalamu Alaikum'), findsOneWidget);
+      expect(find.text('May Allah accept your deeds.'), findsOneWidget);
+      expect(find.byType(DeenMosqueArt), findsOneWidget);
+      expect(find.text('Deen'), findsNothing);
       expect(find.text('Srinagar'), findsOneWidget);
-      expect(find.text('Deen'), findsOneWidget);
 
-      // Qibla banner with the angle worked out from the saved place.
+      // Qibla card with the angle worked out from the saved place.
       final qibla = qiblaBearing(_lat, _lng).toStringAsFixed(1);
-      expect(find.text('Qibla: $qibla° from North'), findsOneWidget);
+      expect(find.text('Qibla Direction'), findsOneWidget);
+      expect(find.text('$qibla°'), findsOneWidget);
+      expect(find.text('from North'), findsOneWidget);
+      expect(
+          find.byWidgetPredicate((w) =>
+              w is Semantics && w.properties.label == 'Qibla: $qibla° from North'),
+          findsOneWidget);
       // The big dial is no longer on the page itself.
       expect(find.textContaining('Hold your phone flat'), findsNothing);
 
@@ -138,9 +160,10 @@ void main() {
       expect(find.text('Filter'), findsOneWidget);
       expect(find.text('View All'), findsNothing);
 
-      // Continue Reading is still there.
-      expect(find.text('Continue Reading'), findsOneWidget);
-      expect(find.text('Continue'), findsOneWidget);
+      // The Quran banner: nothing has been read yet.
+      expect(find.text('Read the Quran'), findsOneWidget);
+      expect(find.text('Get closer to Allah'), findsOneWidget);
+      expect(find.byType(DeenQuranArt), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });
@@ -151,7 +174,132 @@ void main() {
       await _settle(tester);
       expect(find.text('Srinagar'), findsOneWidget);
       expect(find.text('5:15 AM'), findsOneWidget);
+      expect(find.text('Read the Quran'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the sections come in order: greeting, Qibla, prayer times, '
+        'Quran, shortcuts', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
+      await _settle(tester);
+
+      final tops = [
+        for (final f in [
+          find.text('Assalamu Alaikum'),
+          find.byKey(const ValueKey('deen-qibla')),
+          find.text('Prayer Times'),
+          find.byKey(const ValueKey('deen-quran-banner')),
+          find.text('Duas'),
+        ])
+          tester.getTopLeft(f).dy,
+      ];
+      for (var i = 1; i < tops.length; i++) {
+        expect(tops[i], greaterThan(tops[i - 1]), reason: 'section $i');
+      }
+    });
+
+    for (final (w, scale) in [(360.0, 1.0), (320.0, 1.0), (320.0, 2.0)]) {
+      testWidgets('the five prayers share one row in equal columns '
+          '(${w.toInt()} wide, text x$scale)', (tester) async {
+        _phone(tester, w: w, h: 1400);
+        await tester.pumpWidget(
+            _app(const DeenTab(), theme: AppTheme.light, textScale: scale));
+        await _settle(tester);
+
+        final columns = [
+          for (var i = 0; i < 5; i++)
+            tester.getRect(find.byKey(ValueKey('deen-prayer-$i')))
+        ];
+        for (final c in columns) {
+          expect(c.width, closeTo(columns.first.width, 0.1), reason: 'equal');
+          expect(c.top, closeTo(columns.first.top, 0.1), reason: 'one row');
+          expect(c.left, greaterThanOrEqualTo(0));
+          expect(c.right, lessThanOrEqualTo(w), reason: 'inside the screen');
+        }
+        // Each time is drawn inside its own column.
+        final times = ['5:15 AM', '12:16 PM', '4:13 PM', '5:52 PM', '7:16 PM'];
+        for (var i = 0; i < 5; i++) {
+          final text = tester.getRect(find.text(times[i]));
+          expect(text.left, greaterThanOrEqualTo(columns[i].left - 0.5), reason: times[i]);
+          expect(text.right, lessThanOrEqualTo(columns[i].right + 0.5), reason: times[i]);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('only the next prayer is highlighted', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
+      await _settle(tester);
+
+      final lit = [
+        for (var i = 0; i < 5; i++)
+          ((tester
+                          .widget<AnimatedContainer>(
+                              find.byKey(ValueKey('deen-prayer-$i')))
+                          .decoration! as BoxDecoration)
+                      .color!
+                      .a >
+                  0)
+              ? i
+              : null
+      ].whereType<int>().toList();
+      expect(lit, hasLength(1));
+      // It is the one the countdown names.
+      final name = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'][lit.single];
+      expect(find.textContaining('Next: $name in'), findsOneWidget);
+    });
+
+    testWidgets("greets the signed-in user by their first name", (tester) async {
+      SharedPreferences.setMockInitialValues({
+        ..._saved(),
+        'access_token': 'test-token',
+        'user_phone': '+910000000000',
+        'user_id': 'test-user',
+        'user_name': 'Misbah Test',
+        'token_expires_at':
+            DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
+      });
+      final auth = AuthProvider()..blockLookup = (_, _) async => null;
+      await auth.restoreSession();
+      _phone(tester);
+      await tester.pumpWidget(
+          _app(const DeenTab(), theme: AppTheme.light, auth: auth));
+      await _settle(tester);
+
+      expect(find.text('Assalamu Alaikum,'), findsOneWidget);
+      expect(find.text('Misbah'), findsOneWidget);
+      expect(find.textContaining('Test'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
+      auth.dispose(); // stops its refresh timer
+    });
+
+    testWidgets('after some reading, the Quran banner offers to carry on',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        ..._saved(),
+        'quran_last_surah': 2,
+        'quran_last_ayah': 12,
+        'quran_surahs': jsonEncode([
+          {
+            'number': 2,
+            'name': 'البقرة',
+            'englishName': 'Al-Baqara',
+            'englishNameTranslation': 'The Cow',
+            'numberOfAyahs': 286,
+          },
+        ]),
+      });
+      _phone(tester);
+      await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
+      await _settle(tester);
+
       expect(find.text('Continue Reading'), findsOneWidget);
+      expect(find.text('Al-Baqara · Verse 12'), findsOneWidget);
+      expect(find.text('Read the Quran'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -231,8 +379,7 @@ void main() {
         Icons.headphones_rounded, // Audio
         Icons.volunteer_activism_rounded, // Duas
       ];
-      // .first: the book icon appears again, faintly, on the Continue card.
-      final centers = [for (final i in icons) tester.getCenter(find.byIcon(i).first)];
+      final centers = [for (final i in icons) tester.getCenter(find.byIcon(i))];
       for (final c in centers) {
         expect((c.dy - centers.first.dy).abs(), lessThan(1), reason: 'one row');
         expect(c.dx, inInclusiveRange(0, 360));
@@ -281,7 +428,7 @@ void main() {
       await _settle(tester);
 
       final qibla = qiblaBearing(_lat, _lng).toStringAsFixed(1);
-      await tester.tap(find.text('Qibla: $qibla° from North'));
+      await tester.tap(find.byKey(const ValueKey('deen-qibla')));
       await tester.pumpAndSettle();
 
       // The sheet has the angle line and the hint of the old dial card.
@@ -298,12 +445,71 @@ void main() {
       await _settle(tester);
       expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
       expect(find.byTooltip('Home'), findsNothing);
-      // Place and credits are still on the top line, the logo leads it.
-      expect(find.text('Srinagar'), findsOneWidget);
-      final logo = find.descendant(of: find.byType(DeenTab), matching: find.byType(Image)).first;
+      final logo = find.descendant(of: find.byType(AppHeader), matching: find.byType(Image));
       expect(tester.getTopLeft(logo).dx, closeTo(16, 1));
+      expect(tester.getTopLeft(find.text('Assalamu Alaikum')).dx, closeTo(16, 1));
+      // The mosque runs to the far edge of the screen, past the margin.
+      expect(tester.getRect(find.byType(DeenMosqueArt)).right, closeTo(360, 0.5));
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group("the app's own design", () {
+    testWidgets('the logo sits exactly where Home has it', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app(const MainShell(), theme: AppTheme.light));
+      await _settle(tester);
+
+      // The logo of whichever tab is showing (hidden tabs are skipped).
+      Rect logo() => tester.getRect(find.descendant(
+          of: find.byType(AppHeader), matching: find.byType(Image)));
+      Rect header() => tester.getRect(find.byType(AppHeader));
+      final homeHeader = header();
+      final homeLogo = logo();
+
+      MainShell.tabRequest.value = MainShell.tabDeen;
+      await _settle(tester);
+      expect(header(), homeHeader);
+      expect(logo().topLeft, homeLogo.topLeft);
+      expect(logo().height, homeLogo.height);
+    });
+
+    for (final (name, theme) in [('light', AppTheme.light), ('dark', AppTheme.dark)]) {
+      testWidgets('$name: the shared background, card and gradient, no colours '
+          'of its own', (tester) async {
+        _phone(tester, h: 1400);
+        await tester.pumpWidget(_app(const DeenTab(), theme: theme));
+        await _settle(tester);
+
+        // Nothing paints over the app's background (and its Chinar leaf).
+        expect(
+            find.descendant(
+                of: find.byType(DeenTab),
+                matching: find.byWidgetPredicate((w) =>
+                    w is ColoredBox && w.color.a == 1)),
+            findsNothing);
+        // The prayer times sit on the app's standard card.
+        expect(
+            find.ancestor(
+                of: find.text('Prayer Times'), matching: find.byType(AppCard)),
+            findsOneWidget);
+        // The Qibla card and the Quran banner share the app's teal gradient.
+        for (final key in ['deen-qibla', 'deen-quran-banner']) {
+          final box = tester.widget<Container>(find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byWidgetPredicate((w) =>
+                  w is Container &&
+                  (w.decoration as BoxDecoration?)?.gradient != null)));
+          final decoration = box.decoration! as BoxDecoration;
+          expect((decoration.gradient! as LinearGradient).colors,
+              [AppColors.primary, AppColors.primaryDark],
+              reason: key);
+          expect(decoration.borderRadius, BorderRadius.circular(AppRadius.lg),
+              reason: key);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('the bottom bar', () {
@@ -361,7 +567,7 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
       await _settle(tester);
       final capsule = tester.getRect(find.byKey(FloatingNavBar.pillKey));
-      expect(tester.getBottomLeft(find.text('Continue Reading')).dy, lessThanOrEqualTo(capsule.top));
+      expect(tester.getBottomLeft(find.text('Duas')).dy, lessThanOrEqualTo(capsule.top));
     });
 
     testWidgets("the bar's Home takes you home from Deen, and its Deen item comes back",
@@ -409,8 +615,8 @@ void main() {
         // The page scrolls to its end above the bar.
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
         await _settle(tester);
-        expect(find.text('Continue Reading'), findsOneWidget);
-        expect(tester.getBottomLeft(find.text('Continue Reading')).dy,
+        expect(find.text('Duas'), findsOneWidget);
+        expect(tester.getBottomLeft(find.text('Duas')).dy,
             lessThanOrEqualTo(tester.getRect(find.byType(FloatingNavBar)).top));
         expect(tester.takeException(), isNull, reason: 'no overflow');
       });

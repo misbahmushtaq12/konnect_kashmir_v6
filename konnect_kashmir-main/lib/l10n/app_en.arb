@@ -756,5 +756,11 @@
   },
   "markAllRead": "Mark all as read",
   "noNotificationsYet": "No notifications yet",
-  "noNotificationsBody": "When something changes for your business, you will see it here."
+  "noNotificationsBody": "When something changes for your business, you will see it here.",
+  "deenGreetingLine": "Assalamu Alaikum,",
+  "deenBlessing": "May Allah accept your deeds.",
+  "deenQiblaDirection": "Qibla Direction",
+  "deenFromNorth": "from North",
+  "deenReadQuran": "Read the Quran",
+  "deenCloserToAllah": "Get closer to Allah"
 }

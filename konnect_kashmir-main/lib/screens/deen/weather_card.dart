@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_widgets.dart';
+import 'deen_art.dart';
 import 'weather_service.dart';
 
 /// The name of a kind of weather in the app's language.
@@ -19,39 +21,20 @@ String weatherKindName(AppLocalizations l, WeatherKind k) => switch (k) {
       WeatherKind.storm => l.weatherStorm,
     };
 
-IconData weatherIcon(WeatherKind k, {bool night = false}) => switch (k) {
-      WeatherKind.clear => night ? Icons.nightlight_round : Icons.wb_sunny_rounded,
-      WeatherKind.partlyCloudy =>
-        night ? Icons.nights_stay_rounded : Icons.wb_cloudy_rounded,
-      WeatherKind.cloudy => Icons.cloud_rounded,
-      WeatherKind.drizzle => Icons.grain_rounded,
-      WeatherKind.rain => Icons.water_drop_rounded,
-      WeatherKind.thunderstorm => Icons.thunderstorm_rounded,
-      WeatherKind.snow => Icons.ac_unit_rounded,
-      WeatherKind.fog => Icons.foggy,
-      WeatherKind.haze => Icons.blur_on_rounded,
-      WeatherKind.dust => Icons.air_rounded,
-      WeatherKind.storm => Icons.tornado_rounded,
-    };
-
-Color weatherColor(WeatherKind k, {bool night = false}) => switch (k) {
-      WeatherKind.clear => night ? const Color(0xFF6C63D9) : const Color(0xFFF2B01E),
-      WeatherKind.partlyCloudy =>
-        night ? const Color(0xFF6C63D9) : const Color(0xFFF08A3C),
-      WeatherKind.drizzle ||
-      WeatherKind.rain ||
-      WeatherKind.thunderstorm =>
-        const Color(0xFF29A3E0),
-      WeatherKind.snow => const Color(0xFF1BB5C9),
-      _ => const Color(0xFF5F7D95),
-    };
-
-/// What the Deen weather card shows inside its frame: the temperature and the
-/// sky, how it feels, the humidity and wind, and the sun's rise and set (useful
-/// beside Fajr and Maghrib).
+/// The weather on the Deen screen, in two cards side by side. On the left the
+/// sky, the temperature, how it feels and the place; on the right the humidity
+/// and wind, and the sun's rise and set (useful beside Fajr and Maghrib).
+/// With large text or a very narrow screen the two cards stack.
 class WeatherCardBody extends StatelessWidget {
   final WeatherNow weather;
-  const WeatherCardBody({super.key, required this.weather});
+
+  /// The name of the place the reading is for; no line when null.
+  final String? place;
+
+  const WeatherCardBody({super.key, required this.weather, this.place});
+
+  /// The space between the two cards.
+  static const double _gap = 10;
 
   /// 6:12 AM from minutes after midnight, the way the prayer times are written.
   static String clock(int minutes) {
@@ -72,87 +55,157 @@ class WeatherCardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: l.deenWeather,
+      child: LayoutBuilder(builder: (context, box) {
+        if (largeText || box.maxWidth < 300) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _skyCard(context),
+              const SizedBox(height: _gap),
+              _airCard(context),
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(flex: 53, child: _skyCard(context)),
+            const SizedBox(width: _gap),
+            Expanded(flex: 47, child: _airCard(context)),
+          ]),
+        );
+      }),
+    );
+  }
+
+  Widget _skyCard(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
     final w = weather;
-    final tint = weatherColor(w.kind, night: w.isNight);
-    final muted = cs.onSurface.withValues(alpha: 0.65);
+    final small = TextStyle(
+        fontSize: AppText.caption,
+        height: 1.25,
+        color: cs.onSurface.withValues(alpha: 0.65));
 
-    Widget stat(IconData icon, String label, String value) => Expanded(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, size: 18, color: AppColors.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label,
-                    style: TextStyle(fontSize: AppText.caption, color: muted)),
-                Text(value,
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                        fontSize: AppText.body,
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(10, 12, 8, 12),
+      child: Row(children: [
+        DeenWeatherArt(kind: w.kind, night: w.isNight, width: 54),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text('${_deg(w.tempC)}°C',
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                          fontSize: AppText.titleLg,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                          color: cs.onSurface)),
+                ),
+                const SizedBox(height: 2),
+                Text(weatherKindName(l, w.kind),
+                    style: const TextStyle(
+                        fontSize: AppText.secondary,
+                        height: 1.2,
                         fontWeight: FontWeight.w700,
-                        color: cs.onSurface)),
+                        color: AppColors.primary)),
+                if (w.feelsLikeC != null)
+                  Text(l.weatherFeelsLike(_withDegree(context, w.feelsLikeC!)),
+                      style: small),
+                if (place != null) ...[
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    const Icon(Icons.location_on_rounded,
+                        size: 13, color: AppColors.primary),
+                    const SizedBox(width: 2),
+                    Flexible(
+                      child: Text(place!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: small),
+                    ),
+                  ]),
+                ],
               ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _airCard(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final w = weather;
+    final label = TextStyle(
+        fontSize: AppText.caption,
+        height: 1.2,
+        color: cs.onSurface.withValues(alpha: 0.65));
+    TextStyle value(double size) => TextStyle(
+        fontSize: size,
+        height: 1.25,
+        fontWeight: FontWeight.w700,
+        color: cs.onSurface);
+
+    Widget stat(IconData icon, String name, String reading) => Row(children: [
+          Icon(icon, size: 18, color: AppColors.primary),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: label),
+                  Text(reading,
+                      textDirection: TextDirection.ltr,
+                      style: value(AppText.body)),
+                ]),
+          ),
+        ]);
+
+    Widget sun(String name, int minutes) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: label),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(clock(minutes),
+                  textDirection: TextDirection.ltr,
+                  style: value(AppText.secondary)),
             ),
           ]),
         );
 
-    final hasSun = w.sunriseMin != null && w.sunsetMin != null;
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(l.deenWeather,
-          style: TextStyle(
-              fontSize: AppText.heading,
-              fontWeight: FontWeight.w800,
-              color: cs.onSurface)),
-      const SizedBox(height: 10),
-      Row(children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: tint.withValues(alpha: 0.14),
-          ),
-          child: Icon(weatherIcon(w.kind, night: w.isNight), size: 30, color: tint),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${_deg(w.tempC)}°C',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                    fontSize: AppText.titleLg,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
-                    color: cs.onSurface)),
-            const SizedBox(height: 2),
-            Text(weatherKindName(l, w.kind),
-                style: TextStyle(
-                    fontSize: AppText.body,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary)),
-            if (w.feelsLikeC != null)
-              Text(l.weatherFeelsLike(_withDegree(context, w.feelsLikeC!)),
-                  style: TextStyle(fontSize: AppText.caption, color: muted)),
-          ]),
-        ),
-      ]),
-      const SizedBox(height: 14),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         stat(Icons.water_drop_outlined, l.weatherHumidity, '${w.humidity}%'),
-        const SizedBox(width: 12),
+        const SizedBox(height: 4),
         stat(Icons.air_rounded, l.weatherWind,
             l.weatherWindValue(w.windKmh.round().toString())),
+        if (w.sunriseMin != null && w.sunsetMin != null) ...[
+          Divider(
+              height: 10,
+              thickness: 1,
+              color: cs.onSurface.withValues(alpha: 0.08)),
+          Row(children: [
+            sun(l.weatherSunrise, w.sunriseMin!),
+            const SizedBox(width: 6),
+            sun(l.weatherSunset, w.sunsetMin!),
+          ]),
+        ],
       ]),
-      if (hasSun) ...[
-        const SizedBox(height: 12),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          stat(Icons.wb_twilight_rounded, l.weatherSunrise, clock(w.sunriseMin!)),
-          const SizedBox(width: 12),
-          stat(Icons.nights_stay_rounded, l.weatherSunset, clock(w.sunsetMin!)),
-        ]),
-      ],
-    ]);
+    );
   }
 }

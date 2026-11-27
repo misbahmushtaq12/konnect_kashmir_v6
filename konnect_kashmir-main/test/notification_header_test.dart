@@ -5,6 +5,7 @@ import 'package:konnect_kashmir/l10n/l10n.dart';
 import 'package:konnect_kashmir/providers/auth_provider.dart';
 import 'package:konnect_kashmir/providers/locale_provider.dart';
 import 'package:konnect_kashmir/providers/theme_provider.dart';
+import 'package:konnect_kashmir/screens/deen/deen_tab.dart';
 import 'package:konnect_kashmir/screens/deen/weather_service.dart';
 import 'package:konnect_kashmir/screens/main_shell.dart';
 import 'package:konnect_kashmir/screens/my_business_tab.dart';
@@ -100,6 +101,29 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     // The title of the header is where it was.
     expect(find.text('My Business'), findsWidgets);
+    final bell = tester.getRect(find.byType(NotificationBell));
+    expect(bell.size, const Size(44, 44));
+    expect(bell.top, lessThan(120), reason: 'in the header, at the top');
+    expect(bell.right, lessThanOrEqualTo(390));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Deen: the bell is in the header too, with the unread count', (
+    tester,
+  ) async {
+    backend.rows.addAll([note('a'), note('b')]);
+    inbox.setUser('u1');
+    await shell(tester);
+    MainShell.tabRequest.value = MainShell.tabDeen;
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    // Only the showing tab is looked at (Home's own bell is hidden with it).
+    expect(find.byType(DeenTab), findsOneWidget);
+    expect(find.byType(NotificationBell), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     final bell = tester.getRect(find.byType(NotificationBell));
     expect(bell.size, const Size(44, 44));
     expect(bell.top, lessThan(120), reason: 'in the header, at the top');

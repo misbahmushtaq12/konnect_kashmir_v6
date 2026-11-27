@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:konnect_kashmir/l10n/l10n.dart';
 import 'package:konnect_kashmir/providers/auth_provider.dart';
+import 'package:konnect_kashmir/screens/deen/deen_art.dart';
 import 'package:konnect_kashmir/screens/deen/deen_tab.dart';
 import 'package:konnect_kashmir/screens/deen/weather_card.dart';
 import 'package:konnect_kashmir/screens/deen/weather_service.dart';
@@ -576,9 +577,18 @@ void main() {
       await _settle(tester);
     }
 
+    /// The small picture of the sky on the weather card.
+    DeenWeatherArt art(WidgetTester tester) =>
+        tester.widget<DeenWeatherArt>(find.byType(DeenWeatherArt));
+
     testWidgets('shows the reading, below the prayer times, with no data-source line', (tester) async {
       await open(tester, _metAt(_t1340));
-      expect(find.text('Weather'), findsOneWidget);
+      expect(find.byType(WeatherCardBody), findsOneWidget);
+      // The place is named on the weather card, and only once on the screen.
+      expect(
+          find.descendant(of: find.byType(WeatherCardBody), matching: find.text('Srinagar')),
+          findsOneWidget);
+      expect(find.text('Srinagar'), findsOneWidget);
       expect(find.text('18°C'), findsOneWidget);
       expect(find.text('Partly cloudy'), findsOneWidget);
       expect(find.text('Humidity'), findsOneWidget);
@@ -589,15 +599,22 @@ void main() {
       expect(find.text('6:51 AM'), findsOneWidget);
       expect(find.text('Sunset'), findsOneWidget);
       expect(find.text('5:37 PM'), findsOneWidget);
-      expect(find.byIcon(Icons.wb_cloudy_rounded), findsOneWidget);
+      expect(art(tester).kind, WeatherKind.partlyCloudy);
+      expect(art(tester).night, isFalse);
       expect(find.textContaining('MET Norway'), findsNothing);
       expect(find.textContaining('OpenWeather'), findsNothing);
 
-      // The prayer times are still there, and the card sits below them.
+      // The prayer times are still there, and the cards sit below them.
       expect(find.text('5:15 AM'), findsOneWidget);
       final prayerBottom = tester.getBottomLeft(find.text('Isha').last).dy;
-      final weatherTop = tester.getTopLeft(find.text('Weather')).dy;
+      final weatherTop = tester.getTopLeft(find.byType(WeatherCardBody)).dy;
       expect(weatherTop, greaterThan(prayerBottom));
+      // Side by side on a normal phone.
+      expect(
+          (tester.getCenter(find.text('18°C')).dy - tester.getCenter(find.text('38%')).dy).abs(),
+          lessThan(60));
+      expect(tester.getCenter(find.text('38%')).dx,
+          greaterThan(tester.getCenter(find.text('18°C')).dx));
       expect(tester.takeException(), isNull);
     });
 
@@ -611,18 +628,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a night sky has the night icon', (tester) async {
+    testWidgets('a night sky has the night picture', (tester) async {
       await open(tester, _one('clearsky_night', temp: 6));
       expect(find.text('Clear sky'), findsOneWidget);
-      expect(find.byIcon(Icons.nightlight_round), findsOneWidget);
+      expect(art(tester).kind, WeatherKind.clear);
+      expect(art(tester).night, isTrue);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('with no reading and no network the card stays away, quietly', (tester) async {
       await open(tester, null);
-      expect(find.text('Weather'), findsNothing);
+      expect(find.byType(WeatherCardBody), findsNothing);
       expect(find.text('5:15 AM'), findsOneWidget);
-      expect(find.text('Continue Reading'), findsOneWidget);
+      // The place is then named by the prayer times instead.
+      expect(find.text('Srinagar'), findsOneWidget);
+      expect(find.text('Read the Quran'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -655,7 +675,7 @@ void main() {
         fetchedAt: _t1340,
       );
       await open(tester, noSun);
-      expect(find.text('Weather'), findsOneWidget);
+      expect(find.byType(WeatherCardBody), findsOneWidget);
       expect(find.text('Sunrise'), findsNothing);
       expect(find.text('Sunset'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -667,7 +687,10 @@ void main() {
     ]) {
       testWidgets('is in the app language ($lang)', (tester) async {
         await open(tester, _metAt(_t1340), locale: Locale(lang));
-        expect(find.text(title), findsOneWidget);
+        // "Weather" is no longer a heading on screen; a screen reader still says it.
+        expect(
+            find.byWidgetPredicate((w) => w is Semantics && w.properties.label == title),
+            findsOneWidget);
         expect(find.text(kind), findsOneWidget);
         expect(find.text(wind), findsOneWidget);
         expect(find.text('18°C'), findsOneWidget);
@@ -685,10 +708,10 @@ void main() {
         await open(tester, _one('cloudy', temp: 2, rh: 60, wind: 6),
             theme: dark ? AppTheme.dark : AppTheme.light, scale: scale, width: w);
         // With large text the card is further down the list: scroll to it.
-        await tester.scrollUntilVisible(find.text('Weather'), 300,
+        await tester.scrollUntilVisible(find.byType(WeatherCardBody), 300,
             scrollable: find.byType(Scrollable).first);
         await _settle(tester);
-        expect(find.text('Weather'), findsOneWidget);
+        expect(find.byType(WeatherCardBody), findsOneWidget);
         expect(find.text('2°C'), findsOneWidget);
         expect(find.textContaining('Feels like'), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'no overflow');
@@ -705,12 +728,22 @@ void main() {
       expect(WeatherCardBody.clock(23 * 60 + 59), '11:59 PM');
     });
 
-    test('every kind has an icon and a colour, day and night', () {
-      for (final k in WeatherKind.values) {
-        for (final night in [false, true]) {
-          expect(weatherIcon(k, night: night), isA<IconData>(), reason: '$k');
-          expect(weatherColor(k, night: night), isA<Color>(), reason: '$k');
-        }
+    testWidgets('every kind of weather has a picture, day and night, in both themes',
+        (tester) async {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: theme,
+          home: SingleChildScrollView(
+            child: Wrap(children: [
+              for (final k in WeatherKind.values)
+                for (final night in [false, true])
+                  DeenWeatherArt(kind: k, night: night),
+            ]),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.byType(DeenWeatherArt), findsNWidgets(WeatherKind.values.length * 2));
+        expect(tester.takeException(), isNull);
       }
     });
   });

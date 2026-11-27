@@ -1565,4 +1565,22 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get noNotificationsBody =>
       'आपके व्यवसाय में कुछ बदलने पर यहाँ दिखेगा।';
+
+  @override
+  String get deenGreetingLine => 'अस्सलामु अलैकुम,';
+
+  @override
+  String get deenBlessing => 'अल्लाह आपके आमाल क़बूल फ़रमाए।';
+
+  @override
+  String get deenQiblaDirection => 'क़िब्ले की दिशा';
+
+  @override
+  String get deenFromNorth => 'उत्तर से';
+
+  @override
+  String get deenReadQuran => 'क़ुरआन पढ़ें';
+
+  @override
+  String get deenCloserToAllah => 'अल्लाह के और क़रीब आएँ';
 }

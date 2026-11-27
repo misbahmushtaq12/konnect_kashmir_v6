@@ -1568,4 +1568,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noNotificationsBody =>
       'When something changes for your business, you will see it here.';
+
+  @override
+  String get deenGreetingLine => 'Assalamu Alaikum,';
+
+  @override
+  String get deenBlessing => 'May Allah accept your deeds.';
+
+  @override
+  String get deenQiblaDirection => 'Qibla Direction';
+
+  @override
+  String get deenFromNorth => 'from North';
+
+  @override
+  String get deenReadQuran => 'Read the Quran';
+
+  @override
+  String get deenCloserToAllah => 'Get closer to Allah';
 }

@@ -444,5 +444,11 @@
   "notificationsUnread": "{count} अपठित",
   "markAllRead": "सभी को पढ़ा हुआ चिह्नित करें",
   "noNotificationsYet": "अभी कोई सूचना नहीं",
-  "noNotificationsBody": "आपके व्यवसाय में कुछ बदलने पर यहाँ दिखेगा।"
+  "noNotificationsBody": "आपके व्यवसाय में कुछ बदलने पर यहाँ दिखेगा।",
+  "deenGreetingLine": "अस्सलामु अलैकुम,",
+  "deenBlessing": "अल्लाह आपके आमाल क़बूल फ़रमाए।",
+  "deenQiblaDirection": "क़िब्ले की दिशा",
+  "deenFromNorth": "उत्तर से",
+  "deenReadQuran": "क़ुरआन पढ़ें",
+  "deenCloserToAllah": "अल्लाह के और क़रीब आएँ"
 }

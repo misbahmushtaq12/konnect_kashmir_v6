@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../l10n/l10n.dart';
 import '../../services/customer_location.dart';
@@ -19,8 +20,10 @@ import '../../widgets/app_overlays.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/error_retry.dart';
 import '../../widgets/floating_nav_bar.dart';
+import '../../widgets/notification_bell.dart';
 import '../../services/deen_events.dart';
 import 'audio_screen.dart';
+import 'deen_art.dart';
 import 'duas_screen.dart';
 import 'prayer_alarm_sheet.dart';
 import 'prayer_service.dart';
@@ -334,7 +337,9 @@ class _DeenTabState extends State<DeenTab> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final hPad = size.width > 600 ? size.width * 0.10 : 16.0;
+    // The same page margin as Home, so the logo sits in the same spot on both.
+    final hPad = size.width > 600 ? size.width * 0.12 : 16.0;
+    final showWeather = _weather != null && _problem == null;
 
     return SafeArea(
       // (No bottom inset here: the list pads its own end, so it can scroll
@@ -350,23 +355,23 @@ class _DeenTabState extends State<DeenTab> {
               physics: const AlwaysScrollableScrollPhysics(
                   parent: BouncingScrollPhysics()),
               padding: EdgeInsets.fromLTRB(
-                  hPad, 8, hPad, FloatingNavBar.bottomClearance(context)),
+                  hPad, 12, hPad, FloatingNavBar.bottomClearance(context)),
               children: [
                 _header(),
-                const SizedBox(height: 14),
+                _greeting(hPad),
                 if (_qibla != null) ...[
                   _qiblaBanner(),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: _gap),
                 ],
                 _prayerCard(),
-                const SizedBox(height: 14),
-                if (_weather != null && _problem == null) ...[
-                  _DeenCard(child: WeatherCardBody(weather: _weather!)),
-                  const SizedBox(height: 14),
+                const SizedBox(height: _gap),
+                if (showWeather) ...[
+                  WeatherCardBody(weather: _weather!, place: _placeName()),
+                  const SizedBox(height: _gap),
                 ],
+                _quranBanner(),
+                const SizedBox(height: _gap),
                 _tiles(),
-                const SizedBox(height: 14),
-                _continueCard(),
               ],
             ),
           ),
@@ -375,11 +380,24 @@ class _DeenTabState extends State<DeenTab> {
     );
   }
 
-  /// The Konnect Kashmir logo (light on the dark theme).
+  /// The space between one card and the next.
+  static const double _gap = 10;
+
+  /// The town of the saved or current place; the coordinates until the name is
+  /// known, and null before there is a place at all.
+  String? _placeName() {
+    final place = _place;
+    if (place != null) return place.split(',').first.trim();
+    final pos = _pos;
+    if (pos == null) return null;
+    return '${pos.latitude.toStringAsFixed(2)}, ${pos.longitude.toStringAsFixed(2)}';
+  }
+
+  /// The Konnect Kashmir logo (light on the dark theme), as Home shows it.
   Widget _logo() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final logo = Image.asset('assets/images/konnectkashmir.png',
-        cacheHeight: 192, height: 44);
+        cacheHeight: 384, height: 56);
     if (!isDark) return logo;
     return ColorFiltered(
       colorFilter: const ColorFilter.matrix([
@@ -392,60 +410,93 @@ class _DeenTabState extends State<DeenTab> {
     );
   }
 
-  /// A compact top line (logo, place, credits), then the title and the greeting.
+  /// The app's top line, as on Home: the logo, then the notification bell (it
+  /// draws nothing for a signed-out user) and the credits.
   Widget _header() {
+    final credits = context.watch<LiveSync>().credits;
+    return AppHeader(
+      leading: _logo(),
+      actions: [
+        const NotificationBell(),
+        if (credits != null) CreditChip(credits),
+      ],
+    );
+  }
+
+  /// The greeting and the user's name, with a mosque fading in beside them. The
+  /// text is styled like the headline on Home.
+  Widget _greeting(double hPad) {
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
-    final credits = context.watch<LiveSync>().credits;
     final first =
         (context.watch<AuthProvider>().user?.name ?? '').trim().split(' ').first;
-    final place = _place != null
-        ? _place!.split(',').first.trim()
-        : (_pos == null
-            ? l.deenLocating
-            : '${_pos!.latitude.toStringAsFixed(2)}, ${_pos!.longitude.toStringAsFixed(2)}');
+    final width = MediaQuery.sizeOf(context).width;
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        _logo(),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.location_on_rounded,
-                  size: 18, color: AppColors.primary),
-              const SizedBox(width: 2),
-              Flexible(
-                child: Text(place,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: AppText.secondary,
-                        fontWeight: FontWeight.w700,
-                        color: cs.onSurface)),
-              ),
-            ]),
-          ),
+    return Stack(clipBehavior: Clip.none, children: [
+      // It reaches the edge of the screen, past the page margin.
+      PositionedDirectional(
+        end: -hPad,
+        top: 0,
+        bottom: 0,
+        width: math.min(width * (width < 340 ? 0.54 : 0.60), 250),
+        child: const ExcludeSemantics(
+            child: IgnorePointer(child: DeenMosqueArt())),
+      ),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 108),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (first.isEmpty)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: width * 0.62),
+                    child: Text(l.deenGreeting,
+                        style: TextStyle(
+                            fontSize: AppText.titleLg,
+                            fontWeight: FontWeight.w800,
+                            height: 1.15,
+                            letterSpacing: -0.5,
+                            color: cs.onSurface)),
+                  )
+                else ...[
+                  Text(l.deenGreetingLine,
+                      style: TextStyle(
+                          fontSize: AppText.title,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                          letterSpacing: -0.5,
+                          color: cs.onSurface)),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: width * 0.64),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(first,
+                          maxLines: 1,
+                          style: const TextStyle(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w800,
+                              height: 1.15,
+                              letterSpacing: -0.8,
+                              color: AppColors.primary)),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: width * 0.60),
+                  child: Text(l.deenBlessing,
+                      style: TextStyle(
+                          fontSize: AppText.secondary,
+                          height: 1.35,
+                          color: cs.onSurface.withValues(alpha: 0.7))),
+                ),
+              ]),
         ),
-        if (credits != null) ...[
-          const SizedBox(width: 8),
-          CreditChip(credits),
-        ],
-      ]),
-      const SizedBox(height: 14),
-      Text(l.navDeen,
-          style: TextStyle(
-              fontSize: AppText.titleLg,
-              fontWeight: FontWeight.w800,
-              color: cs.onSurface)),
-      const SizedBox(height: 2),
-      Text(first.isEmpty ? l.deenGreeting : '${l.deenGreeting}, $first',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-              fontSize: AppText.body,
-              color: cs.onSurface.withValues(alpha: 0.65))),
+      ),
     ]);
   }
 
@@ -502,31 +553,39 @@ class _DeenTabState extends State<DeenTab> {
 
 
   static const List<IconData> _prayerIcons = [
-    Icons.wb_twilight_rounded, // Fajr
-    Icons.wb_sunny_rounded, // Dhuhr
-    Icons.brightness_medium_rounded, // Asr
-    Icons.nights_stay_rounded, // Maghrib
+    LucideIcons.sunrise, // Fajr
+    Icons.light_mode_rounded, // Dhuhr
+    Icons.wb_sunny_rounded, // Asr
+    LucideIcons.sunset, // Maghrib
     Icons.dark_mode_rounded, // Isha
   ];
 
   Widget _prayerCard() {
     final cs = Theme.of(context).colorScheme;
+    final muted = cs.onSurface.withValues(alpha: 0.65);
+    final divider = cs.onSurface.withValues(alpha: 0.08);
     final l = context.l10n;
     final locale = Localizations.localeOf(context).toString();
 
     if (_loading) {
       return AppCard(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(14),
         child: Column(children: [
-          const Skeleton(height: 18, radius: 6),
-          const SizedBox(height: 10),
+          const Skeleton(height: 18, width: 180, radius: 6),
+          const SizedBox(height: 12),
+          Row(children: [
+            for (var i = 0; i < 5; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              const Expanded(
+                  child: Skeleton(height: 74, radius: AppRadius.sm)),
+            ],
+          ]),
+          const SizedBox(height: 12),
           const Skeleton(height: 14, width: 160, radius: 6),
-          const SizedBox(height: 16),
-          const Skeleton(height: 64, radius: AppRadius.md),
-          const SizedBox(height: 10),
-          for (var i = 0; i < 5; i++) ...[
-            const Skeleton(height: 38, radius: AppRadius.sm),
+          if (_pos == null) ...[
             const SizedBox(height: 8),
+            Text(l.deenLocating,
+                style: TextStyle(fontSize: AppText.caption, color: muted)),
           ],
         ]),
       );
@@ -547,20 +606,125 @@ class _DeenTabState extends State<DeenTab> {
       l.prayerMaghrib,
       l.prayerIsha
     ];
-    final date = DateFormat.yMMMMEEEEd(locale).format(_now);
-    final highlight = AppColors.primary.withValues(
-        alpha: Theme.of(context).brightness == Brightness.dark ? 0.20 : 0.12);
+    final date = DateFormat.MMMEd(locale).format(_now);
+    // The place is on the weather card; without that card it is shown here.
+    final place = _weather == null ? _placeName() : null;
+    final small =
+        TextStyle(fontSize: AppText.caption, height: 1.3, color: muted);
 
-    return _DeenCard(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 2),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Title on one side, today's date on the other.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(children: [
+            const Icon(Icons.mosque_rounded,
+                size: 22, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(l.deenPrayerTimes,
+                    style: TextStyle(
+                        fontSize: AppText.heading,
+                        fontWeight: FontWeight.w800,
+                        color: cs.onSurface)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 112),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(date,
+                    style: TextStyle(
+                        fontSize: AppText.secondary,
+                        fontWeight: FontWeight.w600,
+                        color: muted)),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.calendar_month_outlined,
+                size: 18, color: AppColors.primary),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        // The five prayers in equal columns, the next one highlighted.
+        LayoutBuilder(builder: (context, box) {
+          final times = [for (final t in day.times) _12h(t)];
+          // A column: a fifth of the row, less the lines and its own padding.
+          final size =
+              _prayerTextSize([...names, ...times], (box.maxWidth - 4) / 5 - 4);
+          return IntrinsicHeight(
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = 0; i < 5; i++) ...[
+                if (i > 0)
+                  // No line beside the highlight.
+                  Container(
+                    width: 1,
+                    margin: const EdgeInsets.symmetric(vertical: 14),
+                    color: i == next.index || i - 1 == next.index
+                        ? Colors.transparent
+                        : divider,
+                  ),
+                Expanded(
+                  child: _prayerColumn(i,
+                      name: names[i],
+                      time: times[i],
+                      fontSize: size,
+                      next: i == next.index),
+                ),
+              ],
+            ]),
+          );
+        }),
+        const SizedBox(height: 8),
+        Divider(height: 1, thickness: 1, indent: 6, endIndent: 6, color: divider),
+        // The countdown and the Hijri date, with the alarm and settings buttons.
         Row(children: [
+          const SizedBox(width: 6),
           Expanded(
-            child: Text(l.deenPrayerTimes,
-                style: TextStyle(
-                    fontSize: AppText.heading,
-                    fontWeight: FontWeight.w800,
-                    color: cs.onSurface)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(Icons.schedule_rounded,
+                          size: 15, color: AppColors.primary),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                            l.deenNextPrayer(
+                                names[next.index], _until(next.at)),
+                            style: const TextStyle(
+                                fontSize: AppText.secondary,
+                                height: 1.3,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary)),
+                      ),
+                    ]),
+                    // (It arrives in English: left to right in any language.)
+                    if (day.hijri.isNotEmpty)
+                      Text(day.hijri,
+                          textDirection: TextDirection.ltr, style: small),
+                    if (place != null)
+                      Row(children: [
+                        const Icon(Icons.location_on_rounded,
+                            size: 13, color: AppColors.primary),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(place,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: small),
+                        ),
+                      ]),
+                  ]),
+            ),
           ),
           // The prayer-time beep: master switch and one switch per prayer.
           IconButton(
@@ -590,7 +754,7 @@ class _DeenTabState extends State<DeenTab> {
             onTap: _openPrayerSettings,
             borderRadius: BorderRadius.circular(999),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.tune_rounded,
                     size: 18, color: AppColors.primary),
@@ -604,54 +768,80 @@ class _DeenTabState extends State<DeenTab> {
             ),
           ),
         ]),
-        // The date, with the Hijri date, on its own line.
-        Text(day.hijri.isEmpty ? date : '$date  ·  ${day.hijri}',
-            style: TextStyle(
-                fontSize: AppText.caption,
-                color: cs.onSurface.withValues(alpha: 0.65))),
-        const SizedBox(height: 8),
-        // The countdown to the next prayer.
-        Row(children: [
-          Icon(_prayerIcons[next.index], size: 16, color: AppColors.primary),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(l.deenNextPrayer(names[next.index], _until(next.at)),
-                style: const TextStyle(
-                    fontSize: AppText.secondary,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary)),
-          ),
-        ]),
-        const SizedBox(height: 10),
-        for (var i = 0; i < 5; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            decoration: BoxDecoration(
-              color: i == next.index ? highlight : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Row(children: [
-              Icon(_prayerIcons[i], size: 20, color: AppColors.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(names[i],
-                    style: TextStyle(
-                        fontSize: AppText.body,
-                        color: cs.onSurface,
-                        fontWeight:
-                            i == next.index ? FontWeight.w800 : FontWeight.w600)),
-              ),
-              Text(_12h(day.times[i]),
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                      fontSize: AppText.body,
-                      fontWeight: FontWeight.w700,
-                      color: i == next.index ? AppColors.primary : cs.onSurface)),
-            ]),
-          ),
       ]),
+    );
+  }
+
+  /// One text size for all five names and times: the usual one, or smaller when
+  /// the widest of them (a long name, large text) would not fit a column.
+  double _prayerTextSize(List<String> texts, double column) {
+    const usual = AppText.secondary;
+    final style = DefaultTextStyle.of(context).style.merge(
+        const TextStyle(fontSize: usual, fontWeight: FontWeight.w700));
+    var widest = 0.0;
+    for (final text in texts) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    return widest > column ? usual * column / widest : usual;
+  }
+
+  /// One prayer of the five: its icon, name and time.
+  Widget _prayerColumn(int i,
+      {required String name,
+      required String time,
+      required double fontSize,
+      required bool next}) {
+    final cs = Theme.of(context).colorScheme;
+    final highlight = AppColors.primary.withValues(
+        alpha: Theme.of(context).brightness == Brightness.dark ? 0.20 : 0.12);
+
+    Widget fitted(String text, TextStyle style, {TextDirection? direction}) =>
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text,
+              maxLines: 1, textDirection: direction, style: style),
+        );
+
+    return MergeSemantics(
+      child: Semantics(
+        selected: next,
+        child: AnimatedContainer(
+          key: ValueKey('deen-prayer-$i'),
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
+          decoration: BoxDecoration(
+            color: next ? highlight : highlight.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(_prayerIcons[i], size: 23, color: AppColors.primary),
+            const SizedBox(height: 7),
+            fitted(
+                name,
+                TextStyle(
+                    fontSize: fontSize,
+                    height: 1.25,
+                    fontWeight: next ? FontWeight.w800 : FontWeight.w600,
+                    color: cs.onSurface)),
+            const SizedBox(height: 2),
+            fitted(
+                time,
+                TextStyle(
+                    fontSize: fontSize,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700,
+                    color: next ? AppColors.primary : cs.onSurface),
+                direction: TextDirection.ltr),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -692,123 +882,120 @@ class _DeenTabState extends State<DeenTab> {
     );
   }
 
-  /// A wide scenic banner: a small live compass and the Qibla angle. Tapping it
-  /// opens the full compass in a sheet.
+  /// The gradient of the app's feature cards (the credit balance uses it too).
+  static const LinearGradient _brandGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.primary, AppColors.primaryDark],
+  );
+
+  /// The Qibla card: a small live compass and the Qibla angle. Tapping it opens
+  /// the full compass in a sheet.
   Widget _qiblaBanner() {
     final l = context.l10n;
     final qibla = _qibla;
     if (qibla == null) return const SizedBox.shrink();
-    final angleText = l.deenQiblaFromNorth(qibla.toStringAsFixed(1));
+    final angle = qibla.toStringAsFixed(1);
+    const white = Colors.white;
+    final soft = white.withValues(alpha: 0.9);
+    final narrow = MediaQuery.sizeOf(context).width < 340;
+    final dial = narrow ? 64.0 : 78.0;
+    final gap = narrow ? 10.0 : 16.0;
 
     return Semantics(
       button: true,
-      label: angleText,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      label: l.deenQiblaFromNorth(angle),
+      child: _PressCard(
+        key: const ValueKey('deen-qibla'),
         onTap: _openCompass,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            boxShadow: _deenShadow(context),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            // At least 150 high; it grows with large text instead of overflowing.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 150),
-              child: Stack(alignment: Alignment.center, children: [
-                Positioned.fill(
+        gradient: _brandGradient,
+        padding: EdgeInsets.symmetric(horizontal: gap, vertical: 12),
+        // Only this part rebuilds as the compass turns.
+        child: ValueListenableBuilder<double?>(
+          valueListenable: _heading,
+          builder: (context, heading, _) {
+            final aligned =
+                heading != null && qiblaTurn(qibla, heading).abs() < 5;
+            return Row(children: [
+              SizedBox(
+                width: dial,
+                height: dial,
+                child: RepaintBoundary(
                   child: CustomPaint(
-                    painter: _KashmirScenePainter(
-                        dark: Theme.of(context).brightness == Brightness.dark),
-                  ),
-                ),
-                // Keeps the white text readable on top of the picture.
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          AppColors.primaryDark.withValues(alpha: 0.30),
-                          AppColors.primaryDark.withValues(alpha: 0.82),
-                        ],
-                      ),
+                    painter: _MiniCompassPainter(
+                      heading: heading ?? 0,
+                      qibla: qibla,
+                      aligned: aligned,
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  // Only this part rebuilds as the compass turns.
-                  child: ValueListenableBuilder<double?>(
-                    valueListenable: _heading,
-                    builder: (context, heading, _) {
-                      final aligned =
-                          heading != null && qiblaTurn(qibla, heading).abs() < 5;
-                      final status = _compassMissing
-                          ? l.deenQibla
-                          : (aligned ? l.deenQiblaAligned : l.deenQiblaTurnTo);
-                      return Row(children: [
-                        SizedBox(
-                          width: 104,
-                          height: 104,
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _MiniCompassPainter(
-                                angle: qibla - (heading ?? 0),
-                                aligned: aligned,
-                              ),
-                            ),
+              ),
+              SizedBox(width: gap),
+              Container(width: 1, height: 58, color: white.withValues(alpha: 0.22)),
+              SizedBox(width: gap),
+              Expanded(
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.deenQiblaDirection,
+                          style: TextStyle(
+                              fontSize: AppText.secondary,
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
+                              color: soft)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text('$angle°',
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                                color: white)),
+                      ),
+                      // "from North", or the news that you are facing it.
+                      if (aligned)
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.check_circle_rounded,
+                              size: 14, color: _alignedColor),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(l.deenQiblaAligned,
+                                style: const TextStyle(
+                                    fontSize: AppText.caption,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                    color: _alignedColor)),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(angleText,
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: AppText.heading,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.2)),
-                              const SizedBox(height: 8),
-                              Row(children: [
-                                Icon(
-                                    aligned
-                                        ? Icons.check_circle_rounded
-                                        : Icons.explore_outlined,
-                                    size: 16,
-                                    color: aligned
-                                        ? const Color(0xFF8CF2C0)
-                                        : Colors.white.withValues(alpha: 0.9)),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(status,
-                                      style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.92),
-                                          fontSize: AppText.secondary,
-                                          fontWeight: FontWeight.w600)),
-                                ),
-                              ]),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded,
-                            color: Colors.white.withValues(alpha: 0.85)),
-                      ]);
-                    },
-                  ),
-                ),
-              ]),
-            ),
-          ),
+                        ])
+                      else
+                        Text(l.deenFromNorth,
+                            style: TextStyle(
+                                fontSize: AppText.caption,
+                                height: 1.25,
+                                color: soft)),
+                    ]),
+              ),
+              const SizedBox(width: 8),
+              _roundButton(Icons.chevron_right_rounded),
+            ]);
+          },
         ),
       ),
     );
   }
+
+  /// The see-through round arrow on the two gradient cards.
+  Widget _roundButton(IconData icon) => Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: 0.2)),
+        child: Icon(icon, size: 22, color: Colors.white),
+      );
 
   /// The full compass: the big dial with the "aligned" mark and the hint.
   void _openCompass() {
@@ -900,35 +1087,33 @@ class _DeenTabState extends State<DeenTab> {
     ]);
   }
 
-  /// Quran, Audio and Duas in one row.
+  /// Quran, Audio and Duas in one slim row.
   Widget _tiles() {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
     Widget tile(IconData icon, String label, VoidCallback onTap) => Expanded(
           child: _PressCard(
             onTap: onTap,
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
-            child: Column(children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 32),
+              child:
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, color: AppColors.primary, size: 20),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        maxLines: 1,
+                        style: TextStyle(
+                            fontSize: AppText.secondary,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                  ),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 22),
-              ),
-              const SizedBox(height: 8),
-              Text(label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: AppText.caption,
-                      fontWeight: FontWeight.w600,
-                      height: 1.15,
-                      color: cs.onSurface)),
-            ]),
+              ]),
+            ),
           ),
         );
 
@@ -946,7 +1131,9 @@ class _DeenTabState extends State<DeenTab> {
     );
   }
 
-  Widget _continueCard() {
+  /// The Quran banner. Before anything has been read it invites you to the surah
+  /// list; afterwards it takes you back to the verse you stopped at.
+  Widget _quranBanner() {
     final l = context.l10n;
     final last = _last;
     final surah = _lastSurah;
@@ -956,114 +1143,53 @@ class _DeenTabState extends State<DeenTab> {
         ? () => _push(SurahReaderScreen(surah: surah, startAyah: last.ayah))
         : () => _push(const SurahListScreen());
 
+    const white = Colors.white;
+    final narrow = MediaQuery.sizeOf(context).width < 340;
+    final gap = narrow ? 8.0 : 14.0;
+
     return _PressCard(
+      key: const ValueKey('deen-quran-banner'),
       onTap: open,
-      padding: EdgeInsets.zero,
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.primary, AppColors.primaryDark],
-      ),
-      child: Stack(children: [
-        // A faint book, drawn with an icon (no image to load).
-        Positioned(
-          right: -6,
-          bottom: -18,
-          child: Icon(Icons.menu_book_rounded,
-              size: 120, color: Colors.white.withValues(alpha: 0.10)),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.deenContinueReading,
-                        style: TextStyle(
-                            fontSize: AppText.secondary,
-                            color: Colors.white.withValues(alpha: 0.85))),
-                    const SizedBox(height: 4),
-                    Text(resume ? surah.english : l.deenStartReading,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white)),
-                    if (resume) ...[
-                      const SizedBox(height: 2),
-                      Text(l.deenVerseN(last.ayah.toString()),
-                          style: TextStyle(
-                              fontSize: AppText.secondary,
-                              color: Colors.white.withValues(alpha: 0.85))),
-                    ],
-                  ]),
-            ),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(l.deenContinue,
+      gradient: _brandGradient,
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
+      child: Row(children: [
+        ExcludeSemantics(child: DeenQuranArt(width: narrow ? 64 : 86)),
+        SizedBox(width: gap),
+        Container(width: 1, height: 44, color: white.withValues(alpha: 0.22)),
+        SizedBox(width: gap),
+        Expanded(
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(resume ? l.deenContinueReading : l.deenReadQuran,
                     style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700)),
-                const SizedBox(width: 6),
-                const Icon(Icons.arrow_forward_rounded,
-                    size: 16, color: Colors.white),
+                        fontSize: AppText.heading,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25,
+                        color: white)),
+                const SizedBox(height: 3),
+                Text(
+                    resume
+                        ? l.deenLastRead(surah.english, last.ayah.toString())
+                        : l.deenCloserToAllah,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: AppText.secondary,
+                        height: 1.3,
+                        color: white.withValues(alpha: 0.9))),
               ]),
-            ),
-          ]),
         ),
+        const SizedBox(width: 8),
+        _roundButton(Icons.arrow_forward_rounded),
       ]),
     );
   }
 }
 
-/// The card colour of the Deen screen: white in the light theme, a slightly
-/// lighter teal than the page in the dark one.
-Color _deenCardColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? Color.alphaBlend(
-            AppColors.primary.withValues(alpha: 0.07), AppColors.darkSurface)
-        : Colors.white;
-
-/// A very soft shadow in the light theme (none in the dark one).
-List<BoxShadow> _deenShadow(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? const []
-        : [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ];
-
-/// A plain card for the Deen screen.
-class _DeenCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  const _DeenCard({required this.child, this.padding = const EdgeInsets.all(14)});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: _deenCardColor(context),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.06)),
-        boxShadow: _deenShadow(context),
-      ),
-      child: child,
-    );
-  }
-}
+/// "You are facing the Qibla", and the compass then, on the teal card.
+const Color _alignedColor = Color(0xFF8CF2C0);
 
 /// A card that gives a small press animation when tapped.
 class _PressCard extends StatefulWidget {
@@ -1072,6 +1198,7 @@ class _PressCard extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final Gradient? gradient;
   const _PressCard({
+    super.key,
     required this.child,
     required this.onTap,
     this.padding = const EdgeInsets.all(14),
@@ -1103,12 +1230,12 @@ class _PressCardState extends State<_PressCard> {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: radius,
-            color: widget.gradient == null ? _deenCardColor(context) : null,
+            // As AppCard looks: the surface colour and a fine line, no shadow.
+            color: widget.gradient == null ? cs.surface : null,
             gradient: widget.gradient,
             border: widget.gradient == null
-                ? Border.all(color: cs.onSurface.withValues(alpha: 0.06))
+                ? Border.all(color: cs.onSurface.withValues(alpha: 0.08))
                 : null,
-            boxShadow: _deenShadow(context),
           ),
           child: widget.child,
         ),
@@ -1117,208 +1244,69 @@ class _PressCardState extends State<_PressCard> {
   }
 }
 
-/// A Kashmir scene for the Qibla banner, drawn in code: snow-capped mountains, a
-/// lake, pines and a minaret. Colours follow the light or dark theme.
-class _KashmirScenePainter extends CustomPainter {
-  final bool dark;
-  _KashmirScenePainter({required this.dark});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final rect = Offset.zero & size;
-
-    // Sky.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? const [Color(0xFF0E2B2C), Color(0xFF214E4B)]
-              : const [Color(0xFF7CC3D8), Color(0xFFD6EEEE)],
-        ).createShader(rect),
-    );
-
-    // Far mountains with snow on the peaks.
-    final far = Path()
-      ..moveTo(0, h * 0.64)
-      ..lineTo(w * 0.16, h * 0.30)
-      ..lineTo(w * 0.31, h * 0.56)
-      ..lineTo(w * 0.50, h * 0.16)
-      ..lineTo(w * 0.70, h * 0.54)
-      ..lineTo(w * 0.86, h * 0.28)
-      ..lineTo(w, h * 0.60)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-        far, Paint()..color = dark ? const Color(0xFF2F5E66) : const Color(0xFF5F93A6));
-    final snow = Paint()..color = Colors.white.withValues(alpha: dark ? 0.55 : 0.9);
-    for (final p in [
-      [0.16, 0.30, 0.04],
-      [0.50, 0.16, 0.06],
-      [0.86, 0.28, 0.045],
-    ]) {
-      final cx = w * p[0];
-      final top = h * p[1];
-      final dx = w * p[2];
-      canvas.drawPath(
-        Path()
-          ..moveTo(cx, top)
-          ..lineTo(cx - dx, top + h * 0.13)
-          ..lineTo(cx - dx * 0.35, top + h * 0.10)
-          ..lineTo(cx, top + h * 0.15)
-          ..lineTo(cx + dx * 0.35, top + h * 0.10)
-          ..lineTo(cx + dx, top + h * 0.13)
-          ..close(),
-        snow,
-      );
-    }
-
-    // Green hills.
-    final hills = Path()
-      ..moveTo(0, h * 0.74)
-      ..quadraticBezierTo(w * 0.22, h * 0.56, w * 0.45, h * 0.72)
-      ..quadraticBezierTo(w * 0.68, h * 0.60, w, h * 0.72)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-        hills, Paint()..color = dark ? const Color(0xFF1D4A3D) : const Color(0xFF3E8F63));
-
-    // The lake, with a few light ripples.
-    final lakeTop = h * 0.76;
-    final lakeRect = Rect.fromLTRB(0, lakeTop, w, h);
-    canvas.drawRect(
-      lakeRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? const [Color(0xFF1B5A5C), Color(0xFF0F3B3D)]
-              : const [Color(0xFF4DB3B5), Color(0xFF2A8C92)],
-        ).createShader(lakeRect),
-    );
-    final ripple = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 5; i++) {
-      final y = lakeTop + (h - lakeTop) * (0.2 + i * 0.17);
-      final x = w * (0.12 + ((i * 37) % 70) / 100);
-      canvas.drawLine(Offset(x, y), Offset(x + w * 0.10, y), ripple);
-    }
-
-    // Pines on the left shore.
-    final pine = Paint()..color = dark ? const Color(0xFF123B2D) : const Color(0xFF1E5B3E);
-    for (final p in [
-      [0.04, 0.50, 0.09],
-      [0.10, 0.44, 0.10],
-      [0.17, 0.52, 0.08],
-    ]) {
-      final cx = w * p[0];
-      final top = h * p[1];
-      final base = h * 0.80;
-      final half = w * p[2] / 2;
-      for (var t = 0; t < 3; t++) {
-        final y0 = top + (base - top) * t / 3;
-        final y1 = top + (base - top) * (t + 1.4) / 3;
-        canvas.drawPath(
-          Path()
-            ..moveTo(cx, y0)
-            ..lineTo(cx - half * (0.55 + t * 0.2), y1)
-            ..lineTo(cx + half * (0.55 + t * 0.2), y1)
-            ..close(),
-          pine,
-        );
-      }
-    }
-
-    // A minaret with a green dome on the right.
-    final mx = w * 0.88;
-    final tower = Paint()..color = dark ? const Color(0xFF9C8F78) : const Color(0xFFD8C8A8);
-    canvas.drawRect(Rect.fromLTRB(mx - w * 0.011, h * 0.34, mx + w * 0.011, h * 0.80), tower);
-    canvas.drawRect(Rect.fromLTRB(mx - w * 0.016, h * 0.46, mx + w * 0.016, h * 0.485), tower);
-    canvas.drawArc(
-      Rect.fromCenter(center: Offset(mx, h * 0.34), width: w * 0.05, height: h * 0.20),
-      math.pi,
-      math.pi,
-      true,
-      Paint()..color = dark ? const Color(0xFF1F6E55) : const Color(0xFF2F9A74),
-    );
-    canvas.drawRect(Rect.fromLTRB(mx - 1, h * 0.20, mx + 1, h * 0.27), tower);
-  }
-
-  @override
-  bool shouldRepaint(_KashmirScenePainter old) => old.dark != dark;
-}
-
-/// The small compass of the banner: a ring and an arrow that points to the Qibla
-/// ([angle] is the Qibla direction in degrees, clockwise from the top of the
-/// phone). The arrow turns light green when you face it.
+/// The small compass of the Qibla card: a thin ring with N on it and an arrow
+/// that points to the Qibla. [heading] is where the top of the phone points, in
+/// degrees clockwise from north (0 without a compass), so N stays on the real
+/// north and the arrow sits at [qibla] - [heading]. Both turn light green when
+/// you face the Qibla.
 class _MiniCompassPainter extends CustomPainter {
-  final double angle;
+  final double heading;
+  final double qibla;
   final bool aligned;
-  _MiniCompassPainter({required this.angle, required this.aligned});
+  _MiniCompassPainter(
+      {required this.heading, required this.qibla, required this.aligned});
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = math.min(size.width, size.height) / 2 - 3;
-    final accent = aligned ? const Color(0xFF8CF2C0) : Colors.white;
+    final r = math.min(size.width, size.height) / 2 - 2;
+    final accent = aligned ? _alignedColor : Colors.white;
 
-    canvas.drawCircle(c, r, Paint()..color = Colors.black.withValues(alpha: 0.30));
+    canvas.drawCircle(
+        c, r, Paint()..color = Colors.white.withValues(alpha: 0.05));
     canvas.drawCircle(
       c,
       r,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = aligned ? 4 : 3
-        ..color = accent.withValues(alpha: aligned ? 1 : 0.9),
+        ..strokeWidth = aligned ? 2.6 : 1.4
+        ..color = accent.withValues(alpha: aligned ? 1 : 0.55),
     );
 
-    final tick = Paint()
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.55);
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    for (var i = 0; i < 12; i++) {
-      canvas.save();
-      canvas.rotate(i * math.pi / 6);
-      canvas.drawLine(Offset(0, -r + 5), Offset(0, -r + (i % 3 == 0 ? 13 : 9)), tick);
-      canvas.restore();
-    }
+    // N, upright, on the side where north is.
+    final north = -heading * math.pi / 180;
+    final at = c + Offset(math.sin(north), -math.cos(north)) * (r - 10);
+    final n = TextPainter(
+      text: const TextSpan(
+          text: 'N',
+          style: TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w700)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    n.paint(canvas, at - Offset(n.width / 2, n.height / 2));
 
     // The arrow.
-    canvas.rotate(angle * math.pi / 180);
-    final arrow = Path()
-      ..moveTo(0, -r * 0.62)
-      ..lineTo(r * 0.30, r * 0.36)
-      ..lineTo(0, r * 0.18)
-      ..lineTo(-r * 0.30, r * 0.36)
-      ..close();
-    canvas.drawPath(arrow, Paint()..color = accent);
-    canvas.restore();
-
-    // Where the phone points (the top).
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate((qibla - heading) * math.pi / 180);
+    final a = r - 17; // it stays inside the circle that N moves on
     canvas.drawPath(
       Path()
-        ..moveTo(c.dx - 6, 1)
-        ..lineTo(c.dx + 6, 1)
-        ..lineTo(c.dx, 10)
+        ..moveTo(0, -a)
+        ..lineTo(a * 0.66, a * 0.74)
+        ..lineTo(0, a * 0.36)
+        ..lineTo(-a * 0.66, a * 0.74)
         ..close(),
-      Paint()..color = Colors.white.withValues(alpha: 0.85),
+      Paint()..color = accent,
     );
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_MiniCompassPainter old) =>
-      old.angle != angle || old.aligned != aligned;
+      old.heading != heading || old.qibla != qibla || old.aligned != aligned;
 }
 
 /// The Qibla compass: the dial (N/E/S/W) turns with the phone's heading, and
