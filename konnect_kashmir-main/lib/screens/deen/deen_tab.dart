@@ -575,6 +575,7 @@ class _DeenTabState extends State<DeenTab> {
 
     if (_loading) {
       return AppCard(
+        color: AppColors.seeThrough(cs),
         padding: const EdgeInsets.all(14),
         child: Column(children: [
           const Skeleton(height: 18, width: 180, radius: 6),
@@ -619,6 +620,7 @@ class _DeenTabState extends State<DeenTab> {
         TextStyle(fontSize: AppText.caption, height: 1.3, color: muted);
 
     return AppCard(
+      color: AppColors.seeThrough(cs),
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 2),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Title on one side, today's date on the other.
@@ -872,6 +874,7 @@ class _DeenTabState extends State<DeenTab> {
         ),
     };
     return AppCard(
+      color: AppColors.seeThrough(cs),
       padding: const EdgeInsets.all(20),
       child: Column(children: [
         Icon(Icons.location_off_outlined,
@@ -905,8 +908,7 @@ class _DeenTabState extends State<DeenTab> {
     const white = Colors.white;
     final soft = white.withValues(alpha: 0.9);
     final narrow = MediaQuery.sizeOf(context).width < 340;
-    final dial = narrow ? 64.0 : 78.0;
-    final gap = narrow ? 10.0 : 16.0;
+    final gap = narrow ? 8.0 : 12.0;
 
     return Semantics(
       button: true,
@@ -924,13 +926,12 @@ class _DeenTabState extends State<DeenTab> {
                 heading != null && qiblaTurn(qibla, heading).abs() < 5;
             return Row(children: [
               SizedBox(
-                width: dial,
-                height: dial,
+                width: 104,
+                height: 104,
                 child: RepaintBoundary(
                   child: CustomPaint(
                     painter: _MiniCompassPainter(
-                      heading: heading ?? 0,
-                      qibla: qibla,
+                      angle: qibla - (heading ?? 0),
                       aligned: aligned,
                     ),
                   ),
@@ -1245,8 +1246,8 @@ class _PressCardState extends State<_PressCard> {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: radius,
-            // As AppCard looks: the surface colour and a fine line, no shadow.
-            color: widget.gradient == null ? cs.surface : null,
+            // As the screen's other cards look: see-through, a fine line, no shadow.
+            color: widget.gradient == null ? AppColors.seeThrough(cs) : null,
             gradient: widget.gradient,
             border: widget.gradient == null
                 ? Border.all(color: cs.onSurface.withValues(alpha: 0.08))
@@ -1259,69 +1260,68 @@ class _PressCardState extends State<_PressCard> {
   }
 }
 
-/// The small compass of the Qibla card: a thin ring with N on it and an arrow
-/// that points to the Qibla. [heading] is where the top of the phone points, in
-/// degrees clockwise from north (0 without a compass), so N stays on the real
-/// north and the arrow sits at [qibla] - [heading]. Both turn light green when
-/// you face the Qibla.
+/// The small compass of the banner: a ring and an arrow that points to the Qibla
+/// ([angle] is the Qibla direction in degrees, clockwise from the top of the
+/// phone). The arrow turns light green when you face it.
 class _MiniCompassPainter extends CustomPainter {
-  final double heading;
-  final double qibla;
+  final double angle;
   final bool aligned;
-  _MiniCompassPainter(
-      {required this.heading, required this.qibla, required this.aligned});
+  _MiniCompassPainter({required this.angle, required this.aligned});
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = math.min(size.width, size.height) / 2 - 2;
-    final accent = aligned ? _alignedColor : Colors.white;
+    final r = math.min(size.width, size.height) / 2 - 3;
+    final accent = aligned ? const Color(0xFF8CF2C0) : Colors.white;
 
-    canvas.drawCircle(
-        c, r, Paint()..color = Colors.white.withValues(alpha: 0.05));
+    canvas.drawCircle(c, r, Paint()..color = Colors.black.withValues(alpha: 0.30));
     canvas.drawCircle(
       c,
       r,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = aligned ? 2.6 : 1.4
-        ..color = accent.withValues(alpha: aligned ? 1 : 0.55),
+        ..strokeWidth = aligned ? 4 : 3
+        ..color = accent.withValues(alpha: aligned ? 1 : 0.9),
     );
 
-    // N, upright, on the side where north is.
-    final north = -heading * math.pi / 180;
-    final at = c + Offset(math.sin(north), -math.cos(north)) * (r - 10);
-    final n = TextPainter(
-      text: const TextSpan(
-          text: 'N',
-          style: TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    n.paint(canvas, at - Offset(n.width / 2, n.height / 2));
-
-    // The arrow.
+    final tick = Paint()
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.55);
     canvas.save();
     canvas.translate(c.dx, c.dy);
-    canvas.rotate((qibla - heading) * math.pi / 180);
-    final a = r - 17; // it stays inside the circle that N moves on
+    for (var i = 0; i < 12; i++) {
+      canvas.save();
+      canvas.rotate(i * math.pi / 6);
+      canvas.drawLine(Offset(0, -r + 5), Offset(0, -r + (i % 3 == 0 ? 13 : 9)), tick);
+      canvas.restore();
+    }
+
+    // The arrow.
+    canvas.rotate(angle * math.pi / 180);
+    final arrow = Path()
+      ..moveTo(0, -r * 0.62)
+      ..lineTo(r * 0.30, r * 0.36)
+      ..lineTo(0, r * 0.18)
+      ..lineTo(-r * 0.30, r * 0.36)
+      ..close();
+    canvas.drawPath(arrow, Paint()..color = accent);
+    canvas.restore();
+
+    // Where the phone points (the top).
     canvas.drawPath(
       Path()
-        ..moveTo(0, -a)
-        ..lineTo(a * 0.66, a * 0.74)
-        ..lineTo(0, a * 0.36)
-        ..lineTo(-a * 0.66, a * 0.74)
+        ..moveTo(c.dx - 6, 1)
+        ..lineTo(c.dx + 6, 1)
+        ..lineTo(c.dx, 10)
         ..close(),
-      Paint()..color = accent,
+      Paint()..color = Colors.white.withValues(alpha: 0.85),
     );
-    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_MiniCompassPainter old) =>
-      old.heading != heading || old.qibla != qibla || old.aligned != aligned;
+      old.angle != angle || old.aligned != aligned;
 }
 
 /// The Qibla compass: the dial (N/E/S/W) turns with the phone's heading, and

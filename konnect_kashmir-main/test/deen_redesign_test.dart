@@ -423,6 +423,22 @@ void main() {
   });
 
   group('the Qibla banner', () {
+    testWidgets('has the original round dial, at its original size', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
+      await _settle(tester);
+
+      final dial = find.byWidgetPredicate((w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_MiniCompassPainter');
+      expect(dial, findsOneWidget);
+      expect(tester.getSize(dial), const Size(104, 104));
+      // The card around it keeps its words, with the turn prompt on one line.
+      expect(find.text('Qibla Direction'), findsOneWidget);
+      expect(tester.getSize(find.text('Turn towards Qibla')).height, lessThan(20));
+      expect(tester.takeException(), isNull);
+    });
+
     /// A stand-in for the phone's compass: what it is sent is what the app hears.
     MockStreamHandlerEventSink? compass;
     void fakeCompass(WidgetTester tester) {
@@ -551,6 +567,13 @@ void main() {
             find.ancestor(
                 of: find.text('Prayer Times'), matching: find.byType(AppCard)),
             findsOneWidget);
+        // The cards cover the middle of the page, where the leaf is, so they are
+        // thin enough for it to show through.
+        for (final card in tester.widgetList<AppCard>(find.descendant(
+            of: find.byType(DeenTab), matching: find.byType(AppCard)))) {
+          expect(card.color, AppColors.seeThrough(theme.colorScheme));
+          expect(card.color!.a, lessThan(0.25));
+        }
         // The Qibla card and the Quran banner share the app's teal gradient.
         for (final key in ['deen-qibla', 'deen-quran-banner']) {
           final box = tester.widget<Container>(find.descendant(

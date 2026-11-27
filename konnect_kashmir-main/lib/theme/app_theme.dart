@@ -29,6 +29,11 @@ class AppColors {
   static Color solid(ColorScheme cs) =>
       cs.brightness == Brightness.dark ? darkSurface : Colors.white;
 
+  /// A card surface thin enough for the background's Chinar leaf to show through.
+  /// For a screen whose cards cover the middle of the page, where the leaf is
+  /// (Deen): with the usual surface they would hide most of it.
+  static Color seeThrough(ColorScheme cs) => cs.surface.withValues(alpha: 0.2);
+
   // Status colours: use these instead of Colors.red / orange / green / blue.
   static const Color success = Color(0xFF2E9E6B);
   static const Color warning = Color(0xFFE8A13A);
