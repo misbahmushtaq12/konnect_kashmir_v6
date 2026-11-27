@@ -2775,6 +2775,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get closer to Allah'**
   String get deenCloserToAllah;
+
+  /// No description provided for @weatherNextDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Next days'**
+  String get weatherNextDays;
+
+  /// No description provided for @weatherTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get weatherTomorrow;
+
+  /// No description provided for @weatherNoForecast.
+  ///
+  /// In en, this message translates to:
+  /// **'The forecast for the next days isn\'t available yet. Please try again later.'**
+  String get weatherNoForecast;
+
+  /// No description provided for @weatherHighLow.
+  ///
+  /// In en, this message translates to:
+  /// **'High {high}, low {low}'**
+  String weatherHighLow(String high, String low);
+
+  /// No description provided for @weatherRainAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{mm} mm'**
+  String weatherRainAmount(String mm);
 }
 
 class _AppLocalizationsDelegate

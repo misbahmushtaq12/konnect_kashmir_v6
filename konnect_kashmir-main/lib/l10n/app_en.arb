@@ -762,5 +762,12 @@
   "deenQiblaDirection": "Qibla Direction",
   "deenFromNorth": "from North",
   "deenReadQuran": "Read the Quran",
-  "deenCloserToAllah": "Get closer to Allah"
+  "deenCloserToAllah": "Get closer to Allah",
+  "weatherNextDays": "Next days",
+  "weatherTomorrow": "Tomorrow",
+  "weatherNoForecast": "The forecast for the next days isn't available yet. Please try again later.",
+  "weatherHighLow": "High {high}, low {low}",
+  "@weatherHighLow": {"placeholders":{"high":{"type":"String"},"low":{"type":"String"}}},
+  "weatherRainAmount": "{mm} mm",
+  "@weatherRainAmount": {"placeholders":{"mm":{"type":"String"}}}
 }

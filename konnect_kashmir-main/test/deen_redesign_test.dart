@@ -142,6 +142,7 @@ void main() {
       expect(find.text('Qibla Direction'), findsOneWidget);
       expect(find.text('$qibla°'), findsOneWidget);
       expect(find.text('from North'), findsOneWidget);
+      expect(find.text('Turn towards Qibla'), findsOneWidget);
       expect(
           find.byWidgetPredicate((w) =>
               w is Semantics && w.properties.label == 'Qibla: $qibla° from North'),
@@ -422,6 +423,63 @@ void main() {
   });
 
   group('the Qibla banner', () {
+    /// A stand-in for the phone's compass: what it is sent is what the app hears.
+    MockStreamHandlerEventSink? compass;
+    void fakeCompass(WidgetTester tester) {
+      const channel = EventChannel('hemanthraj/flutter_compass');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      compass = null;
+      messenger.setMockStreamHandler(channel,
+          MockStreamHandler.inline(onListen: (_, events) {
+        compass = events;
+      }));
+      addTearDown(() => messenger.setMockStreamHandler(channel, null));
+    }
+
+    testWidgets('says to turn towards the Qibla until the phone faces it',
+        (tester) async {
+      fakeCompass(tester);
+      _phone(tester);
+      await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
+      await _settle(tester);
+      final qibla = qiblaBearing(_lat, _lng);
+
+      void point(double heading) =>
+          compass!.success(<double>[heading, heading, 1]);
+
+      point((qibla + 90) % 360);
+      await _settle(tester);
+      expect(find.text('Turn towards Qibla'), findsOneWidget);
+      expect(find.text('You are facing the Qibla'), findsNothing);
+
+      // (The readings are smoothed, so it takes a few.)
+      for (var i = 0; i < 25; i++) {
+        point(qibla);
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await _settle(tester);
+      expect(find.text('You are facing the Qibla'), findsOneWidget);
+      expect(find.text('Turn towards Qibla'), findsNothing);
+      expect(find.text('from North'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox()); // lets go of the compass
+    });
+
+    testWidgets('has nothing to say about turning without a compass',
+        (tester) async {
+      fakeCompass(tester);
+      _phone(tester);
+      await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
+      await _settle(tester);
+      compass!.error(code: 'none');
+      await _settle(tester);
+      expect(find.text('Turn towards Qibla'), findsNothing);
+      expect(find.text('from North'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('opens the full compass when tapped', (tester) async {
       _phone(tester);
       await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));

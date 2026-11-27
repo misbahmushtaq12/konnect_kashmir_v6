@@ -11,6 +11,7 @@ import 'package:konnect_kashmir/providers/auth_provider.dart';
 import 'package:konnect_kashmir/screens/deen/deen_art.dart';
 import 'package:konnect_kashmir/screens/deen/deen_tab.dart';
 import 'package:konnect_kashmir/screens/deen/weather_card.dart';
+import 'package:konnect_kashmir/screens/deen/weather_forecast_sheet.dart';
 import 'package:konnect_kashmir/screens/deen/weather_service.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
@@ -33,7 +34,7 @@ const List<List<Object?>> _realPoints = [
   ['2026-11-02T11:00:00Z', 16.6, 41.6, 4.2, 'lightrainshowers_day', 70.0, 0.3],
 ];
 
-/// MET Norway's `locationforecast/2.0/compact` answer (the parts the app reads).
+/// MET Norway's `locationforecast/2.0/complete` answer (the parts the app reads).
 String _met({List<List<Object?>>? points}) => jsonEncode({
       'type': 'Feature',
       'geometry': {'type': 'Point', 'coordinates': [74.8236, 34.0575, 1584]},
@@ -67,6 +68,77 @@ String _met({List<List<Object?>>? points}) => jsonEncode({
         ],
       },
     });
+
+/// A forecast shaped like MET Norway's: a point an hour for today (Monday 2
+/// November, IST) and tomorrow, then a point every six hours, and a last day with
+/// only its first point.
+String _forecast() {
+  Map<String, Object> point(DateTime utc, double temp,
+          {String? sky, double? hourRain, Map<String, Object>? six}) =>
+      {
+        'time': utc.toIso8601String(),
+        'data': {
+          'instant': {
+            'details': {'air_temperature': temp, 'relative_humidity': 40.0, 'wind_speed': 2.0}
+          },
+          if (hourRain != null)
+            'next_1_hours': {
+              'summary': {'symbol_code': 'fair_day'},
+              'details': {'precipitation_amount': hourRain}
+            },
+          if (sky != null || six != null)
+            'next_6_hours': {
+              'summary': {'symbol_code': sky ?? 'cloudy'},
+              'details': six ?? <String, Object>{},
+            },
+        },
+      };
+
+  final points = <Map<String, Object>>[];
+  // Today from 13:30 IST, hourly. Rain today must not be counted on a later day.
+  for (var h = 0; h <= 10; h++) {
+    points.add(point(DateTime.utc(2026, 11, 2, 8 + h), 18, hourRain: 1.0, sky: 'cloudy'));
+  }
+  // Tuesday 3 November, 00:30 to 23:30 IST, hourly: 2 degrees at night, 15 by day.
+  for (var h = 0; h < 24; h++) {
+    final utc = DateTime.utc(2026, 11, 2, 19).add(Duration(hours: h));
+    final midday = h == 10 || h == 11; // 10:30 and 11:30 IST
+    points.add(point(utc, h == 5 ? 2 : (h == 14 ? 15 : 8),
+        hourRain: h < 3 ? 0.1 : 0.0,
+        sky: midday ? 'rainshowers_day' : 'clearsky_day'));
+  }
+  // Wednesday 4 and Thursday 5 November, six hours apart (05:30, 11:30, 17:30
+  // and 23:30 IST), with the stretch's highest, lowest and rain.
+  for (final day in [4, 5]) {
+    final base = DateTime.utc(2026, 11, day);
+    final warmer = day == 4 ? 0.0 : 1.0;
+    points.addAll([
+      point(base, 3 + warmer, sky: 'cloudy', six: {
+        'air_temperature_max': 11.5 + warmer, 'air_temperature_min': 2.5 + warmer, 'precipitation_amount': 0.0,
+      }),
+      point(base.add(const Duration(hours: 6)), 11 + warmer, sky: day == 4 ? 'lightsnow' : 'fog', six: {
+        'air_temperature_max': 13.0 + warmer, 'air_temperature_min': 10.5 + warmer,
+        'precipitation_amount': day == 4 ? 2.4 : 0.0,
+      }),
+      point(base.add(const Duration(hours: 12)), 9 + warmer, sky: 'cloudy', six: {
+        'air_temperature_max': 9.5 + warmer, 'air_temperature_min': 5.5 + warmer, 'precipitation_amount': 0.0,
+      }),
+      // 23:30: most of this stretch is the next day's early hours.
+      point(base.add(const Duration(hours: 18)), 5 + warmer, sky: 'cloudy', six: {
+        'air_temperature_max': 6.0, 'air_temperature_min': day == 4 ? -4.0 : -9.0,
+        'precipitation_amount': day == 4 ? 7.0 : 30.0,
+      }),
+    ]);
+  }
+  // Friday 6 November has one point only.
+  points.add(point(DateTime.utc(2026, 11, 6), 1, sky: 'clearsky_day'));
+  // A point that cannot be read does not lose the rest.
+  points.add({'time': '2026-11-06T06:00:00Z'});
+
+  return jsonEncode({
+    'properties': {'timeseries': points}
+  });
+}
 
 WeatherNow _metAt(DateTime now, {String? body, DateTime? freshUntil}) => WeatherNow.fromMet(
       jsonDecode(body ?? _met()) as Map<String, dynamic>,
@@ -341,6 +413,59 @@ void main() {
     });
   });
 
+  group('the coming days', () {
+    WeatherDay day(WeatherNow w, int dayOfMonth) =>
+        w.days!.singleWhere((d) => d.date == DateTime(2026, 11, dayOfMonth));
+
+    test('are the full days after today, in order', () {
+      final w = _metAt(_t1340, body: _forecast());
+      expect(w.days!.map((d) => d.date),
+          [DateTime(2026, 11, 3), DateTime(2026, 11, 4), DateTime(2026, 11, 5)],
+          reason: 'not today, and not the 6th with its single point');
+    });
+
+    test('an hourly day: the highest and lowest of its hours, its rain added up, '
+        'the sky of its middle', () {
+      final tue = day(_metAt(_t1340, body: _forecast()), 3);
+      expect(tue.maxC, 15);
+      expect(tue.minC, 2);
+      expect(tue.precipitationMm, closeTo(0.3, 0.0001));
+      expect(tue.kind, WeatherKind.rain, reason: 'around midday, not the clear morning');
+    });
+
+    test('a six-hourly day uses the highest and lowest between its points, and a '
+        'late stretch counts for the next day', () {
+      final w = _metAt(_t1340, body: _forecast());
+      final wed = day(w, 4);
+      expect(wed.maxC, 13.0, reason: 'the points alone only reach 11');
+      expect(wed.minC, 2.5, reason: "not the -4 of Wednesday night's stretch");
+      expect(wed.precipitationMm, closeTo(2.4, 0.0001));
+      expect(wed.kind, WeatherKind.snow);
+      final thu = day(w, 5);
+      expect(thu.minC, -4.0);
+      expect(thu.maxC, 14.0);
+      expect(thu.precipitationMm, closeTo(7.0, 0.0001));
+      expect(thu.kind, WeatherKind.fog);
+    });
+
+    test('are kept with the reading, and an answer without later days has none', () {
+      final w = _metAt(_t1340, body: _forecast());
+      final back = WeatherNow.fromJson(jsonDecode(jsonEncode(w.toJson())) as Map<String, dynamic>);
+      expect(jsonEncode(back.toJson()), jsonEncode(w.toJson()));
+      expect(back.days, hasLength(3));
+      expect(back.days!.first.date, DateTime(2026, 11, 3));
+      expect(_metAt(_t1340).days, isEmpty);
+    });
+
+    test('a day that has begun is no longer one to come', () {
+      final w = _metAt(_t1340, body: _forecast());
+      WeatherService.now = () => _t1340;
+      expect(WeatherService.comingDays(w), hasLength(3));
+      WeatherService.now = () => DateTime.utc(2026, 11, 2, 19); // 00:30 on the 3rd
+      expect(WeatherService.comingDays(w).first.date, DateTime(2026, 11, 4));
+    });
+  });
+
   group('WeatherService', () {
     late List<Uri> calls;
     late DateTime clock;
@@ -369,7 +494,7 @@ void main() {
       final u = calls.single;
       expect(u.scheme, 'https');
       expect(u.host, 'api.met.no');
-      expect(u.path, '/weatherapi/locationforecast/2.0/compact');
+      expect(u.path, '/weatherapi/locationforecast/2.0/complete');
       expect(u.queryParameters, {'lat': '34.0575', 'lon': '74.8236'}, reason: 'the place, nothing else');
       expect(w!.tempC, 18.0);
 
@@ -546,6 +671,29 @@ void main() {
       expect(w!.fetchedAt, _t1340);
     });
 
+    test('a reading saved before the coming days were kept is asked for again, '
+        'and shown meanwhile if that fails', () async {
+      final old = _metAt(_t1340.subtract(const Duration(minutes: 5)),
+              freshUntil: _t1340.add(const Duration(minutes: 20)))
+          .toJson()
+        ..remove('days');
+      final prefs = {'weather_met_${WeatherService.cell(_lat, _lng)}': jsonEncode(old)};
+
+      SharedPreferences.setMockInitialValues(prefs);
+      serve(fail: true);
+      expect((await WeatherService.fetch(_lat, _lng))!.tempC, 18.0);
+      expect(calls, hasLength(1));
+
+      WeatherService.reset();
+      WeatherService.now = () => clock;
+      SharedPreferences.setMockInitialValues(prefs);
+      serve(body: _forecast());
+      expect((await WeatherService.fetch(_lat, _lng))!.days, hasLength(3));
+      expect(calls, hasLength(1));
+      await WeatherService.fetch(_lat, _lng);
+      expect(calls, hasLength(1), reason: 'the new one is kept as usual');
+    });
+
     test('a damaged saved reading is ignored', () async {
       SharedPreferences.setMockInitialValues({'weather_met_${WeatherService.cell(_lat, _lng)}': '{oops'});
       expect(await WeatherService.cached(_lat, _lng), isNull);
@@ -696,6 +844,92 @@ void main() {
         expect(find.text('18°C'), findsOneWidget);
         expect(find.textContaining('MET Norway'), findsNothing);
         expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final (side, text) in [('left', '18°C'), ('right', '40%')]) {
+      testWidgets('a tap on the $side card shows the coming days, without asking '
+          'the weather service again', (tester) async {
+        _phone(tester);
+        var asked = 0;
+        SharedPreferences.setMockInitialValues({
+          ..._deenSaved(),
+          'weather_met_${WeatherService.cell(34.1, 74.8)}':
+              jsonEncode(_metAt(_t1340, body: _forecast()).toJson()),
+        });
+        WeatherService.get = (u) async {
+          asked++;
+          throw Exception('offline');
+        };
+        await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
+        await _settle(tester);
+
+        // The card says there is more to see.
+        expect(find.text('Next days'), findsOneWidget);
+        expect(find.byType(WeatherForecastSheet), findsNothing);
+
+        await tester.ensureVisible(find.text(text));
+        await _settle(tester);
+        await tester.tap(find.text(text));
+        await _settle(tester);
+
+        final sheet = find.byType(WeatherForecastSheet);
+        Finder inSheet(String t) => find.descendant(of: sheet, matching: find.text(t));
+        expect(sheet, findsOneWidget);
+        expect(inSheet('Next days'), findsOneWidget);
+        expect(inSheet('Srinagar'), findsOneWidget);
+        expect(inSheet('Tomorrow'), findsOneWidget);
+        expect(inSheet('Nov 3 · Rain'), findsOneWidget);
+        expect(inSheet('Wednesday'), findsOneWidget);
+        expect(inSheet('Nov 4 · Snow'), findsOneWidget);
+        expect(inSheet('Thursday'), findsOneWidget);
+        expect(inSheet('15°'), findsOneWidget);
+        expect(inSheet('2.4 mm'), findsOneWidget);
+        expect(
+            find.byWidgetPredicate(
+                (w) => w is Semantics && w.properties.label == 'High 15°, low 2°'),
+            findsOneWidget);
+        // The days run down the sheet in order.
+        expect(tester.getTopLeft(inSheet('Tomorrow')).dy,
+            lessThan(tester.getTopLeft(inSheet('Wednesday')).dy));
+        expect(asked, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('with no coming days the sheet says so', (tester) async {
+      await open(tester, _metAt(_t1340)); // an answer that stops today
+      await tester.ensureVisible(find.text('18°C'));
+      await _settle(tester);
+      await tester.tap(find.text('18°C'));
+      await _settle(tester);
+      expect(find.textContaining("isn't available yet"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (name, locale, scale, width, dark, title) in [
+      ('Hindi, large text, a small phone', 'hi', 1.6, 320.0, false, 'आने वाले दिन'),
+      ('Urdu, right to left, dark', 'ur', 1.0, 360.0, true, 'آنے والے دن'),
+      ('very large text', 'en', 2.0, 320.0, true, 'Next days'),
+    ]) {
+      testWidgets('the coming days fit: $name', (tester) async {
+        await open(tester, _metAt(_t1340, body: _forecast()),
+            theme: dark ? AppTheme.dark : AppTheme.light,
+            scale: scale,
+            width: width,
+            locale: Locale(locale));
+        await tester.scrollUntilVisible(find.text('18°C'), 200,
+            scrollable: find.byType(Scrollable).first);
+        await _settle(tester);
+        await tester.tap(find.text('18°C'));
+        await _settle(tester);
+        final sheet = find.byType(WeatherForecastSheet);
+        expect(find.descendant(of: sheet, matching: find.text(title)), findsOneWidget);
+        // To the last day.
+        await tester.drag(sheet, const Offset(0, -1500));
+        await _settle(tester);
+        expect(find.byKey(const ValueKey('deen-day-11-5')), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'no overflow');
       });
     }
 

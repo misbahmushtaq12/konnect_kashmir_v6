@@ -31,7 +31,11 @@ class WeatherCardBody extends StatelessWidget {
   /// The name of the place the reading is for; no line when null.
   final String? place;
 
-  const WeatherCardBody({super.key, required this.weather, this.place});
+  /// A tap on either card (the coming days); the cards then say so.
+  final VoidCallback? onTap;
+
+  const WeatherCardBody(
+      {super.key, required this.weather, this.place, this.onTap});
 
   /// The space between the two cards.
   static const double _gap = 10;
@@ -94,6 +98,7 @@ class WeatherCardBody extends StatelessWidget {
         color: cs.onSurface.withValues(alpha: 0.65));
 
     return AppCard(
+      onTap: onTap,
       padding: const EdgeInsets.fromLTRB(10, 12, 8, 12),
       child: Row(children: [
         DeenWeatherArt(kind: w.kind, night: w.isNight, width: 54),
@@ -136,6 +141,20 @@ class WeatherCardBody extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: small),
                     ),
+                  ]),
+                ],
+                if (onTap != null) ...[
+                  const SizedBox(height: 4),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                      child: Text(l.weatherNextDays,
+                          style: const TextStyle(
+                              fontSize: AppText.caption,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary)),
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        size: 16, color: AppColors.primary),
                   ]),
                 ],
               ]),
@@ -188,6 +207,7 @@ class WeatherCardBody extends StatelessWidget {
         );
 
     return AppCard(
+      onTap: onTap,
       padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         stat(Icons.water_drop_outlined, l.weatherHumidity, '${w.humidity}%'),

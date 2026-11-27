@@ -450,5 +450,10 @@
   "deenQiblaDirection": "قبلے کی سمت",
   "deenFromNorth": "شمال سے",
   "deenReadQuran": "قرآن پڑھیں",
-  "deenCloserToAllah": "اللہ کے اور قریب ہوں"
+  "deenCloserToAllah": "اللہ کے اور قریب ہوں",
+  "weatherNextDays": "آنے والے دن",
+  "weatherTomorrow": "کل",
+  "weatherNoForecast": "آنے والے دنوں کی پیش گوئی ابھی دستیاب نہیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔",
+  "weatherHighLow": "زیادہ سے زیادہ {high}، کم سے کم {low}",
+  "weatherRainAmount": "{mm} ملی میٹر"
 }

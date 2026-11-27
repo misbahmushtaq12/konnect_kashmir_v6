@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HttpDate;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -42,6 +43,121 @@ WeatherKind metKindOf(String symbol) {
       return WeatherKind.fog;
   }
   return WeatherKind.cloudy; // "cloudy" and anything new
+}
+
+/// One of the coming days, from the same answer as the reading.
+class WeatherDay {
+  /// The day on the clock of the place (its midnight).
+  final DateTime date;
+
+  /// The lowest and highest temperature forecast for it.
+  final double minC;
+  final double maxC;
+
+  /// The sky around the middle of the day.
+  final WeatherKind kind;
+
+  /// The rain or snow expected over the day, in millimetres.
+  final double precipitationMm;
+
+  const WeatherDay({
+    required this.date,
+    required this.minC,
+    required this.maxC,
+    required this.kind,
+    this.precipitationMm = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        // The calendar day, so a change of the phone's time zone cannot move it.
+        'date': date.toIso8601String().substring(0, 10),
+        'min': minC,
+        'max': maxC,
+        'kind': kind.name,
+        'precip': precipitationMm,
+      };
+
+  factory WeatherDay.fromJson(Map<String, dynamic> j) => WeatherDay(
+        date: DateTime.parse(j['date'] as String),
+        minC: (j['min'] as num).toDouble(),
+        maxC: (j['max'] as num).toDouble(),
+        kind: WeatherKind.values.byName(j['kind'] as String),
+        precipitationMm: (j['precip'] as num).toDouble(),
+      );
+
+  /// The days after [today] in MET Norway's list of points.
+  ///
+  /// The first days have a point an hour, later ones a point every six hours. A
+  /// six-hour point also brings the highest and lowest temperature and the rain of
+  /// its stretch; they count for the day the middle of that stretch falls on. A day
+  /// with fewer than three points (the last one, usually) is left out rather than
+  /// shown from half its hours. A point that cannot be read is skipped.
+  static List<WeatherDay> comingFromMet(
+    List<Map> series, {
+    required DateTime today,
+    required Duration utcOffset,
+  }) {
+    DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+    final points = <DateTime, int>{};
+    final temps = <DateTime, List<double>>{};
+    final rain = <DateTime, double>{};
+    final sky = <DateTime, ({int off, String symbol})>{};
+
+    for (final p in series) {
+      try {
+        final local = DateTime.parse(p['time'] as String).toUtc().add(utcOffset);
+        final data = p['data'] as Map;
+        final details = (data['instant'] as Map)['details'] as Map;
+        final temp = (details['air_temperature'] as num).toDouble();
+        final day = dayOf(local);
+        points[day] = (points[day] ?? 0) + 1;
+        (temps[day] ??= []).add(temp);
+
+        final hour = data['next_1_hours'] as Map?;
+        final six = data['next_6_hours'] as Map?;
+        final middle = local.add(const Duration(hours: 3)); // of the six hours
+        if (hour != null) {
+          final mm = (hour['details'] as Map?)?['precipitation_amount'] as num?;
+          rain[day] = (rain[day] ?? 0) + (mm?.toDouble() ?? 0);
+        } else if (six != null) {
+          final of = dayOf(middle);
+          final stretch = six['details'] as Map?;
+          final mm = stretch?['precipitation_amount'] as num?;
+          rain[of] = (rain[of] ?? 0) + (mm?.toDouble() ?? 0);
+          for (final key in const ['air_temperature_max', 'air_temperature_min']) {
+            final t = stretch?[key] as num?;
+            if (t != null) (temps[of] ??= []).add(t.toDouble());
+          }
+        }
+
+        // The sky of a day: the six hours whose middle is nearest 2 pm.
+        final symbol = (six?['summary'] as Map?)?['symbol_code'] as String?;
+        if (symbol != null) {
+          final of = dayOf(middle);
+          final off = (middle.hour * 60 + middle.minute - 14 * 60).abs();
+          final best = sky[of];
+          if (best == null || off < best.off) {
+            sky[of] = (off: off, symbol: symbol);
+          }
+        }
+      } catch (_) {}
+    }
+
+    final days = points.keys
+        .where((d) => d.isAfter(today) && points[d]! >= 3 && sky.containsKey(d))
+        .toList()
+      ..sort();
+    return [
+      for (final d in days)
+        WeatherDay(
+          date: d,
+          minC: temps[d]!.reduce(math.min),
+          maxC: temps[d]!.reduce(math.max),
+          kind: metKindOf(sky[d]!.symbol),
+          precipitationMm: rain[d] ?? 0,
+        ),
+    ];
+  }
 }
 
 /// The weather now at a place.
@@ -92,11 +208,16 @@ class WeatherNow {
     this.sunriseMin,
     this.sunsetMin,
     this.freshUntil,
+    this.days,
   });
+
+  /// The days after today in the same answer. Null for a reading saved before the
+  /// app kept them: such a reading is asked for again.
+  final List<WeatherDay>? days;
 
   DateTime get validUntil => freshUntil ?? fetchedAt.add(WeatherService.defaultCache);
 
-  /// Parses MET Norway's `locationforecast/2.0/compact` answer for the moment [now].
+  /// Parses MET Norway's `locationforecast/2.0/complete` answer for the moment [now].
   ///
   /// The answer is a list of points, one an hour at first. The reading is the
   /// current one: the latest point that is not after [now], never a later one (those
@@ -171,6 +292,11 @@ class WeatherNow {
         sunsetMin: sun?.set,
         fetchedAt: now,
         freshUntil: freshUntil,
+        days: WeatherDay.comingFromMet(
+          series,
+          today: DateTime(local.year, local.month, local.day),
+          utcOffset: utcOffset,
+        ),
       );
     } catch (e) {
       throw FormatException('Unexpected weather answer: $e');
@@ -190,6 +316,7 @@ class WeatherNow {
         'sunset': sunsetMin,
         'at': fetchedAt.millisecondsSinceEpoch,
         if (freshUntil != null) 'until': freshUntil!.millisecondsSinceEpoch,
+        if (days != null) 'days': [for (final d in days!) d.toJson()],
       };
 
   factory WeatherNow.fromJson(Map<String, dynamic> j) => WeatherNow(
@@ -207,6 +334,9 @@ class WeatherNow {
         freshUntil: j['until'] == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch((j['until'] as num).toInt()),
+        days: (j['days'] as List?)
+            ?.map((d) => WeatherDay.fromJson(Map<String, dynamic>.from(d as Map)))
+            .toList(),
       );
 }
 
@@ -268,6 +398,22 @@ class WeatherService {
     _retryAfter.clear();
   }
 
+  /// The days of [w] that are still to come, on the clock of the place. (A
+  /// reading kept over midnight no longer lists the new day as one to come.)
+  static List<WeatherDay> comingDays(WeatherNow w) {
+    final today = todayThere();
+    return [
+      for (final d in w.days ?? const <WeatherDay>[])
+        if (d.date.isAfter(today)) d,
+    ];
+  }
+
+  /// Today's date on the clock of the place.
+  static DateTime todayThere() {
+    final local = now().toUtc().add(utcOffset());
+    return DateTime(local.year, local.month, local.day);
+  }
+
   /// The area (about 11 km) a reading stands for.
   static String cell(double lat, double lng) =>
       '${lat.toStringAsFixed(1)}_${lng.toStringAsFixed(1)}';
@@ -277,9 +423,11 @@ class WeatherService {
 
   /// MET Norway's forecast at the place: four decimals at most, as its terms say.
   /// It gives degrees Celsius, m/s and percent, and finds the place's height itself.
+  /// The "complete" answer, not the "compact" one: only it has the highest and
+  /// lowest temperature between the six-hour points of the later days.
   static Uri uriFor(double lat, double lng) => Uri.https(
         'api.met.no',
-        '/weatherapi/locationforecast/2.0/compact',
+        '/weatherapi/locationforecast/2.0/complete',
         {
           'lat': lat.toStringAsFixed(4),
           'lon': lng.toStringAsFixed(4),
@@ -311,7 +459,10 @@ class WeatherService {
   static Future<WeatherNow?> _fetch(double lat, double lng) async {
     final key = _cacheKey(lat, lng);
     final saved = await cached(lat, lng);
-    if (saved != null && now().isBefore(saved.validUntil)) return saved;
+    // (One saved without the coming days is from before the app kept them.)
+    if (saved != null && saved.days != null && now().isBefore(saved.validUntil)) {
+      return saved;
+    }
     final wait = _retryAfter[key];
     if (wait != null && now().isBefore(wait)) return saved;
 

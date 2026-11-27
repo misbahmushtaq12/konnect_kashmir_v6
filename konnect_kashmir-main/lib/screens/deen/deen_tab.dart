@@ -30,6 +30,7 @@ import 'prayer_service.dart';
 import 'quran_screens.dart';
 import 'quran_service.dart';
 import 'weather_card.dart';
+import 'weather_forecast_sheet.dart';
 import 'weather_service.dart';
 
 /// Deen: prayer times, Qibla, Quran, audio and duas.
@@ -366,7 +367,12 @@ class _DeenTabState extends State<DeenTab> {
                 _prayerCard(),
                 const SizedBox(height: _gap),
                 if (showWeather) ...[
-                  WeatherCardBody(weather: _weather!, place: _placeName()),
+                  WeatherCardBody(
+                    weather: _weather!,
+                    place: _placeName(),
+                    onTap: () => showWeatherForecast(context,
+                        weather: _weather!, place: _placeName()),
+                  ),
                   const SizedBox(height: _gap),
                 ],
                 _quranBanner(),
@@ -909,7 +915,7 @@ class _DeenTabState extends State<DeenTab> {
         key: const ValueKey('deen-qibla'),
         onTap: _openCompass,
         gradient: _brandGradient,
-        padding: EdgeInsets.symmetric(horizontal: gap, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: gap, vertical: 10),
         // Only this part rebuilds as the compass turns.
         child: ValueListenableBuilder<double?>(
           valueListenable: _heading,
@@ -952,30 +958,39 @@ class _DeenTabState extends State<DeenTab> {
                             style: const TextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.w800,
-                                height: 1.2,
+                                height: 1.1,
                                 color: white)),
                       ),
-                      // "from North", or the news that you are facing it.
-                      if (aligned)
+                      Text(l.deenFromNorth,
+                          style: TextStyle(
+                              fontSize: AppText.caption,
+                              height: 1.25,
+                              color: soft)),
+                      // What to do, or the news that you are facing it. (Without
+                      // a compass there is nothing to turn.)
+                      if (!_compassMissing) ...[
+                        const SizedBox(height: 3),
                         Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.check_circle_rounded,
-                              size: 14, color: _alignedColor),
+                          Icon(
+                              aligned
+                                  ? Icons.check_circle_rounded
+                                  : Icons.explore_outlined,
+                              size: 14,
+                              color: aligned ? _alignedColor : white),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(l.deenQiblaAligned,
-                                style: const TextStyle(
+                            child: Text(
+                                aligned
+                                    ? l.deenQiblaAligned
+                                    : l.deenQiblaTurnTo,
+                                style: TextStyle(
                                     fontSize: AppText.caption,
                                     fontWeight: FontWeight.w700,
                                     height: 1.25,
-                                    color: _alignedColor)),
+                                    color: aligned ? _alignedColor : white)),
                           ),
-                        ])
-                      else
-                        Text(l.deenFromNorth,
-                            style: TextStyle(
-                                fontSize: AppText.caption,
-                                height: 1.25,
-                                color: soft)),
+                        ]),
+                      ],
                     ]),
               ),
               const SizedBox(width: 8),

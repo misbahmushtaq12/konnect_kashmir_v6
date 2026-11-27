@@ -1586,4 +1586,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deenCloserToAllah => 'Get closer to Allah';
+
+  @override
+  String get weatherNextDays => 'Next days';
+
+  @override
+  String get weatherTomorrow => 'Tomorrow';
+
+  @override
+  String get weatherNoForecast =>
+      'The forecast for the next days isn\'t available yet. Please try again later.';
+
+  @override
+  String weatherHighLow(String high, String low) {
+    return 'High $high, low $low';
+  }
+
+  @override
+  String weatherRainAmount(String mm) {
+    return '$mm mm';
+  }
 }

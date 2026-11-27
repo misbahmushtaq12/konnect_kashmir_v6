@@ -1583,4 +1583,24 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deenCloserToAllah => 'अल्लाह के और क़रीब आएँ';
+
+  @override
+  String get weatherNextDays => 'आने वाले दिन';
+
+  @override
+  String get weatherTomorrow => 'कल';
+
+  @override
+  String get weatherNoForecast =>
+      'आने वाले दिनों का पूर्वानुमान अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।';
+
+  @override
+  String weatherHighLow(String high, String low) {
+    return 'अधिकतम $high, न्यूनतम $low';
+  }
+
+  @override
+  String weatherRainAmount(String mm) {
+    return '$mm मिमी';
+  }
 }
