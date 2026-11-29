@@ -229,6 +229,42 @@ void main() {
       });
     }
 
+    for (final (mode, theme) in [('light', AppTheme.light), ('dark', AppTheme.dark)]) {
+      testWidgets('$mode: every prayer has a slight border, teal round the next one',
+          (tester) async {
+        _phone(tester);
+        await tester.pumpWidget(_app(const DeenTab(), theme: theme));
+        await _settle(tester);
+
+        var teal = 0;
+        for (var i = 0; i < 5; i++) {
+          final box = tester
+              .widget<AnimatedContainer>(find.byKey(ValueKey('deen-prayer-$i')))
+              .decoration! as BoxDecoration;
+          final border = box.border! as Border;
+          expect(border.top.width, 1, reason: 'prayer $i');
+          final lit = box.color!.a > 0;
+          if (lit) {
+            teal++;
+            expect(border.top.color, AppColors.primary.withValues(alpha: 0.55));
+          } else {
+            expect(border.top.color,
+                theme.colorScheme.onSurface.withValues(alpha: 0.10),
+                reason: 'prayer $i');
+          }
+        }
+        expect(teal, 1);
+        // The boxes stand apart, so their borders do not run together.
+        for (var i = 1; i < 5; i++) {
+          expect(
+              tester.getRect(find.byKey(ValueKey('deen-prayer-$i'))).left -
+                  tester.getRect(find.byKey(ValueKey('deen-prayer-${i - 1}'))).right,
+              closeTo(3, 0.1));
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('only the next prayer is highlighted', (tester) async {
       _phone(tester);
       await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));

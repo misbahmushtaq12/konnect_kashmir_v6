@@ -114,26 +114,6 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
   // ── CHANGE 2: Safe-area top padding ──────────────────────────────────────
   double get _topPad => MediaQuery.of(context).padding.top;
 
-  // ── Theme-adaptive logo ───────────────────────────────────────────────────
-  Widget _adaptiveLogo({double? height}) {
-    // ── CHANGE 3: Logo height scales with screen width ───────────────────────
-    final h = height ?? _rs(0.12, min: 32, max: 56);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (isDark) {
-      return ColorFiltered(
-        colorFilter: const ColorFilter.matrix([
-          -1,  0,  0, 0, 255,
-          0, -1,  0, 0, 255,
-          0,  0, -1, 0, 255,
-          0,  0,  0, 1,   0,
-        ]),
-        child: Image.asset('assets/images/konnectkashmir.png', cacheHeight: 384, height: h),
-      );
-    } else {
-      return Image.asset('assets/images/konnectkashmir.png', cacheHeight: 384, height: h);
-    }
-  }
-
   // Same categories as the customer screen: built-in list first, replaced by
   // the live service_categories from the API once loaded.
   List<_ServiceOption> _serviceOptions = _optionsFrom(CategoryMeta.allCategories);
@@ -316,53 +296,25 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: Text(_isEditing
+            ? context.l10n.editBusinessTitle
+            : context.l10n.listYourBusiness),
+      ),
       body: Stack(
         children: [
           CustomScrollView(
             physics: const ClampingScrollPhysics(),
             slivers: [
-              // ── CHANGE 5: AppBar top padding from safe-area, not hardcoded ──
-              SliverAppBar(
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-                pinned: false,
-                toolbarHeight: 72,
-                leading: IconButton(
-                  icon: Icon(Icons.arrow_back, color: _onSurface),
-                  onPressed: () => Navigator.pop(context),
-                ),
-                title: _adaptiveLogo(height: 56),
-              ),
-              SliverToBoxAdapter(
-                child: Divider(color: _subtleBorder, height: 1),
-              ),
               SliverToBoxAdapter(
                 child: Padding(
-                  // ── CHANGE 6: Vertical top padding proportional to screen height ─
-                  padding: EdgeInsets.symmetric(
-                    horizontal: hPad,
-                    vertical: _sh * 0.04,
-                  ),
+                  // ── CHANGE 6: Vertical bottom padding proportional to screen height ─
+                  padding: EdgeInsets.fromLTRB(hPad, 8, hPad, _sh * 0.04),
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // ── CHANGE 7: Title font size scales; FittedBox prevents
-                        //    overflow on 320 px wide devices ───────────────────
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _isEditing ? context.l10n.editBusinessTitle : context.l10n.listYourBusiness,
-                            style: TextStyle(
-                              color: _onSurface,
-                              fontSize: _rs(0.08, min: 22, max: 36),
-                              fontWeight: FontWeight.bold,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
                         Text(
                           _isEditing
                               ? context.l10n.updateBusinessInfo

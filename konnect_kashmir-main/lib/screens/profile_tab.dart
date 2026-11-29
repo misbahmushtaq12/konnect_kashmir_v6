@@ -19,8 +19,8 @@ import '../static/terms_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/floating_nav_bar.dart';
-import '../widgets/app_widgets.dart';
 import '../widgets/add_credit_section.dart';
+import '../widgets/profile_balance_card.dart';
 import '../widgets/transactions_section.dart';
 import 'login_screen.dart';
 
@@ -279,10 +279,10 @@ class _ProfileTabState extends State<ProfileTab> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final credits = context.watch<LiveSync>().credits;
-    final cs = Theme.of(context).colorScheme;
     final name = (auth.user?.name ?? '').trim();
     final size = MediaQuery.of(context).size;
-    final hPad = size.width > 600 ? size.width * 0.12 : 20.0;
+    // The same page margin as Home, so the logo sits in the same spot on both.
+    final hPad = size.width > 600 ? size.width * 0.12 : 16.0;
 
     return SafeArea(
       // (No bottom inset here: the list pads its own end, so it can scroll
@@ -306,65 +306,23 @@ class _ProfileTabState extends State<ProfileTab> {
               padding: EdgeInsets.fromLTRB(
                   hPad, 12, hPad, FloatingNavBar.bottomClearance(context)),
               children: [
-                AppHeader(
+                MainTabHeader(
                   title: context.l10n.navProfile,
-                  actions: [if (credits != null) CreditChip(credits)],
+                  credits: credits,
                 ),
                 const SizedBox(height: 16),
-                AppCard(
-                  padding: const EdgeInsets.all(18),
-                  child: Row(children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: AppColors.primary,
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : '?',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Flexible(
-                                child: Text(
-                                    name.isEmpty ? context.l10n.yourName : name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: AppText.heading,
-                                        fontWeight: FontWeight.w800)),
-                              ),
-                              const SizedBox(width: 4),
-                              // Edit profile: tap the pencil next to the name.
-                              InkWell(
-                                borderRadius: BorderRadius.circular(999),
-                                onTap: _editProfile,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(6),
-                                  child: Icon(Icons.edit_rounded,
-                                      size: 18,
-                                      color: AppColors.primary),
-                                ),
-                              ),
-                            ]),
-                            const SizedBox(height: 3),
-                            Text(auth.user?.phoneNumber ?? '',
-                                style: TextStyle(
-                                    color:
-                                        cs.onSurface.withValues(alpha: 0.7))),
-                          ]),
-                    ),
-                  ]),
+                // Who is signed in and the balance, in one card.
+                ProfileBalanceCard(
+                  name: name.isEmpty ? context.l10n.yourName : name,
+                  initial: name.isNotEmpty ? name[0].toUpperCase() : '?',
+                  phone: auth.user?.phoneNumber ?? '',
+                  credits: credits,
+                  onEdit: _editProfile,
                 ),
-                const SizedBox(height: 18),
-                // Add Credit, right on the Profile screen.
-                AddCreditSection(key: _addCredit),
+                const SizedBox(height: 8),
+                // Add Credit, right on the Profile screen (the balance is in the
+                // card above).
+                AddCreditSection(key: _addCredit, showBalance: false),
                 const SizedBox(height: 22),
                 // Real transactions from the backend, directly below Add Credit.
                 TransactionsSection(key: _transactions),

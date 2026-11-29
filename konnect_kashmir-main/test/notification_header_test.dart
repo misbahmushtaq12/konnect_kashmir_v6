@@ -99,8 +99,16 @@ void main() {
     expect(find.byType(NotificationBell), findsOneWidget);
     expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
-    // The title of the header is where it was.
-    expect(find.text('My Business'), findsWidgets);
+    // The title is in the same line as the logo and the bell, said once.
+    final title = find.descendant(
+      of: find.byType(MyBusinessTab),
+      matching: find.text('My Business'),
+    );
+    expect(title, findsOneWidget);
+    expect(
+      tester.getCenter(title).dy,
+      closeTo(tester.getCenter(find.byType(NotificationBell)).dy, 2),
+    );
     final bell = tester.getRect(find.byType(NotificationBell));
     expect(bell.size, const Size(44, 44));
     expect(bell.top, lessThan(120), reason: 'in the header, at the top');

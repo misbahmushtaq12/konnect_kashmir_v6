@@ -113,6 +113,53 @@ class CustomerLocation {
     }
   }
 
+  /// What to call the spot the customer is at ("Rajbagh, Srinagar"), or null
+  /// when the phone cannot name it. The name is kept with its spot (to about a
+  /// kilometre), so the next launch can show it at once.
+  static Future<String?> placeLabel(double lat, double lng) async {
+    final spot = '${lat.toStringAsFixed(2)},${lng.toStringAsFixed(2)}';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('cust_place_spot') == spot) {
+        final saved = prefs.getString('cust_place');
+        if (saved != null) return saved;
+      }
+    } catch (_) {}
+    try {
+      final p = (await Geocoding().placemarkFromCoordinates(lat, lng)).firstOrNull;
+      if (p == null) return null;
+      final label = labelOf(
+        area: p.subLocality,
+        town: p.locality,
+        district: p.subAdministrativeArea,
+        state: p.administrativeArea,
+      );
+      if (label == null) return null;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('cust_place', label);
+        await prefs.setString('cust_place_spot', spot);
+      } catch (_) {}
+      return label;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// "area, town" when the two differ; otherwise the most local name there is.
+  static String? labelOf(
+      {String? area, String? town, String? district, String? state}) {
+    final a = area?.trim() ?? '';
+    final t = town?.trim() ?? '';
+    if (a.isNotEmpty && t.isNotEmpty && a.toLowerCase() != t.toLowerCase()) {
+      return '$a, $t';
+    }
+    for (final s in [t, a, district?.trim() ?? '', state?.trim() ?? '']) {
+      if (s.isNotEmpty) return s;
+    }
+    return null;
+  }
+
   static String _norm(String s) => s
       .toLowerCase()
       .replaceAll('district', '')

@@ -2805,6 +2805,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{mm} mm'**
   String weatherRainAmount(String mm);
+
+  /// No description provided for @homeProvidersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local providers'**
+  String get homeProvidersTitle;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// No description provided for @viewLess.
+  ///
+  /// In en, this message translates to:
+  /// **'View less'**
+  String get viewLess;
+
+  /// No description provided for @homeProvidersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular local service providers'**
+  String get homeProvidersSubtitle;
+
+  /// No description provided for @deliveringAround.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivering around {place}'**
+  String deliveringAround(String place);
+
+  /// No description provided for @gettingStartedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started is easy'**
+  String get gettingStartedTitle;
+
+  /// No description provided for @stepDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover'**
+  String get stepDiscover;
+
+  /// No description provided for @stepDiscoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a service'**
+  String get stepDiscoverHint;
+
+  /// No description provided for @stepCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get stepCompare;
+
+  /// No description provided for @stepCompareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check local experts'**
+  String get stepCompareHint;
+
+  /// No description provided for @stepConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get stepConnect;
+
+  /// No description provided for @stepConnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact directly'**
+  String get stepConnectHint;
 }
 
 class _AppLocalizationsDelegate

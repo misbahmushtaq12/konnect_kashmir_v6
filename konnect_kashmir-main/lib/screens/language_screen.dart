@@ -46,6 +46,14 @@ class LanguageScreen extends StatelessWidget {
       // First-time picker must be completed; Profile one can be backed out of.
       canPop: isSettings,
       child: Scaffold(
+        // Opened from Profile: the same title bar as every opened screen. The
+        // first-run picker has none (there is nowhere to go back to).
+        appBar: isSettings
+            ? AppBar(
+                leading: const BackButton(),
+                title: Text(context.l10n.language),
+              )
+            : null,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -59,17 +67,7 @@ class LanguageScreen extends StatelessWidget {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (isSettings)
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: IconButton(
-                                  color: cs.onSurface,
-                                  onPressed: () => Navigator.pop(context),
-                                  icon: const BackButtonIcon(),
-                                ),
-                              )
-                            else
-                              const SizedBox(height: 48),
+                            if (!isSettings) const SizedBox(height: 48),
                             const SizedBox(height: 16),
                             Container(
                               width: 56,

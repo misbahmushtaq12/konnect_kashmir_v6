@@ -769,5 +769,22 @@
   "weatherHighLow": "High {high}, low {low}",
   "@weatherHighLow": {"placeholders":{"high":{"type":"String"},"low":{"type":"String"}}},
   "weatherRainAmount": "{mm} mm",
-  "@weatherRainAmount": {"placeholders":{"mm":{"type":"String"}}}
+  "@weatherRainAmount": {"placeholders":{"mm":{"type":"String"}}},
+  "homeProvidersTitle": "Local providers",
+  "viewAll": "View all",
+  "viewLess": "View less",
+  "homeProvidersSubtitle": "Popular local service providers",
+  "deliveringAround": "Delivering around {place}",
+  "@deliveringAround": {
+    "placeholders": {
+      "place": {"type": "String"}
+    }
+  },
+  "gettingStartedTitle": "Getting started is easy",
+  "stepDiscover": "Discover",
+  "stepDiscoverHint": "Choose a service",
+  "stepCompare": "Compare",
+  "stepCompareHint": "Check local experts",
+  "stepConnect": "Connect",
+  "stepConnectHint": "Contact directly"
 }

@@ -13,7 +13,10 @@ import '../screens/ad_watch_dialog.dart';
 /// The Add Credit UI: the balance card and the ads to watch for more credits.
 /// Shown on the Profile screen and, on its own, by [AdCreditsScreen].
 class AddCreditSection extends StatefulWidget {
-  const AddCreditSection({super.key});
+  /// False where the balance is already on the screen (the Profile card).
+  final bool showBalance;
+
+  const AddCreditSection({super.key, this.showBalance = true});
 
   @override
   State<AddCreditSection> createState() => AddCreditSectionState();
@@ -114,6 +117,7 @@ class AddCreditSectionState extends State<AddCreditSection> {
     final cs = Theme.of(context).colorScheme;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (widget.showBalance) ...[
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
@@ -158,6 +162,7 @@ class AddCreditSectionState extends State<AddCreditSection> {
               ]),
             ),
             const SizedBox(height: 8),
+            ],
             Text(context.l10n.creditUnlocksOne,
                 style: TextStyle(
                     fontSize: AppText.caption,

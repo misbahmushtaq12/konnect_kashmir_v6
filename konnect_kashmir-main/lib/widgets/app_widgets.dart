@@ -9,12 +9,16 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? color;
 
+  /// The line round the card; the usual faint one when null.
+  final Color? borderColor;
+
   const AppCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.onTap,
     this.color,
+    this.borderColor,
   });
 
   @override
@@ -31,7 +35,8 @@ class AppCard extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
+            border: Border.all(
+                color: borderColor ?? cs.onSurface.withValues(alpha: 0.08)),
           ),
           child: child,
         ),

@@ -24,13 +24,12 @@ class PrivacyScreen extends StatelessWidget {
     final bulletColor = teal;
 
     return Scaffold(
+      appBar: AppBar(title: const Text('Privacy Policy')),
       body: Stack(
         children: [
           SafeArea(
             child: Column(
               children: [
-                const LegalAppBar(),
-
                 Expanded(
                   child: SingleChildScrollView(
                     padding: kLegalPagePadding,
@@ -38,7 +37,6 @@ class PrivacyScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const LegalHeader(
-                          title: 'Privacy Policy',
                           updated: 'Last updated: February 2026',
                           note:
                               'This Privacy Policy is published in accordance with the Digital Personal Data Protection Act, 2023 (DPDP Act), Information Technology Act, 2000, and Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011.',

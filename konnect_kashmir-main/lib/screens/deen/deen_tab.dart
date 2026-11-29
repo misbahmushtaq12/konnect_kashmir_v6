@@ -20,7 +20,6 @@ import '../../widgets/app_overlays.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/error_retry.dart';
 import '../../widgets/floating_nav_bar.dart';
-import '../../widgets/notification_bell.dart';
 import '../../services/deen_events.dart';
 import 'audio_screen.dart';
 import 'deen_art.dart';
@@ -358,7 +357,7 @@ class _DeenTabState extends State<DeenTab> {
               padding: EdgeInsets.fromLTRB(
                   hPad, 12, hPad, FloatingNavBar.bottomClearance(context)),
               children: [
-                _header(),
+                MainTabHeader(credits: context.watch<LiveSync>().credits),
                 _greeting(hPad),
                 if (_qibla != null) ...[
                   _qiblaBanner(),
@@ -397,36 +396,6 @@ class _DeenTabState extends State<DeenTab> {
     final pos = _pos;
     if (pos == null) return null;
     return '${pos.latitude.toStringAsFixed(2)}, ${pos.longitude.toStringAsFixed(2)}';
-  }
-
-  /// The Konnect Kashmir logo (light on the dark theme), as Home shows it.
-  Widget _logo() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final logo = Image.asset('assets/images/konnectkashmir.png',
-        cacheHeight: 384, height: 56);
-    if (!isDark) return logo;
-    return ColorFiltered(
-      colorFilter: const ColorFilter.matrix([
-        -1, 0, 0, 0, 255,
-        0, -1, 0, 0, 255,
-        0, 0, -1, 0, 255,
-        0, 0, 0, 1, 0,
-      ]),
-      child: logo,
-    );
-  }
-
-  /// The app's top line, as on Home: the logo, then the notification bell (it
-  /// draws nothing for a signed-out user) and the credits.
-  Widget _header() {
-    final credits = context.watch<LiveSync>().credits;
-    return AppHeader(
-      leading: _logo(),
-      actions: [
-        const NotificationBell(),
-        if (credits != null) CreditChip(credits),
-      ],
-    );
   }
 
   /// The greeting and the user's name, with a mosque fading in beside them. The
@@ -483,10 +452,10 @@ class _DeenTabState extends State<DeenTab> {
                       child: Text(first,
                           maxLines: 1,
                           style: const TextStyle(
-                              fontSize: 34,
+                              fontSize: AppText.titleLg,
                               fontWeight: FontWeight.w800,
                               height: 1.15,
-                              letterSpacing: -0.8,
+                              letterSpacing: -0.5,
                               color: AppColors.primary)),
                     ),
                   ),
@@ -659,25 +628,19 @@ class _DeenTabState extends State<DeenTab> {
           ]),
         ),
         const SizedBox(height: 10),
-        // The five prayers in equal columns, the next one highlighted.
+        // The five prayers in equal boxes, the next one highlighted.
         LayoutBuilder(builder: (context, box) {
           final times = [for (final t in day.times) _12h(t)];
-          // A column: a fifth of the row, less the lines and its own padding.
-          final size =
-              _prayerTextSize([...names, ...times], (box.maxWidth - 4) / 5 - 4);
+          const between = 3.0;
+          // Inside a box: a fifth of the row less the gaps, its border and its
+          // padding.
+          final size = _prayerTextSize(
+              [...names, ...times], (box.maxWidth - 4 * between) / 5 - 4);
           return IntrinsicHeight(
             child:
                 Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (var i = 0; i < 5; i++) ...[
-                if (i > 0)
-                  // No line beside the highlight.
-                  Container(
-                    width: 1,
-                    margin: const EdgeInsets.symmetric(vertical: 14),
-                    color: i == next.index || i - 1 == next.index
-                        ? Colors.transparent
-                        : divider,
-                  ),
+                if (i > 0) const SizedBox(width: between),
                 Expanded(
                   child: _prayerColumn(i,
                       name: names[i],
@@ -823,10 +786,16 @@ class _DeenTabState extends State<DeenTab> {
         child: AnimatedContainer(
           key: ValueKey('deen-prayer-$i'),
           duration: const Duration(milliseconds: 250),
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 10),
           decoration: BoxDecoration(
             color: next ? highlight : highlight.withValues(alpha: 0),
             borderRadius: BorderRadius.circular(AppRadius.sm),
+            // A slight line round each; teal round the next one. (Always one
+            // wide, so the boxes do not shift when the next prayer changes.)
+            border: Border.all(
+                color: next
+                    ? AppColors.tealLine
+                    : cs.onSurface.withValues(alpha: 0.10)),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(_prayerIcons[i], size: 23, color: AppColors.primary),

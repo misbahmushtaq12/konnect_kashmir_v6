@@ -115,13 +115,12 @@ class GrievanceScreen extends StatelessWidget {
     final rowBg = cs.onSurface.withOpacity(isDark ? 0.08 : 0.04);
 
     return Scaffold(
+      appBar: AppBar(title: const Text('Grievance Redressal')),
       body: Stack(
         children: [
           SafeArea(
             child: Column(
               children: [
-                const LegalAppBar(),
-
                 Expanded(
                   child: SingleChildScrollView(
                     padding: kLegalPagePadding,
@@ -129,7 +128,6 @@ class GrievanceScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const LegalHeader(
-                          title: 'Grievance Redressal',
                           subtitle:
                               'As per the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, we have established a grievance redressal mechanism for users.',
                         ),

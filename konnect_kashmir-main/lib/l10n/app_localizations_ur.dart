@@ -1610,4 +1610,42 @@ class AppLocalizationsUr extends AppLocalizations {
   String weatherRainAmount(String mm) {
     return '$mm ملی میٹر';
   }
+
+  @override
+  String get homeProvidersTitle => 'مقامی خدمت فراہم کنندگان';
+
+  @override
+  String get viewAll => 'سب دیکھیں';
+
+  @override
+  String get viewLess => 'کم دیکھیں';
+
+  @override
+  String get homeProvidersSubtitle => 'مقبول مقامی خدمت فراہم کنندگان';
+
+  @override
+  String deliveringAround(String place) {
+    return '$place کے آس پاس ڈیلیوری';
+  }
+
+  @override
+  String get gettingStartedTitle => 'شروع کرنا آسان ہے';
+
+  @override
+  String get stepDiscover => 'تلاش کریں';
+
+  @override
+  String get stepDiscoverHint => 'سروس چنیں';
+
+  @override
+  String get stepCompare => 'موازنہ کریں';
+
+  @override
+  String get stepCompareHint => 'مقامی ماہرین دیکھیں';
+
+  @override
+  String get stepConnect => 'رابطہ کریں';
+
+  @override
+  String get stepConnectHint => 'براہِ راست رابطہ کریں';
 }

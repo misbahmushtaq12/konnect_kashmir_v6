@@ -455,5 +455,17 @@
   "weatherTomorrow": "कल",
   "weatherNoForecast": "आने वाले दिनों का पूर्वानुमान अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।",
   "weatherHighLow": "अधिकतम {high}, न्यूनतम {low}",
-  "weatherRainAmount": "{mm} मिमी"
+  "weatherRainAmount": "{mm} मिमी",
+  "homeProvidersTitle": "स्थानीय सेवा प्रदाता",
+  "viewAll": "सभी देखें",
+  "viewLess": "कम देखें",
+  "homeProvidersSubtitle": "लोकप्रिय स्थानीय सेवा प्रदाता",
+  "deliveringAround": "{place} के आसपास डिलीवरी",
+  "gettingStartedTitle": "शुरू करना आसान है",
+  "stepDiscover": "खोजें",
+  "stepDiscoverHint": "सेवा चुनें",
+  "stepCompare": "तुलना करें",
+  "stepCompareHint": "स्थानीय विशेषज्ञ देखें",
+  "stepConnect": "संपर्क करें",
+  "stepConnectHint": "सीधे संपर्क करें"
 }

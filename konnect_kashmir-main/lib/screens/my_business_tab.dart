@@ -17,7 +17,6 @@ import '../services/map_link.dart';
 import '../widgets/app_chip.dart';
 import '../widgets/category_meta.dart';
 import '../widgets/app_header.dart';
-import '../widgets/notification_bell.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/floating_nav_bar.dart';
@@ -297,6 +296,8 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
   }
 
   double _viewportHeight = 0;
+  // The top line of the page (as tall as the logo in it).
+  static const double _headerHeight = 56;
   // The list's bottom padding: just enough to scroll the last card clear of the
   // floating bottom bar, which the page runs behind.
   double _bottomPad = 24;
@@ -310,7 +311,8 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
   Widget build(BuildContext context) {
     context.watch<LiveSync>(); // rebuild when the shared balance changes
     final size = MediaQuery.of(context).size;
-    final hPad = size.width > 600 ? size.width * 0.12 : 20.0;
+    // The same page margin as Home, so the logo sits in the same spot on both.
+    final hPad = size.width > 600 ? size.width * 0.12 : 16.0;
     _bottomPad = FloatingNavBar.bottomClearance(context);
 
     return SafeArea(
@@ -329,18 +331,21 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
                   parent: BouncingScrollPhysics()),
               padding: EdgeInsets.fromLTRB(hPad, 12, hPad, _bottomPad),
               children: [
-                AppHeader(
+                MainTabHeader(
                   title: context.l10n.navMyBusiness,
-                  actions: [
-                    const NotificationBell(),
-                    if (_credits != null) CreditChip(_credits!),
-                    if (!_loading && _errorMsg == null && _businesses.isNotEmpty)
-                      IconButton(
-                        onPressed: () => _push(const ListBusinessScreen()),
-                        icon: const Icon(Icons.add_circle_outline, size: 28),
-                        color: AppColors.primary,
-                      ),
-                  ],
+                  credits: _credits,
+                  action: !_loading && _errorMsg == null && _businesses.isNotEmpty
+                      ? IconButton(
+                          onPressed: () => _push(const ListBusinessScreen()),
+                          icon: const Icon(Icons.add_circle_outline, size: 28),
+                          color: AppColors.primary,
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints(minWidth: 40, minHeight: 44),
+                          style: IconButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                        )
+                      : null,
                 ),
                 if (_credits == 0) _outOfCreditsBanner(),
                 const SizedBox(height: 16),
@@ -419,7 +424,8 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
   // Circular loader centered in the space below the title.
   List<Widget> _skeletons() => [
         SizedBox(
-          height: (_viewportHeight - 12 - 32 - 16 - _bottomPad).clamp(240.0, double.infinity),
+          height: (_viewportHeight - 12 - _headerHeight - 16 - _bottomPad)
+              .clamp(240.0, double.infinity),
           child: const Center(
             child: SizedBox(
               width: 36,
@@ -434,8 +440,8 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
   Widget _emptyState() {
     final cs = Theme.of(context).colorScheme;
     // Exact space left below the title: viewport minus list padding (12 top,
-    // _bottomPad bottom), title row (~32) and the 16px gap under it.
-    final double headerHeight = 12 + 32 + 16 + _bottomPad;
+    // _bottomPad bottom), the top line, and the 16px gap under it.
+    final double headerHeight = 12 + _headerHeight + 16 + _bottomPad;
     final double availableHeight =
         (_viewportHeight - headerHeight).clamp(360.0, double.infinity);
 

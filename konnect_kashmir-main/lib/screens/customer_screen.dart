@@ -30,10 +30,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_chip.dart';
 import '../widgets/app_header.dart';
-import '../widgets/notification_bell.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/floating_nav_bar.dart';
+import '../widgets/provider_card_skeleton.dart';
 import '../widgets/share_business_button.dart';
 import '../widgets/category_meta.dart';
 import 'ad_watch_dialog.dart';
@@ -134,8 +134,27 @@ class _HomeScreenState extends State<CustomerScreen>
   late final Animation<double> _searchFade =
       CurvedAnimation(parent: _searchAnim, curve: Curves.easeOutCubic);
 
-  // Marks the "N providers" heading so a service tap can scroll to it.
+  // Marks the providers heading so a service tap can scroll to it.
   final GlobalKey _providersKey = GlobalKey();
+
+  /// On the Home tab the providers are a row to swipe through; "View all" opens
+  /// the whole list in the same place.
+  bool _showAllProviders = false;
+
+  /// How many providers the row holds. The rest are behind "View all".
+  static const int _homeRowCount = 10;
+
+  bool get _showingProviderRow =>
+      !_showAllProviders && !_searchActive && _isHomeTab;
+
+  void _setAllProviders(bool all) {
+    setState(() => _showAllProviders = all);
+    if (!all) return;
+    // The opened list starts near the top of the screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scrollToProviders();
+    });
+  }
 
   Future<void> _scrollToProviders() async {
     final ctx = _providersKey.currentContext;
@@ -158,6 +177,9 @@ class _HomeScreenState extends State<CustomerScreen>
     if (!_scrollController.hasClients) return;
     final show = _scrollController.offset > 280;
     if (show != _showSticky.value) _showSticky.value = show;
+    // Home's row of providers shows only the first few: nothing more is needed
+    // until the full list is opened.
+    if (_showingProviderRow) return;
     // Near the end of what is loaded: fetch the next page before they hit it.
     final pos = _scrollController.position;
     if (pos.pixels >= pos.maxScrollExtent - 900) _loadMoreVendors();
@@ -316,23 +338,6 @@ class _HomeScreenState extends State<CustomerScreen>
     userId: context.read<AuthProvider>().userId,
   );
 
-  Widget _adaptiveLogo({double height = 48}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (isDark) {
-      return ColorFiltered(
-        colorFilter: const ColorFilter.matrix([
-          -1, 0, 0, 0, 255,
-          0, -1, 0, 0, 255,
-          0, 0, -1, 0, 255,
-          0, 0, 0, 1, 0,
-        ]),
-        child:
-        Image.asset('assets/images/konnectkashmir.png', cacheHeight: 384, height: height),
-      );
-    }
-    return Image.asset('assets/images/konnectkashmir.png', cacheHeight: 384, height: height);
-  }
-
   final ScrollController _scrollController = ScrollController();
 
   int _selectedNavIndex = 0;
@@ -354,6 +359,8 @@ class _HomeScreenState extends State<CustomerScreen>
   bool _areaChecked = false;
   bool _areaOptOut = false; // the customer cleared the district themselves
   String? _autoDistrictId; // district chosen from the customer location
+  String? _userPlace; // the name of where the customer is, once known
+  int _placeAsked = 0, _placeShown = 0;
 
   List<Map<String, dynamic>> _availableAds = [];
   final Map<dynamic, int> _adWatchCounts = {};
@@ -481,23 +488,34 @@ class _HomeScreenState extends State<CustomerScreen>
   /// it is matched to the app's districts list. If the permission is refused,
   /// location is off, or they are outside every district, nothing changes and
   /// all providers are shown as before. Anything the customer picked or cleared
-  /// themselves is left alone.
+  /// themselves is left alone. The same position also names the place shown
+  /// above the headline, whatever district is picked.
   Future<void> _applyCustomerArea(Future<void> districtsReady) async {
-    if (_areaOptOut) return;
     final firstTime = !_areaChecked;
     _areaChecked = true;
     try {
       // Last known spot first (instant), then the fresh fix.
       final known = await CustomerLocation.lastKnown();
       if (known != null && firstTime) {
+        _showPlaceOf(known.lat, known.lng);
         await districtsReady;
         await _useAreaOf(known.lat, known.lng);
       }
       final pos = await CustomerLocation.current();
       if (pos == null) return;
+      _showPlaceOf(pos.latitude, pos.longitude);
       await districtsReady;
       await _useAreaOf(pos.latitude, pos.longitude);
     } catch (_) {}
+  }
+
+  Future<void> _showPlaceOf(double lat, double lng) async {
+    final ask = ++_placeAsked;
+    final place = await CustomerLocation.placeLabel(lat, lng);
+    // An older spot's name never replaces a newer one's.
+    if (!mounted || place == null || ask < _placeShown) return;
+    _placeShown = ask;
+    if (place != _userPlace) setState(() => _userPlace = place);
   }
 
   /// The district found from the customer's location last time. Using it at once
@@ -524,6 +542,7 @@ class _HomeScreenState extends State<CustomerScreen>
   }
 
   Future<void> _useAreaOf(double lat, double lng) async {
+    if (_areaOptOut) return;
     final names = await CustomerLocation.areaNames(lat, lng);
     final match = CustomerLocation.matchDistrict(names, _districts);
     if (!mounted || match == null || _areaOptOut) return;
@@ -2195,18 +2214,20 @@ class _HomeScreenState extends State<CustomerScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-          AppHeader(
-            leading: _adaptiveLogo(height: 56),
-            actions: [
-              if (auth.isAuthenticated) ...[
-              const NotificationBell(),
-              CreditChip(userCredits,
-                  onTap: _hasWatchableAds ? _showWatchAdSheet : null),
-              ],
-            ],
+          MainTabHeader(
+            credits: auth.isAuthenticated ? userCredits : null,
+            onCreditsTap: _hasWatchableAds ? _showWatchAdSheet : null,
           ),
           const SizedBox(height: 12),
-          Text(first.isNotEmpty ? context.l10n.greeting(first) : context.l10n.salam,
+          // Where the customer is; until that is known, the greeting.
+          Text(
+              _userPlace != null
+                  ? context.l10n.deliveringAround(_userPlace!)
+                  : first.isNotEmpty
+                      ? context.l10n.greeting(first)
+                      : context.l10n.salam,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: AppText.body, color: cs.onSurface.withValues(alpha: 0.7))),
           const SizedBox(height: 6),
@@ -2265,6 +2286,255 @@ class _HomeScreenState extends State<CustomerScreen>
           SizedBox(key: _providersKey, height: 8),
         ],
       ),
+    );
+  }
+
+  // ── Home: the providers ────────────────────────────────────────────────────
+
+  /// Everything under the hero (which ends with the services) on the Home tab:
+  /// the providers (a row to swipe, or the whole list once opened), then how it
+  /// works.
+  List<Widget> _buildHomeSections() {
+    return [
+      _buildActiveFilters(quickFiltersShown: true),
+      const SizedBox(height: 6),
+      _buildProvidersHeader(),
+      const SizedBox(height: 8),
+      _buildQuickFilters(),
+      const SizedBox(height: 12),
+      if (_showAllProviders)
+        ..._vendorListChildren()
+      else ...[
+        _buildProvidersRow(),
+        const SizedBox(height: 14),
+        _buildGettingStarted(),
+      ],
+    ];
+  }
+
+  Widget _buildProvidersHeader() {
+    final cs = Theme.of(context).colorScheme;
+    final canOpen = _showAllProviders ||
+        (!isLoading && _vendorsError == null && _displayVendors.isNotEmpty);
+
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(context.l10n.homeProvidersTitle,
+              style: TextStyle(
+                  fontSize: AppText.heading,
+                  fontWeight: FontWeight.w800,
+                  color: cs.onSurface)),
+          const SizedBox(height: 2),
+          Text(context.l10n.homeProvidersSubtitle,
+              style: TextStyle(
+                  fontSize: AppText.secondary,
+                  color: cs.onSurface.withValues(alpha: 0.66))),
+        ]),
+      ),
+      if (canOpen)
+        TextButton(
+          key: const ValueKey('home-view-all'),
+          onPressed: () => _setAllProviders(!_showAllProviders),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+                _showAllProviders
+                    ? context.l10n.viewLess
+                    : context.l10n.viewAll,
+                style: const TextStyle(
+                    fontSize: AppText.secondary, fontWeight: FontWeight.w700)),
+            if (!_showAllProviders) ...[
+              const SizedBox(width: 4),
+              const Icon(Icons.arrow_forward_rounded, size: 18),
+            ],
+          ]),
+        ),
+    ]);
+  }
+
+  /// Quick choices over the filters and the order the list already has.
+  void _setQuickFilter({required bool verified, required String sort}) {
+    if (verified == verifiedOnly && sort == _sort) return;
+    setState(() {
+      verifiedOnly = verified;
+      _sort = sort;
+    });
+    _loadVendors();
+  }
+
+  Widget _buildQuickFilters() {
+    final cs = Theme.of(context).colorScheme;
+
+    Widget chip(String id, String label, bool selected, VoidCallback onTap) {
+      final radius = BorderRadius.circular(999);
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: Material(
+            color: selected ? AppColors.primary : cs.surface,
+            borderRadius: radius,
+            child: InkWell(
+              key: ValueKey('home-filter-$id'),
+              onTap: onTap,
+              borderRadius: radius,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 36),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(
+                      color: selected
+                          ? AppColors.primary
+                          : cs.onSurface.withValues(alpha: 0.12)),
+                ),
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: AppText.secondary,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? Colors.white
+                            : cs.onSurface.withValues(alpha: 0.8))),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final experienced = _sort == 'experience';
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        chip('all', context.l10n.categoryAll, !verifiedOnly && _sort == 'newest',
+            () => _setQuickFilter(verified: false, sort: 'newest')),
+        chip('verified', context.l10n.detailsVerified, verifiedOnly,
+            () => _setQuickFilter(verified: !verifiedOnly, sort: _sort)),
+        chip(
+            'experienced',
+            context.l10n.sortExperienced,
+            experienced,
+            () => _setQuickFilter(
+                verified: verifiedOnly,
+                sort: experienced ? 'newest' : 'experience')),
+      ]),
+    );
+  }
+
+  /// The first providers side by side, each card the same height, with the next
+  /// one peeking in to show that the row swipes. While loading, after a failure
+  /// or with nothing to show, the list's own states are used.
+  /// A card in Home's row: most of the page's width, so the next one peeks in.
+  static double _rowCardWidth(double pageWidth) =>
+      (pageWidth * 0.9).clamp(272.0, 360.0).toDouble();
+
+  Widget _buildProvidersRow() {
+    final ready = !isLoading && _vendorsError == null;
+    final list = ready ? _displayVendors : const <dynamic>[];
+    if (list.isEmpty) return _buildVendorsList();
+    final shown = list.take(_homeRowCount).toList();
+
+    return LayoutBuilder(builder: (context, box) {
+      final width = _rowCardWidth(box.maxWidth);
+      return AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: _refreshingVendors ? 0.5 : 1.0,
+        child: SingleChildScrollView(
+          // A new list (another filter, area or refresh) starts at its first.
+          key: ValueKey('home-providers-$_vendorReq'),
+          scrollDirection: Axis.horizontal,
+          // Cards slide to the edge of the screen, not to the page's margin.
+          clipBehavior: Clip.none,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, v) in shown.indexed) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  SizedBox(
+                    key: ValueKey('home-card-${v['id']}'),
+                    width: width,
+                    child: _buildVendorCard(v, inRow: true),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  /// How the app works, in three steps.
+  Widget _buildGettingStarted() {
+    final cs = Theme.of(context).colorScheme;
+    final l = context.l10n;
+
+    Widget step(IconData icon, String title, String hint) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Column(children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  // (the dark theme's own surface hardly shows on this panel)
+                  color: cs.brightness == Brightness.dark
+                      ? AppColors.primary.withValues(alpha: 0.18)
+                      : AppColors.solid(cs),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(icon, color: AppColors.primary, size: 22),
+              ),
+              const SizedBox(height: 8),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: AppText.secondary,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              const SizedBox(height: 2),
+              Text(hint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: AppText.caption,
+                      height: 1.25,
+                      color: cs.onSurface.withValues(alpha: 0.66))),
+            ]),
+          ),
+        );
+
+    return Container(
+      key: const ValueKey('home-getting-started'),
+      padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(l.gettingStartedTitle,
+              style: TextStyle(
+                  fontSize: AppText.heading,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface)),
+        ),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          step(Icons.search_rounded, l.stepDiscover, l.stepDiscoverHint),
+          step(Icons.fact_check_outlined, l.stepCompare, l.stepCompareHint),
+          step(Icons.call_rounded, l.stepConnect, l.stepConnectHint),
+        ]),
+      ]),
     );
   }
 
@@ -2330,8 +2600,18 @@ class _HomeScreenState extends State<CustomerScreen>
     final hPad = width > 600 ? width * 0.12 : 16.0;
     
     final isHomeTab = _isHomeTab;
+    // Back closes the opened list of providers before it leaves the app.
+    final backClosesList =
+        isHomeTab && widget.isActive && !_searchActive && _showAllProviders;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !backClosesList,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !backClosesList) return;
+        setState(() => _showAllProviders = false);
+        if (_scrollController.hasClients) _scrollController.jumpTo(0);
+      },
+      child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
@@ -2358,6 +2638,8 @@ class _HomeScreenState extends State<CustomerScreen>
                   if (isHomeTab) _buildHomeHero(auth),
                   if (isHomeTab && _searchActive)
                     ..._buildSearchModeResults()
+                  else if (isHomeTab)
+                    ..._buildHomeSections()
                   else ...[
                   _buildActiveFilters(),
                   const SizedBox(height: 6),
@@ -2373,7 +2655,7 @@ class _HomeScreenState extends State<CustomerScreen>
           ),
         ]),
       ),
-    );
+    ));
   }
 
   Widget _buildAppBar(AuthProvider auth) {
@@ -2633,7 +2915,8 @@ class _HomeScreenState extends State<CustomerScreen>
   String _categoryLabel(String slug) =>
       categoryName(context, slug, _categoryDataName(slug));
 
-  Widget _buildActiveFilters() {
+  /// [quickFiltersShown]: Home's quick choices already show "Verified" as picked.
+  Widget _buildActiveFilters({bool quickFiltersShown = false}) {
     final chips = <Widget>[
       if (selectedDistrictName != null)
         _buildFilterChip(selectedDistrictName!, Icons.location_city_outlined,
@@ -2666,7 +2949,7 @@ class _HomeScreenState extends State<CustomerScreen>
           setState(() => selectedBrowseCategory = null);
           _loadVendors();
         }),
-      if (verifiedOnly)
+      if (verifiedOnly && !quickFiltersShown)
         _buildFilterChip(context.l10n.filterVerifiedOnly, Icons.verified_outlined, () {
           setState(() => verifiedOnly = false);
           _loadVendors();
@@ -2734,9 +3017,43 @@ class _HomeScreenState extends State<CustomerScreen>
     ]);
   }
 
-  // Loading rule: first load -> centered circular loader; refreshes (filter /
-  // category / search changes) are quiet: the current list just dims slightly
-  // until the new one arrives. Failures show a full "No internet / Retry" state.
+  /// The providers on their way: shimmering cards laid out as the real ones
+  /// will be, side by side in Home's row and one under another in a list.
+  Widget _buildLoadingCards() {
+    final Widget cards = _showingProviderRow
+        ? LayoutBuilder(
+            builder: (context, box) {
+              final width = _rowCardWidth(box.maxWidth);
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const NeverScrollableScrollPhysics(),
+                clipBehavior: Clip.none,
+                child: Row(children: [
+                  for (var i = 0; i < 2; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    SizedBox(width: width, child: const ProviderCardSkeleton()),
+                  ],
+                ]),
+              );
+            },
+          )
+        : const Column(children: [
+            ProviderCardSkeleton(),
+            SizedBox(height: 10),
+            ProviderCardSkeleton(),
+            SizedBox(height: 10),
+            ProviderCardSkeleton(),
+          ]);
+
+    return Semantics(
+      label: context.l10n.findingProviders,
+      child: ExcludeSemantics(child: cards),
+    );
+  }
+
+  // Loading rule: first load -> shimmering cards; refreshes (filter / category /
+  // search changes) are quiet: the current list just dims slightly until the new
+  // one arrives. Failures show a full "No internet / Retry" state.
   Widget _buildVendorsList() {
     final state = isLoading
         ? 'loading'
@@ -2761,19 +3078,7 @@ class _HomeScreenState extends State<CustomerScreen>
   Widget _vendorsListBody(String state) {
     final cs = Theme.of(context).colorScheme;
 
-    if (state == 'loading') {
-      return const SizedBox(
-        height: 300,
-        child: Center(
-          child: SizedBox(
-            width: 36,
-            height: 36,
-            child: CircularProgressIndicator(
-                strokeWidth: 3.2, color: AppColors.primary),
-          ),
-        ),
-      );
-    }
+    if (state == 'loading') return _buildLoadingCards();
 
     if (state == 'error') {
       return ErrorRetry.fromError(_vendorsError, onRetry: _loadVendors);
@@ -2839,22 +3144,13 @@ class _HomeScreenState extends State<CustomerScreen>
           opacity: _refreshingVendors ? 0.5 : 1.0,
           child: _buildVendorCard(v),
         ),
-      if (_loadingMore)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 18),
-          child: Center(
-            child: SizedBox(
-              width: 26,
-              height: 26,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2.6, color: AppColors.primary),
-            ),
-          ),
-        ),
+      if (_loadingMore) const ProviderCardSkeleton(),
     ];
   }
 
-  Widget _buildVendorCard(dynamic vendor) {
+  /// [inRow]: the card in Home's swiped row. Its name may take two lines, and
+  /// its contact row stays at the bottom when a neighbour makes it taller.
+  Widget _buildVendorCard(dynamic vendor, {bool inRow = false}) {
     final cs = Theme.of(context).colorScheme;
     final auth = context.read<AuthProvider>();
     final isLoggedIn = auth.isAuthenticated;
@@ -2960,11 +3256,7 @@ class _HomeScreenState extends State<CustomerScreen>
     );
 
     final muted = cs.onSurface.withValues(alpha: 0.66);
-    // A slightly lighter teal card on the dark teal page.
-    final cardColor = cs.brightness == Brightness.dark
-        ? Color.alphaBlend(
-            AppColors.primary.withValues(alpha: 0.07), AppColors.darkSurface)
-        : cs.surface;
+    final cardColor = providerCardColor(cs);
 
     return GestureDetector(
       // The whole card opens the business. Its buttons (call, WhatsApp, share,
@@ -2972,7 +3264,7 @@ class _HomeScreenState extends State<CustomerScreen>
       behavior: HitTestBehavior.opaque,
       onTap: () => _openDetails(vendor),
       child: Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: inRow ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: cardColor,
@@ -3017,10 +3309,11 @@ class _HomeScreenState extends State<CustomerScreen>
                     Row(children: [
                       Flexible(
                         child: Text(name,
-                            maxLines: 1,
+                            maxLines: inRow ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: AppText.heading,
+                                height: 1.25,
                                 fontWeight: FontWeight.w700)),
                       ),
                       if (vendor['is_verified'] == true) ...[
@@ -3075,43 +3368,67 @@ class _HomeScreenState extends State<CustomerScreen>
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: tags),
         ],
+        // A shorter card in the row keeps its contact row at the bottom.
+        if (inRow) const Spacer(),
         const SizedBox(height: 10),
         Divider(color: cs.onSurface.withValues(alpha: 0.07), height: 1),
         const SizedBox(height: 8),
         // Contact: the label and number stacked, the action on the right. (The
         // address, "Show in map", reviews and reporting are on the business's
         // own page, which the card opens.)
-        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(isRevealed ? context.l10n.unlocked : context.l10n.contact,
-                    style: TextStyle(fontSize: AppText.caption, color: muted)),
-                const SizedBox(height: 1),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    isRevealed ? '+91 $phone' : '+91 ${_maskPhone(phone)}',
-                    style: TextStyle(
-                      fontSize: AppText.body,
-                      fontWeight: isRevealed ? FontWeight.w600 : FontWeight.w400,
-                      letterSpacing: 0.3,
-                      color: isRevealed
-                          ? cs.onSurface
-                          : cs.onSurface.withValues(alpha: 0.68),
-                    ),
+        _contactRow(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(isRevealed ? context.l10n.unlocked : context.l10n.contact,
+                  style: TextStyle(fontSize: AppText.caption, color: muted)),
+              const SizedBox(height: 1),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  isRevealed ? '+91 $phone' : '+91 ${_maskPhone(phone)}',
+                  style: TextStyle(
+                    fontSize: AppText.body,
+                    fontWeight: isRevealed ? FontWeight.w600 : FontWeight.w400,
+                    letterSpacing: 0.3,
+                    color: isRevealed
+                        ? cs.onSurface
+                        : cs.onSurface.withValues(alpha: 0.68),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
           action,
-        ]),
+          wraps: inRow,
+        ),
       ]),
     ));
+  }
+
+  /// The number on the left and the action on the right. On the narrower cards
+  /// of Home's row (`wraps`) a long button moves under the number instead of
+  /// squeezing it to a size too small to read.
+  Widget _contactRow(Widget number, Widget action, {required bool wraps}) {
+    if (!wraps) {
+      return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(child: number),
+        const SizedBox(width: 8),
+        action,
+      ]);
+    }
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [number, action],
+      ),
+    );
   }
 
   Widget _buildSignInButton() => FilledButton.tonalIcon(

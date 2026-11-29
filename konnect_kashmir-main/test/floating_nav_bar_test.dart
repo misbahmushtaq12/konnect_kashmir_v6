@@ -925,8 +925,12 @@ void main() {
       final scrollable = tester.state<ScrollableState>(
         find.descendant(of: list, matching: find.byType(Scrollable)).first,
       );
-      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
-      await tester.pump();
+      // A lazy list only estimates its length until its end has been built, so
+      // jump again until it is really at the end.
+      for (var i = 0; i < 4; i++) {
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       final last = tester
           .renderObject<RenderSliverList>(
             find.descendant(of: list, matching: find.byType(SliverList)).first,

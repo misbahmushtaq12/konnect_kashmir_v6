@@ -4,66 +4,11 @@ import '../theme/app_theme.dart';
 
 /// Space around the scrolling content of every legal page, so Terms, Privacy,
 /// Refund, Grievance and Contact all start at the same distance from the bar.
-const EdgeInsets kLegalPagePadding = EdgeInsets.fromLTRB(20, 20, 20, 32);
+const EdgeInsets kLegalPagePadding = EdgeInsets.fromLTRB(20, 12, 20, 32);
 
-/// Back arrow, logo and a divider: the top of every legal page. The logo is the
-/// same size as on the other screens.
-class LegalAppBar extends StatelessWidget {
-  const LegalAppBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final logo = Image.asset(
-      'assets/images/konnectkashmir.png',
-      cacheHeight: 384,
-      height: 56,
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-          child: Row(
-            children: [
-              IconButton(
-                icon: Icon(Icons.arrow_back, color: cs.onSurface),
-                onPressed: () => Navigator.pop(context),
-                padding: const EdgeInsets.all(8),
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                visualDensity: VisualDensity.compact,
-              ),
-              const SizedBox(width: 4),
-              theme.brightness == Brightness.dark
-                  ? ColorFiltered(
-                      colorFilter: const ColorFilter.matrix([
-                        -1, 0, 0, 0, 255, //
-                        0, -1, 0, 0, 255,
-                        0, 0, -1, 0, 255,
-                        0, 0, 0, 1, 0,
-                      ]),
-                      child: logo,
-                    )
-                  : logo,
-            ],
-          ),
-        ),
-        Divider(
-          color: cs.onSurface.withValues(alpha: 0.15),
-          height: 1,
-          thickness: 1,
-        ),
-      ],
-    );
-  }
-}
-
-/// Title block of a legal page: the title, a "last updated" pill, an optional
-/// line of text under it and an optional highlighted note.
+/// The top block of a legal page (its title is in the app bar): a "last
+/// updated" pill, an optional line of text and an optional highlighted note.
 class LegalHeader extends StatelessWidget {
-  final String title;
   final String? updated;
   final String? subtitle;
   final String? note;
@@ -71,7 +16,6 @@ class LegalHeader extends StatelessWidget {
 
   const LegalHeader({
     super.key,
-    required this.title,
     this.updated,
     this.subtitle,
     this.note,
@@ -87,17 +31,7 @@ class LegalHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: AppText.titleLg,
-              fontWeight: FontWeight.w800,
-              height: 1.15,
-              color: cs.onSurface,
-            ),
-          ),
-          if (updated != null) ...[
-            const SizedBox(height: 12),
+          if (updated != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -124,9 +58,8 @@ class LegalHeader extends StatelessWidget {
                 ],
               ),
             ),
-          ],
           if (subtitle != null) ...[
-            const SizedBox(height: 12),
+            if (updated != null) const SizedBox(height: 12),
             Text(
               subtitle!,
               style: TextStyle(
@@ -137,7 +70,7 @@ class LegalHeader extends StatelessWidget {
             ),
           ],
           if (note != null) ...[
-            const SizedBox(height: 16),
+            if (updated != null || subtitle != null) const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(

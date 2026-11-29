@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoRouteTransitionMixin;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -11,6 +12,7 @@ import '../../services/business_photos/photo_images.dart';
 import '../../services/business_share.dart';
 import '../../services/map_link.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_background.dart';
 import '../../widgets/app_chip.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/category_meta.dart';
@@ -20,18 +22,50 @@ import 'business_details_host.dart';
 import 'business_photo_gallery.dart';
 
 /// The route to a business's details. It is the app's normal page route, so it
-/// has the app's background and the same page transition as every other screen.
+/// has the app's background and the same page transition as every other screen
+/// (except on iPhone, see [_BusinessDetailsRoute]).
 Route<void> businessDetailsRoute({
   required BusinessDetailsHost host,
   String? vendorId,
   Map<String, dynamic>? vendor,
 }) {
-  return MaterialPageRoute<void>(
+  return _BusinessDetailsRoute(
     // The name is what analytics calls this screen (`business_details`).
     settings: const RouteSettings(name: '/business_details'),
     builder: (_) =>
         BusinessDetailsScreen(host: host, vendorId: vendorId, vendor: vendor),
   );
+}
+
+/// Besides the back button, iPhone people leave a page by swiping from the
+/// screen's edge, which the app's page transition does not offer. So on iPhone
+/// this page uses the iPhone transition, which has that swipe.
+class _BusinessDetailsRoute extends MaterialPageRoute<void> {
+  _BusinessDetailsRoute({required super.builder, super.settings});
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (Theme.of(context).platform != TargetPlatform.iOS) {
+      return super.buildTransitions(
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
+    return CupertinoRouteTransitionMixin.buildPageTransitions<void>(
+      this,
+      context,
+      animation,
+      secondaryAnimation,
+      AppBackground(child: child),
+    );
+  }
 }
 
 /// The price range as a label ("₹500 – 1,500"), or null when the business has none.
@@ -282,7 +316,14 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
                 ? AppColors.baseBg(Theme.of(context))
                 : null,
             systemOverlayStyle: overPhotos ? SystemUiOverlayStyle.light : null,
-            leading: overPhotos ? const _OverlayBackButton() : null,
+            leadingWidth: 62,
+            leading: Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: _BackChevron(overImage: overPhotos),
+              ),
+            ),
             title: AnimatedOpacity(
               opacity: _titleShown ? 1 : 0,
               duration: const Duration(milliseconds: 150),
@@ -292,10 +333,10 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
               if (v != null)
                 ShareBusinessButton(
                   data: _shareData(context, v),
-                  size: 22,
+                  round: true,
                   overImage: overPhotos,
                 ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 10),
             ],
           ),
           body: _body(context, v),
@@ -1158,19 +1199,23 @@ class _DetailsSkeleton extends StatelessWidget {
   );
 }
 
-/// The app's back button over the photos: white on a dark disc, so it shows on any
-/// photo.
-class _OverlayBackButton extends StatelessWidget {
-  const _OverlayBackButton();
+/// Back, as a round button that matches the share button across the bar. It
+/// shows a chevron, not an arrow.
+class _BackChevron extends StatelessWidget {
+  final bool overImage;
+  const _BackChevron({required this.overImage});
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: BackButton(
-      color: Colors.white,
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.black.withValues(alpha: 0.45),
-        visualDensity: VisualDensity.compact,
-      ),
+  Widget build(BuildContext context) => IconButton(
+    onPressed: () => Navigator.maybePop(context),
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    visualDensity: VisualDensity.standard,
+    padding: EdgeInsets.zero,
+    style: roundBarButtonStyle(overImage: overImage),
+    icon: const Icon(
+      Icons.chevron_left_rounded,
+      size: 30,
+      color: AppColors.primary,
     ),
   );
 }

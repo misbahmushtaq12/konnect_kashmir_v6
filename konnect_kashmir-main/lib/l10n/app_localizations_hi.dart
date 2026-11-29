@@ -1603,4 +1603,42 @@ class AppLocalizationsHi extends AppLocalizations {
   String weatherRainAmount(String mm) {
     return '$mm मिमी';
   }
+
+  @override
+  String get homeProvidersTitle => 'स्थानीय सेवा प्रदाता';
+
+  @override
+  String get viewAll => 'सभी देखें';
+
+  @override
+  String get viewLess => 'कम देखें';
+
+  @override
+  String get homeProvidersSubtitle => 'लोकप्रिय स्थानीय सेवा प्रदाता';
+
+  @override
+  String deliveringAround(String place) {
+    return '$place के आसपास डिलीवरी';
+  }
+
+  @override
+  String get gettingStartedTitle => 'शुरू करना आसान है';
+
+  @override
+  String get stepDiscover => 'खोजें';
+
+  @override
+  String get stepDiscoverHint => 'सेवा चुनें';
+
+  @override
+  String get stepCompare => 'तुलना करें';
+
+  @override
+  String get stepCompareHint => 'स्थानीय विशेषज्ञ देखें';
+
+  @override
+  String get stepConnect => 'संपर्क करें';
+
+  @override
+  String get stepConnectHint => 'सीधे संपर्क करें';
 }

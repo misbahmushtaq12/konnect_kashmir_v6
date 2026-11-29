@@ -342,7 +342,7 @@ void main() {
       // The providers area starts right under the last section: what is left
       // is the small anchor and the filter chips' own spacing, not a bar-high
       // strip (that was 68px more).
-      final next = find.textContaining(' providers');
+      final next = find.text('Local providers');
       expect(next, findsOneWidget);
       final below = tester.getTopLeft(next).dy - last.bottom;
       expect(below, lessThan(40), reason: 'blank space under the last section');

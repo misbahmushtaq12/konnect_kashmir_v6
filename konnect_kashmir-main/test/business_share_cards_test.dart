@@ -441,7 +441,12 @@ void main() {
       // Contact row is the last thing in the card: nothing hangs below it.
       final card = tester.getRect(cardBox());
       final contact = tester.getRect(find.text('+91 9876543210'));
-      expect(card.bottom - contact.bottom, lessThan(40));
+      // (on Home's row a long button may sit on a line under the number)
+      final button = tester.getRect(find.text('Sign in to unlock'));
+      final last = contact.bottom > button.bottom
+          ? contact.bottom
+          : button.bottom;
+      expect(card.bottom - last, lessThan(40));
     });
 
     testWidgets('each business shares its own details', (tester) async {
@@ -550,7 +555,7 @@ void main() {
       );
       expect(find.byType(BusinessDetailsScreen), findsOneWidget);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byTooltip('Back'));
       await _settle(tester);
       expect(find.byType(BusinessDetailsScreen), findsNothing);
       expect(find.text('Filler Co'), findsOneWidget);
@@ -610,7 +615,7 @@ void main() {
       expect(find.text('Sajad Khatmband'), findsNothing);
       expect(find.text('Rajbagh'), findsWidgets);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byTooltip('Back'));
       await _settle(tester);
       expect(find.byType(BusinessDetailsScreen), findsNothing);
       expect(

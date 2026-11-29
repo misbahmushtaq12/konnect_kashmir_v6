@@ -22,10 +22,10 @@ class RefundPolicy extends StatelessWidget {
     return Scaffold(
       // ── CHANGE: scaffold bg from theme
       backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: AppBar(title: const Text('Refund & Cancellation')),
       body: SafeArea(
         child: Column(
           children: [
-            const LegalAppBar(),
             Expanded(
               child: SingleChildScrollView(
                 padding: kLegalPagePadding,
@@ -33,7 +33,6 @@ class RefundPolicy extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const LegalHeader(
-                      title: 'Refund & Cancellation\nPolicy',
                       updated: 'Last updated: February 2026',
                       noteTitle: 'Important Notice',
                       note:

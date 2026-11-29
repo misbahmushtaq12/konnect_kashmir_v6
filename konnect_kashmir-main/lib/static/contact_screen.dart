@@ -20,13 +20,12 @@ class ContactScreen extends StatelessWidget {
     final cardBorder = cs.onSurface.withOpacity(0.1);
 
     return Scaffold(
+      appBar: AppBar(title: Text(context.l10n.contactUs)),
       body: Stack(
         children: [
           SafeArea(
             child: Column(
               children: [
-                const LegalAppBar(),
-
                 Expanded(
                   child: SingleChildScrollView(
                     padding: kLegalPagePadding,
@@ -34,7 +33,6 @@ class ContactScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         LegalHeader(
-                          title: context.l10n.contactUs,
                           subtitle: 'We\'re here to help. Reach out to us anytime!',
                         ),
 

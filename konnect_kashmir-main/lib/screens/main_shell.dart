@@ -113,7 +113,8 @@ class _MainShellState extends State<MainShell> {
       // Back on another tab returns to Home instead of closing the app.
       canPop: _index == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(0);
+        // (Home may hold Back itself, to close its list of providers.)
+        if (!didPop && _index != 0) _select(0);
       },
       child: Scaffold(
         // The pages run behind the floating bar instead of stopping above a

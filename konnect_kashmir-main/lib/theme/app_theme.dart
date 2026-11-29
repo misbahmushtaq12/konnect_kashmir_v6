@@ -34,6 +34,10 @@ class AppColors {
   /// (Deen): with the usual surface they would hide most of it.
   static Color seeThrough(ColorScheme cs) => cs.surface.withValues(alpha: 0.2);
 
+  /// A slight teal line, to pick something out: the next prayer's box and the
+  /// weather cards on the Deen screen.
+  static Color get tealLine => primary.withValues(alpha: 0.55);
+
   // Status colours: use these instead of Colors.red / orange / green / blue.
   static const Color success = Color(0xFF2E9E6B);
   static const Color warning = Color(0xFFE8A13A);

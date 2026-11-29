@@ -1606,4 +1606,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String weatherRainAmount(String mm) {
     return '$mm mm';
   }
+
+  @override
+  String get homeProvidersTitle => 'Local providers';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get viewLess => 'View less';
+
+  @override
+  String get homeProvidersSubtitle => 'Popular local service providers';
+
+  @override
+  String deliveringAround(String place) {
+    return 'Delivering around $place';
+  }
+
+  @override
+  String get gettingStartedTitle => 'Getting started is easy';
+
+  @override
+  String get stepDiscover => 'Discover';
+
+  @override
+  String get stepDiscoverHint => 'Choose a service';
+
+  @override
+  String get stepCompare => 'Compare';
+
+  @override
+  String get stepCompareHint => 'Check local experts';
+
+  @override
+  String get stepConnect => 'Connect';
+
+  @override
+  String get stepConnectHint => 'Contact directly';
 }

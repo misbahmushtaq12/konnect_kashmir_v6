@@ -455,5 +455,17 @@
   "weatherTomorrow": "کل",
   "weatherNoForecast": "آنے والے دنوں کی پیش گوئی ابھی دستیاب نہیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔",
   "weatherHighLow": "زیادہ سے زیادہ {high}، کم سے کم {low}",
-  "weatherRainAmount": "{mm} ملی میٹر"
+  "weatherRainAmount": "{mm} ملی میٹر",
+  "homeProvidersTitle": "مقامی خدمت فراہم کنندگان",
+  "viewAll": "سب دیکھیں",
+  "viewLess": "کم دیکھیں",
+  "homeProvidersSubtitle": "مقبول مقامی خدمت فراہم کنندگان",
+  "deliveringAround": "{place} کے آس پاس ڈیلیوری",
+  "gettingStartedTitle": "شروع کرنا آسان ہے",
+  "stepDiscover": "تلاش کریں",
+  "stepDiscoverHint": "سروس چنیں",
+  "stepCompare": "موازنہ کریں",
+  "stepCompareHint": "مقامی ماہرین دیکھیں",
+  "stepConnect": "رابطہ کریں",
+  "stepConnectHint": "براہِ راست رابطہ کریں"
 }

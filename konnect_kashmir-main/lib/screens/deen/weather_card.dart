@@ -100,6 +100,7 @@ class WeatherCardBody extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       color: AppColors.seeThrough(cs),
+      borderColor: AppColors.tealLine,
       padding: const EdgeInsets.fromLTRB(10, 12, 8, 12),
       child: Row(children: [
         DeenWeatherArt(kind: w.kind, night: w.isNight, width: 54),
@@ -210,6 +211,7 @@ class WeatherCardBody extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       color: AppColors.seeThrough(cs),
+      borderColor: AppColors.tealLine,
       padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         stat(Icons.water_drop_outlined, l.weatherHumidity, '${w.humidity}%'),

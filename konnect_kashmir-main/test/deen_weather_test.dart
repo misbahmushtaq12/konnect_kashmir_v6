@@ -15,6 +15,7 @@ import 'package:konnect_kashmir/screens/deen/weather_forecast_sheet.dart';
 import 'package:konnect_kashmir/screens/deen/weather_service.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
+import 'package:konnect_kashmir/widgets/app_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -764,6 +765,35 @@ void main() {
       expect(tester.getCenter(find.text('38%')).dx,
           greaterThan(tester.getCenter(find.text('18°C')).dx));
       expect(tester.takeException(), isNull);
+    });
+
+    for (final (mode, theme) in [('light', AppTheme.light), ('dark', AppTheme.dark)]) {
+      testWidgets('$mode: both weather cards have the slight teal border', (tester) async {
+        await open(tester, _metAt(_t1340), theme: theme);
+        final cards = find.descendant(
+            of: find.byType(WeatherCardBody), matching: find.byType(AppCard));
+        expect(cards, findsNWidgets(2));
+        // The line that is really drawn, not only what was asked for.
+        for (var i = 0; i < 2; i++) {
+          final ink = tester.widget<Ink>(
+              find.descendant(of: cards.at(i), matching: find.byType(Ink)));
+          final border = (ink.decoration! as BoxDecoration).border! as Border;
+          expect(border.top.color, AppColors.tealLine, reason: 'card $i');
+          expect(border.top.width, 1, reason: 'card $i');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a card that asks for no border colour keeps the usual faint one',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: AppCard(child: Text('a card')))));
+      final ink = tester.widget<Ink>(find.byType(Ink));
+      final border = (ink.decoration! as BoxDecoration).border! as Border;
+      expect(border.top.color,
+          AppTheme.light.colorScheme.onSurface.withValues(alpha: 0.08));
     });
 
     testWidgets('mild air has no "Feels like" line; a cold windy day has one', (tester) async {
