@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/text_size_sheet.dart';
 import 'deen_data.dart';
+import 'deen_art.dart';
 
 /// Everyday duas: Arabic, meaning in the app language, and where it is from.
 /// The text size can be changed (and is remembered), like in the Quran reader.
@@ -44,7 +45,7 @@ class _DuasScreenState extends State<DuasScreen> {
     final cs = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context);
 
-    return Scaffold(
+    return DeenBackdrop(child: Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.deenDuas),
         actions: [
@@ -96,6 +97,6 @@ class _DuasScreenState extends State<DuasScreen> {
           );
         },
       ),
-    );
+    ));
   }
 }

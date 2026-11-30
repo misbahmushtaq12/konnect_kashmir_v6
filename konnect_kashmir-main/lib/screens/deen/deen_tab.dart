@@ -341,7 +341,9 @@ class _DeenTabState extends State<DeenTab> {
     final hPad = size.width > 600 ? size.width * 0.12 : 16.0;
     final showWeather = _weather != null && _problem == null;
 
-    return SafeArea(
+    // (Outside the safe area and the column's width, so it has no edge.)
+    return DeenBackdrop(
+        child: SafeArea(
       // (No bottom inset here: the list pads its own end, so it can scroll
       // clear of the floating bottom bar it runs behind.)
       bottom: false,
@@ -382,7 +384,7 @@ class _DeenTabState extends State<DeenTab> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   /// The space between one card and the next.

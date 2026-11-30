@@ -12,11 +12,41 @@ import 'weather_service.dart' show WeatherKind;
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
+// -- The watermarks -----------------------------------------------------------
+
+/// How much the app's Chinar leaf is faded on the Deen screens, where it lies
+/// behind see-through cards and passages to read: 0 is as on the other screens,
+/// 1 would hide it.
+const double deenLeafFade = 0.3;
+
+/// Behind a Deen screen: fades the Chinar leaf of the app's background a little,
+/// for this screen only.
+///
+/// It washes the page's own colour over the background. Where the page is plain
+/// that changes nothing, so only the leaf gets softer; the screen is drawn on
+/// top, untouched. Wrap the whole screen (not one column of it), so that no edge
+/// can show.
+class DeenBackdrop extends StatelessWidget {
+  final Widget child;
+  const DeenBackdrop({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: AppColors.baseBg(Theme.of(context))
+            .withValues(alpha: deenLeafFade),
+        child: child,
+      );
+}
+
 // -- The mosque beside the greeting ------------------------------------------
 
-/// A soft teal mosque that fades into the page. It fills the box it is given,
-/// standing on its bottom edge. In a right-to-left language it is mirrored, so
-/// that it still fades towards the greeting.
+/// How strongly the mosque is drawn, as a whole.
+const double _mosqueStrength = 0.75;
+
+/// A soft green mosque that fades into the page: a watermark, never strong
+/// enough to get in the way of the greeting beside it. It fills the box it is
+/// given, standing on its bottom edge. In a right-to-left language it is
+/// mirrored, so that it still fades towards the greeting.
 class DeenMosqueArt extends StatelessWidget {
   const DeenMosqueArt({super.key});
 
@@ -119,7 +149,9 @@ class _MosquePainter extends CustomPainter {
     canvas.scale(scale);
 
     const sheet = Rect.fromLTWH(0, 0, _w, _h);
-    canvas.saveLayer(sheet, Paint());
+    // The whole drawing is laid on the page this faintly (a layer's alpha).
+    canvas.saveLayer(sheet,
+        Paint()..color = Colors.black.withValues(alpha: _mosqueStrength));
 
     Paint fill(Color c) => Paint()..color = c;
     final page = dark ? AppColors.darkBg : AppColors.lightBg;

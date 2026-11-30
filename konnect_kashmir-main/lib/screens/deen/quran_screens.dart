@@ -8,6 +8,7 @@ import '../../widgets/error_retry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/text_size_sheet.dart';
 import 'quran_service.dart';
+import 'deen_art.dart';
 
 /// All 114 surahs, with search. Tapping one opens the reader.
 class SurahListScreen extends StatefulWidget {
@@ -64,7 +65,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
                 s.number.toString() == q)
             .toList();
 
-    return Scaffold(
+    return DeenBackdrop(child: Scaffold(
       appBar: AppBar(title: Text(context.l10n.deenQuran)),
       body: Column(children: [
         Padding(
@@ -142,7 +143,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
                     ),
         ),
       ]),
-    );
+    ));
   }
 }
 
@@ -242,7 +243,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     final s = widget.surah;
     final hasEarlier = _from > 0;
 
-    return Scaffold(
+    return DeenBackdrop(child: Scaffold(
       appBar: AppBar(
         title: Text('${s.number}. ${s.english}'),
         actions: [
@@ -323,6 +324,6 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                     );
                   },
                 ),
-    );
+    ));
   }
 }

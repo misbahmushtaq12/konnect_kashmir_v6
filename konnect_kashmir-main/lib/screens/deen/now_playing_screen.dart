@@ -11,6 +11,7 @@ import 'audio_controller.dart';
 import 'deen_data.dart';
 import 'quran_screens.dart';
 import 'quran_service.dart';
+import 'deen_art.dart';
 
 /// The reciter list. Returns the index picked, or null.
 Future<int?> showReciterSheet(
@@ -131,7 +132,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final l = context.l10n;
     final muted = cs.mutedInk;
 
-    return Scaffold(
+    return DeenBackdrop(child: Scaffold(
       body: SafeArea(
         child: LayoutBuilder(builder: (context, box) {
           final side = math.max(
@@ -241,7 +242,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 
   Widget _progress(Color muted) {
@@ -534,7 +535,8 @@ class _StarPatternPainter extends CustomPainter {
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
-      ..color = Colors.white.withValues(alpha: 0.09);
+      // Faint enough that the surah's name and the reciter read over it.
+      ..color = Colors.white.withValues(alpha: 0.065);
     const cell = 54.0;
     const r = cell * 0.42;
     for (var y = 0.0; y < size.height + cell; y += cell) {

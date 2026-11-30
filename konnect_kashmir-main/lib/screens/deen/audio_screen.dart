@@ -9,6 +9,7 @@ import '../../widgets/error_retry.dart';
 import 'audio_controller.dart';
 import 'now_playing_screen.dart';
 import 'reciters_source.dart';
+import 'deen_art.dart';
 
 /// Quran recitation, streamed surah by surah. Tapping a surah starts it and opens
 /// the full-screen player. "Islamic Audio" opens the same screen with the reciter
@@ -92,7 +93,7 @@ class _AudioScreenState extends State<AudioScreen> {
     final current = _c.current;
     final surahs = _c.surahs;
 
-    return Scaffold(
+    return DeenBackdrop(child: Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: Column(children: [
         Padding(
@@ -190,7 +191,7 @@ class _AudioScreenState extends State<AudioScreen> {
       bottomNavigationBar: current == null
           ? null
           : MiniPlayer(controller: _c, onOpen: _openPlayer),
-    );
+    ));
   }
 }
 
