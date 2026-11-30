@@ -87,11 +87,11 @@ class _AdWatchDialogState extends State<AdWatchDialog> {
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final dialogBg = isDark ? const Color(0xFF1A1A1A) : AppColors.solid(cs);
+    final dialogBg = AppColors.solid(cs);
     final titleColor = cs.onSurface;
     final subtitleColor = cs.onSurface.withOpacity(0.5);
     final rewardBadgeBg = isDark
-        ? const Color(0xFF0E3D2E)
+        ? AppColors.primary.withValues(alpha: 0.35)
         : cs.primary.withOpacity(0.12);
     final teal = cs.primary;
     final progressBg = isDark ? Colors.grey[800]! : Colors.grey[200]!;

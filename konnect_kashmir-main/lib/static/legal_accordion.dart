@@ -117,12 +117,12 @@ class _LegalBodyState extends State<LegalBody> {
       decoration: BoxDecoration(
         color: open
             ? Color.alphaBlend(
-                AppColors.primary.withValues(alpha: 0.06), cs.surface)
+                context.brand.withValues(alpha: 0.06), cs.surface)
             : cs.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: open
-              ? AppColors.primary.withValues(alpha: 0.5)
+              ? context.brand.withValues(alpha: 0.5)
               : cs.onSurface.withValues(alpha: 0.10),
         ),
       ),
@@ -143,13 +143,13 @@ class _LegalBodyState extends State<LegalBody> {
                     shape: BoxShape.circle,
                     color: open
                         ? AppColors.primary
-                        : AppColors.primary.withValues(alpha: 0.12),
+                        : context.brand.withValues(alpha: 0.12),
                   ),
                   child: Text(number,
                       style: TextStyle(
                           fontSize: AppText.secondary,
                           fontWeight: FontWeight.w700,
-                          color: open ? Colors.white : AppColors.primary)),
+                          color: open ? Colors.white : context.brand)),
                 ),
                 const SizedBox(width: 12),
               ],
@@ -168,7 +168,7 @@ class _LegalBodyState extends State<LegalBody> {
                 child: Icon(Icons.keyboard_arrow_down_rounded,
                     size: 26,
                     color: open
-                        ? AppColors.primary
+                        ? context.brand
                         : cs.onSurface.withValues(alpha: 0.6)),
               ),
             ]),

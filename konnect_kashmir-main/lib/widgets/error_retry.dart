@@ -54,13 +54,13 @@ class ErrorRetry extends StatelessWidget {
             width: 84,
             height: 84,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.10),
+              color: context.brand.withValues(alpha: 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(
               offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
               size: 40,
-              color: AppColors.primary,
+              color: context.brand,
             ),
           ),
           const SizedBox(height: 18),

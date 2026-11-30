@@ -100,7 +100,7 @@ class WeatherCardBody extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       color: AppColors.seeThrough(cs),
-      borderColor: AppColors.tealLine,
+      borderColor: AppColors.sageLine,
       padding: const EdgeInsets.fromLTRB(10, 12, 8, 12),
       child: Row(children: [
         DeenWeatherArt(kind: w.kind, night: w.isNight, width: 54),
@@ -123,19 +123,19 @@ class WeatherCardBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(weatherKindName(l, w.kind),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: AppText.secondary,
                         height: 1.2,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary)),
+                        color: context.brand)),
                 if (w.feelsLikeC != null)
                   Text(l.weatherFeelsLike(_withDegree(context, w.feelsLikeC!)),
                       style: small),
                 if (place != null) ...[
                   const SizedBox(height: 4),
                   Row(children: [
-                    const Icon(Icons.location_on_rounded,
-                        size: 13, color: AppColors.primary),
+                    Icon(Icons.location_on_rounded,
+                        size: 13, color: context.brand),
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(place!,
@@ -150,13 +150,13 @@ class WeatherCardBody extends StatelessWidget {
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     Flexible(
                       child: Text(l.weatherNextDays,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: AppText.caption,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary)),
+                              color: context.brand)),
                     ),
-                    const Icon(Icons.chevron_right_rounded,
-                        size: 16, color: AppColors.primary),
+                    Icon(Icons.chevron_right_rounded,
+                        size: 16, color: context.brand),
                   ]),
                 ],
               ]),
@@ -180,7 +180,7 @@ class WeatherCardBody extends StatelessWidget {
         color: cs.onSurface);
 
     Widget stat(IconData icon, String name, String reading) => Row(children: [
-          Icon(icon, size: 18, color: AppColors.primary),
+          Icon(icon, size: 18, color: context.brand),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -211,7 +211,7 @@ class WeatherCardBody extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       color: AppColors.seeThrough(cs),
-      borderColor: AppColors.tealLine,
+      borderColor: AppColors.sageLine,
       padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         stat(Icons.water_drop_outlined, l.weatherHumidity, '${w.humidity}%'),

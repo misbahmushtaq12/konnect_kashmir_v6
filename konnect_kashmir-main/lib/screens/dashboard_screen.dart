@@ -478,7 +478,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final Color bgColor = AppColors.baseBg(theme);
-    const Color activeColor = Color(0xFF6BC4B2);
+    const Color activeColor = AppColors.primaryLight;
     final Color inactiveColor = cs.onSurface.withOpacity(0.4);
 
     // ── CHANGE 4: Nav bar height adapts to text-scale / small screens ────────
@@ -575,7 +575,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ? Center(child: CircularProgressIndicator(color: cs.primary))
                 : RefreshIndicator(
               onRefresh: () => _loadDashboardData(quiet: true),
-              color: const Color(0xFF6BC4B2),
+              color: AppColors.primaryLight,
               child: SingleChildScrollView(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -879,14 +879,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildAdsLoading(ColorScheme cs) => const Center(
+  Widget _buildAdsLoading(ColorScheme cs) => Center(
     child: Padding(
       padding: EdgeInsets.symmetric(vertical: 24),
       child: SizedBox(
         width: 32,
         height: 32,
         child: CircularProgressIndicator(
-            strokeWidth: 3, color: AppColors.primary),
+            strokeWidth: 3, color: context.brand),
       ),
     ),
   );

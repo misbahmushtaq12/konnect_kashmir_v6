@@ -8,11 +8,12 @@ import '../theme/app_theme.dart';
 /// The round buttons at the top of a business's own page: tinted like the
 /// app's other round chips, or white with a soft shadow over a photo
 /// ([overImage]), so they show on any picture.
-ButtonStyle roundBarButtonStyle({required bool overImage}) =>
+ButtonStyle roundBarButtonStyle(BuildContext context,
+        {required bool overImage}) =>
     IconButton.styleFrom(
       backgroundColor: overImage
           ? Colors.white
-          : AppColors.primary.withValues(alpha: 0.14),
+          : context.brand.withValues(alpha: 0.14),
       elevation: overImage ? 4 : 0,
       shadowColor: Colors.black.withValues(alpha: 0.5),
       fixedSize: const Size.square(40),
@@ -44,9 +45,12 @@ class ShareBusinessButton extends StatelessWidget {
     this.overImage = false,
   });
 
-  static bool get _apple =>
+  /// The share symbol people know on their own phone.
+  static IconData get platformIcon =>
       defaultTargetPlatform == TargetPlatform.iOS ||
-      defaultTargetPlatform == TargetPlatform.macOS;
+              defaultTargetPlatform == TargetPlatform.macOS
+          ? Icons.ios_share_rounded
+          : Icons.share_rounded;
 
   @override
   Widget build(BuildContext context) {
@@ -56,15 +60,18 @@ class ShareBusinessButton extends StatelessWidget {
       tooltip: context.l10n.shareBusiness,
       visualDensity: round ? VisualDensity.standard : VisualDensity.compact,
       padding: EdgeInsets.zero,
-      style: round ? roundBarButtonStyle(overImage: overImage) : null,
+      style: round
+          ? roundBarButtonStyle(context, overImage: overImage)
+          : null,
       constraints: round
           ? null
           : const BoxConstraints(minWidth: 36, minHeight: 36),
       icon: Icon(
-        _apple ? Icons.ios_share_rounded : Icons.share_rounded,
+        platformIcon,
         size: size,
+        // (On the white button over a photo it stays deep forest.)
         color: round
-            ? AppColors.primary
+            ? (overImage ? AppColors.primary : context.brand)
             : cs.onSurface.withValues(alpha: 0.62),
       ),
     );

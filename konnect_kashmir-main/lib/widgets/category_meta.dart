@@ -11,17 +11,17 @@ class CategoryMeta {
   /// Default common icon & brand color when a category has no specific icon.
   static const CategoryMeta fallback = CategoryMeta(
     Icons.category_rounded,
-    Color(0xFF339985),
+    Color(0xFF4F8765),
   );
 
   static const List<Color> _palette = [
-    Color(0xFF339985), // Konnect Teal
+    Color(0xFF4F8765), // Forest
     Color(0xFF43A857), // Green
     Color(0xFF29A3E0), // Sky Blue
     Color(0xFFE0652E), // Orange
     Color(0xFF9B59D0), // Purple
     Color(0xFFF2B01E), // Amber
-    Color(0xFF1BB5C9), // Cyan
+    Color(0xFF7A9474), // Sage
     Color(0xFFE8508C), // Pink
     Color(0xFF4A5FC1), // Indigo
     Color(0xFFC07B3E), // Brown/Wood
@@ -292,25 +292,25 @@ class CategoryMeta {
     'labour': CategoryMeta(Icons.engineering, Color(0xFF5F7D95)),
     'gardener': CategoryMeta(Icons.park, Color(0xFF43A857)),
     'tailor': CategoryMeta(Icons.content_cut, Color(0xFF4A5FC1)),
-    'cleaner': CategoryMeta(Icons.cleaning_services, Color(0xFF1BB5C9)),
-    'home_tutor': CategoryMeta(Icons.school, Color(0xFF339985)),
+    'cleaner': CategoryMeta(Icons.cleaning_services, Color(0xFF7A9474)),
+    'home_tutor': CategoryMeta(Icons.school, Color(0xFF4F8765)),
     'professional_instructor': CategoryMeta(Icons.badge, Color(0xFFE8508C)),
     'education_consultant': CategoryMeta(Icons.menu_book, Color(0xFF3F8EDB)),
     'pharmacy': CategoryMeta(Icons.medical_services, Color(0xFFD64545)),
     'psychiatrist_therapist': CategoryMeta(Icons.psychology, Color(0xFF9B59D0)),
     'physiotherapist': CategoryMeta(Icons.monitor_heart, Color(0xFF43A857)),
     'laptop_mobile_repair': CategoryMeta(Icons.devices, Color(0xFF5F7D95)),
-    'appliance_repair': CategoryMeta(Icons.local_laundry_service, Color(0xFF1BB5C9)),
+    'appliance_repair': CategoryMeta(Icons.local_laundry_service, Color(0xFF7A9474)),
     'laundry': CategoryMeta(Icons.checkroom, Color(0xFF4A5FC1)),
     'food_beverages': CategoryMeta(Icons.restaurant, Color(0xFFE0652E)),
     'mechanic': CategoryMeta(Icons.car_repair, Color(0xFF29A3E0)),
     'driver': CategoryMeta(Icons.directions_car, Color(0xFF3F8EDB)),
     'car_rental': CategoryMeta(Icons.vpn_key, Color(0xFF6C63D9)),
-    'car_detailing': CategoryMeta(Icons.local_car_wash, Color(0xFF1BB5C9)),
+    'car_detailing': CategoryMeta(Icons.local_car_wash, Color(0xFF7A9474)),
     'Furniture & Fixture': CategoryMeta(Icons.chair, Color(0xFFC07B3E)),
     'architect': CategoryMeta(Icons.architecture, Color(0xFF5F7D95)),
     'lawyer': CategoryMeta(Icons.balance, Color(0xFF4A5FC1)),
-    'chartered_accountant': CategoryMeta(Icons.calculate, Color(0xFF339985)),
+    'chartered_accountant': CategoryMeta(Icons.calculate, Color(0xFF4F8765)),
     'property_dealer': CategoryMeta(Icons.real_estate_agent, Color(0xFF43A857)),
     'buliders_developers': CategoryMeta(Icons.construction, Color(0xFFF2B01E)),
     'insurance_agent': CategoryMeta(Icons.shield, Color(0xFFE8508C)),
@@ -329,7 +329,7 @@ class CategoryMeta {
     'bakery': CategoryMeta(Icons.cake, Color(0xFFF2B01E)),
     'mehndi_artist': CategoryMeta(Icons.pan_tool, Color(0xFFD64545)),
     'makeup_artist': CategoryMeta(Icons.palette, Color(0xFFE8508C)),
-    'custom_gifting': CategoryMeta(Icons.card_giftcard, Color(0xFF1BB5C9)),
+    'custom_gifting': CategoryMeta(Icons.card_giftcard, Color(0xFF7A9474)),
     'tour_travels': CategoryMeta(Icons.public, Color(0xFF3F8EDB)),
     'hijama': CategoryMeta(Icons.water_drop, Color(0xFFD64545)),
     'advertisement_hoardings': CategoryMeta(Icons.campaign, Color(0xFFF08A3C)),

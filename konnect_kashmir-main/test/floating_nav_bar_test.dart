@@ -480,7 +480,7 @@ void main() {
       expect(box, const Size.square(FloatingNavBar.highlightSize));
       expect(box.height, lessThan(FloatingNavBar.barHeight));
 
-      // Its icon is the filled one, in the mint accent; the others are outlined and muted.
+      // Its icon is the filled one, in the sage accent; the others are outlined and muted.
       expect(
         find.descendant(
           of: _slot(1),
@@ -500,7 +500,7 @@ void main() {
           find.descendant(of: _slot(i), matching: find.byType(Icon)),
         ),
       ).color!;
-      expect(iconColor(1), const Color(0xFF6BC4B2));
+      expect(iconColor(1), AppColors.primaryLight);
       expect(iconColor(0).a, lessThan(0.7));
       expect(iconColor(0), isNot(iconColor(1)));
       // Same size for all icons.

@@ -20,8 +20,6 @@ import '../services/business_photos/supabase_photo_backend.dart';
 import '../widgets/business_photos_section.dart';
 
 // ── Brand accent — consistent across light & dark ──────────────────────────
-const Color _kTeal   = Color(0xFF6BC4B2);
-const Color _kTealDk = Color(0xFF2F6F62);
 
 class _ServiceOption {
   final String name;
@@ -332,7 +330,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                             children: [
                               // ── Business Details header ──────────────────
                               Row(children: [
-                                const Icon(Icons.business, color: _kTeal),
+                                Icon(Icons.business, color: context.brand),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
@@ -406,7 +404,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                             children: [
                               // ── Contact Info header ──────────────────────
                               Row(children: [
-                                const Icon(Icons.phone, color: _kTeal),
+                                Icon(Icons.phone, color: context.brand),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
@@ -516,7 +514,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                                 alignment: AlignmentDirectional.centerStart,
                                 child: FilledButton.tonalIcon(
                                   onPressed: _locating ? null : _fillFromLocation,
-                                  style: AppButtons.compact(AppButtons.secondary),
+                                  style: AppButtons.compact(AppButtons.secondaryOf(context)),
                                   icon: _locating
                                       ? const SizedBox(
                                           width: 16,
@@ -567,7 +565,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                               //    to stack vertically on screens < 360 px ────
                               LayoutBuilder(builder: (ctx, constraints) {
                                 final bool narrow = constraints.maxWidth < 300;
-                                final buttonStyle_outlined = AppButtons.secondary;
+                                final buttonStyle_outlined = AppButtons.secondaryOf(context);
                                 final buttonStyle_filled = AppButtons.primary;
 
                                 final cancelBtn = OutlinedButton(
@@ -668,7 +666,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
 
   // ── Service category multi-selector ──────────────────────────────────────
   Widget _buildServiceCategorySelector() {
-    final selBg = AppColors.primary.withOpacity(0.12);
+    final selBg = context.brand.withOpacity(0.12);
 
     _ServiceOption? byName(String n) {
       for (final o in _serviceOptions) {
@@ -682,7 +680,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
       return Container(
         padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 6, 5),
         decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.14),
+          color: context.brand.withOpacity(0.14),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -738,7 +736,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                 color: _serviceTypeError
                     ? AppColors.danger
                     : _serviceDropdownOpen
-                        ? AppColors.primary
+                        ? context.brand
                         : _borderColor,
                 width: (_serviceTypeError || _serviceDropdownOpen) ? 1.5 : 1,
               ),
@@ -887,8 +885,8 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                                         ),
                                       ),
                                       if (isSelected)
-                                        const Icon(Icons.check_circle_rounded,
-                                            color: AppColors.primary, size: 22),
+                                        Icon(Icons.check_circle_rounded,
+                                            color: context.brand, size: 22),
                                     ]),
                                   ),
                                 );
@@ -979,7 +977,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          borderSide: const BorderSide(color: _kTeal, width: 1.5),
+          borderSide: BorderSide(color: context.brand, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -1017,7 +1015,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
         return null;
       }
           : null,
-      dropdownColor: _isDark ? const Color(0xFF1E2E2E) : AppColors.solid(_cs),
+      dropdownColor: AppColors.solid(_cs),
       style: TextStyle(
           color: _onSurface,
           fontSize: _rs(0.038, min: 13, max: 16)),
@@ -1035,7 +1033,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          borderSide: const BorderSide(color: _kTeal, width: 1.5),
+          borderSide: BorderSide(color: context.brand, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -1082,8 +1080,8 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
       Switch(
         value: value,
         onChanged: onChanged,
-        activeThumbColor: _kTeal,
-        activeTrackColor: _kTealDk,
+        activeThumbColor: context.brand,
+        activeTrackColor: AppColors.primary,
         inactiveThumbColor: _onSurfaceMuted,
         inactiveTrackColor: _onSurface.withOpacity(0.15),
       ),
@@ -1328,7 +1326,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
               Navigator.pop(ctx);
               Navigator.pop(context);
             },
-            child: Text(context.l10n.ok, style: TextStyle(color: _kTeal)),
+            child: Text(context.l10n.ok, style: TextStyle(color: context.brand)),
           ),
         ]),
     );
@@ -1346,7 +1344,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(context.l10n.ok, style: TextStyle(color: _kTeal)),
+            child: Text(context.l10n.ok, style: TextStyle(color: context.brand)),
           ),
         ]),
     );

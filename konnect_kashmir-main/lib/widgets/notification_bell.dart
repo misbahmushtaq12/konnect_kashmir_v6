@@ -93,7 +93,7 @@ class _NotificationBellState extends State<NotificationBell>
                       : Icons.notifications_none_rounded,
                   size: 26,
                   color: unread > 0
-                      ? AppColors.primary
+                      ? context.brand
                       : cs.onSurface.withValues(alpha: 0.75),
                 ),
                 if (unread > 0)

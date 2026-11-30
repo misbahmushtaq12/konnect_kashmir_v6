@@ -144,15 +144,15 @@ class CreditChip extends StatelessWidget {
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.14),
+        color: context.brand.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.stars_rounded, size: 16, color: AppColors.primary),
+        Icon(Icons.stars_rounded, size: 16, color: context.brand),
         const SizedBox(width: 4),
         Text('$credits',
-            style: const TextStyle(
-                color: AppColors.primary,
+            style: TextStyle(
+                color: context.brand,
                 fontWeight: FontWeight.w700,
                 fontSize: AppText.secondary)),
       ]),

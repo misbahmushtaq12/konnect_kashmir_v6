@@ -286,7 +286,7 @@ class _PrayerAlarmSheetState extends State<PrayerAlarmSheet> {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppColors.primary),
+          Icon(icon, size: 20, color: context.brand),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

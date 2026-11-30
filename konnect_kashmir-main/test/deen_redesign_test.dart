@@ -230,13 +230,13 @@ void main() {
     }
 
     for (final (mode, theme) in [('light', AppTheme.light), ('dark', AppTheme.dark)]) {
-      testWidgets('$mode: every prayer has a slight border, teal round the next one',
+      testWidgets('$mode: every prayer has a slight border, sage round the next one',
           (tester) async {
         _phone(tester);
         await tester.pumpWidget(_app(const DeenTab(), theme: theme));
         await _settle(tester);
 
-        var teal = 0;
+        var next = 0;
         for (var i = 0; i < 5; i++) {
           final box = tester
               .widget<AnimatedContainer>(find.byKey(ValueKey('deen-prayer-$i')))
@@ -245,15 +245,15 @@ void main() {
           expect(border.top.width, 1, reason: 'prayer $i');
           final lit = box.color!.a > 0;
           if (lit) {
-            teal++;
-            expect(border.top.color, AppColors.primary.withValues(alpha: 0.55));
+            next++;
+            expect(border.top.color, AppColors.sageLine);
           } else {
             expect(border.top.color,
                 theme.colorScheme.onSurface.withValues(alpha: 0.10),
                 reason: 'prayer $i');
           }
         }
-        expect(teal, 1);
+        expect(next, 1);
         // The boxes stand apart, so their borders do not run together.
         for (var i = 1; i < 5; i++) {
           expect(
@@ -610,16 +610,22 @@ void main() {
           expect(card.color, AppColors.seeThrough(theme.colorScheme));
           expect(card.color!.a, lessThan(0.25));
         }
-        // The Qibla card and the Quran banner share the app's teal gradient.
-        for (final key in ['deen-qibla', 'deen-quran-banner']) {
+        // The Qibla card and the Quran banner use the app's forest gradient; the
+        // banner's begins in sage.
+        for (final (key, colours) in [
+          ('deen-qibla', [AppColors.primary, AppColors.primaryDark]),
+          (
+            'deen-quran-banner',
+            [AppColors.sageDeep, AppColors.primary, AppColors.primaryDark]
+          ),
+        ]) {
           final box = tester.widget<Container>(find.descendant(
               of: find.byKey(ValueKey(key)),
               matching: find.byWidgetPredicate((w) =>
                   w is Container &&
                   (w.decoration as BoxDecoration?)?.gradient != null)));
           final decoration = box.decoration! as BoxDecoration;
-          expect((decoration.gradient! as LinearGradient).colors,
-              [AppColors.primary, AppColors.primaryDark],
+          expect((decoration.gradient! as LinearGradient).colors, colours,
               reason: key);
           expect(decoration.borderRadius, BorderRadius.circular(AppRadius.lg),
               reason: key);

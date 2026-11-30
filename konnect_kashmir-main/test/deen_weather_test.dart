@@ -778,7 +778,7 @@ void main() {
           final ink = tester.widget<Ink>(
               find.descendant(of: cards.at(i), matching: find.byType(Ink)));
           final border = (ink.decoration! as BoxDecoration).border! as Border;
-          expect(border.top.color, AppColors.tealLine, reason: 'card $i');
+          expect(border.top.color, AppColors.sageLine, reason: 'card $i');
           expect(border.top.width, 1, reason: 'card $i');
         }
         expect(tester.takeException(), isNull);

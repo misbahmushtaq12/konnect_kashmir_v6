@@ -44,14 +44,14 @@ class TransactionCard extends StatelessWidget {
           title: context.l10n.txnCreditPurchase,
           subtitle: context.l10n.txnCreditsAdded,
           icon: Icons.shopping_bag_rounded,
-          color: AppColors.primary
+          color: context.brand
         );
       case 'refund':
         return (
           title: context.l10n.txnRefund,
           subtitle: context.l10n.txnCreditsRefunded,
           icon: Icons.undo_rounded,
-          color: AppColors.primary
+          color: context.brand
         );
       default:
         return amount > 0

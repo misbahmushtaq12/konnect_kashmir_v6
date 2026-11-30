@@ -21,9 +21,9 @@ import '../static/privacy_screen.dart';
 import '../static/terms_screen.dart';
 import 'customer_screen.dart';
 
-const Color _kTeal        = Color(0xFF6BC4B2);
-const Color _kTealDark    = Color(0xFF0E3D2E);
-const Color _kTealLight   = Color(0xFFD6F0EB);
+const Color _kTeal        = AppColors.primaryLight;
+const Color _kTealDark    = AppColors.primaryDark;
+const Color _kTealLight   = AppColors.sageTint;
 const Color _kOrange      = Color(0xFFE07B2E);
 
 class VendorDashboardScreen extends StatefulWidget {
@@ -861,7 +861,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                           'Join KonnectKashmir as a vendor!\nUse my referral code *$code* '
                               'and we both earn +10 credits.\nhttps://konnectkashmir.com');
                     },
-                    style: AppButtons.secondary,
+                    style: AppButtons.secondaryOf(context),
                     icon: const Icon(Icons.share, size: 20),
                     label: const Text('Share with Friends',
                         style: TextStyle(
@@ -1075,7 +1075,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: _enableNotifications,
-              style: AppButtons.secondary,
+              style: AppButtons.secondaryOf(context),
               icon: const Icon(Icons.notifications_active, size: 20),
               label: const Text('Enable Notifications',
                   style: TextStyle(fontSize: AppText.body, fontWeight: FontWeight.bold)),
@@ -1176,7 +1176,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const ListBusinessScreen()))
                   .then((_) => _fetchBusinessesAndLeads()),
-              style: AppButtons.compact(AppButtons.secondary),
+              style: AppButtons.compact(AppButtons.secondaryOf(context)),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Add New',
                   style: TextStyle(fontSize: AppText.secondary, fontWeight: FontWeight.bold)),
@@ -1341,7 +1341,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       builder: (_) =>
                           ListBusinessScreen(existingVendor: biz)))
                   .then((_) => _fetchBusinessesAndLeads()),
-              style: AppButtons.secondary,
+              style: AppButtons.secondaryOf(context),
               icon: const Icon(Icons.edit_outlined, size: 16),
               label: const Text('Edit', style: TextStyle(fontSize: AppText.secondary)),
             ),
@@ -1490,7 +1490,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
           onPressed: isReveal ? null : () => _getLead(lead),
           style: AppButtons.block(isRevealed
               ? AppButtons.withBg(AppButtons.primary, AppColors.success)
-              : AppButtons.secondary),
+              : AppButtons.secondaryOf(context)),
           icon: isReveal
               ? const SizedBox(
               width: 16,

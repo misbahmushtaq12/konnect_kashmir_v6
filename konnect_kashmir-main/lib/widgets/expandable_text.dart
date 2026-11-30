@@ -42,8 +42,8 @@ class _ExpandableTextState extends State<ExpandableText> {
             child: Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 2),
               child: Text(_open ? context.l10n.seeLess : context.l10n.seeMore,
-                  style: const TextStyle(
-                      color: AppColors.primary,
+                  style: TextStyle(
+                      color: context.brand,
                       fontSize: AppText.secondary,
                       fontWeight: FontWeight.w700)),
             ),

@@ -5,9 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_theme.dart';
 
-// App accent (same teal as the rest of the UI).
-const Color _kAccent = AppColors.primary;
-
 /// context.l10n.contactDetails sheet shown after a lead's phone number is revealed.
 /// Uses the app theme (solid bottom-sheet surface), so it matches Light/Dark.
 Future<void> showLeadContactSheet(
@@ -16,12 +13,13 @@ Future<void> showLeadContactSheet(
     context: context,
     builder: (ctx) {
       final cs = Theme.of(ctx).colorScheme;
+      final green = cs.primary;
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
-              const Icon(Icons.phone_outlined, color: _kAccent, size: 28),
+              Icon(Icons.phone_outlined, color: green, size: 28),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -49,10 +47,10 @@ Future<void> showLeadContactSheet(
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                  color: _kAccent.withValues(alpha: 0.15),
+                  color: green.withValues(alpha: 0.15),
                   shape: BoxShape.circle),
               child:
-                  const Icon(Icons.person_outline, color: _kAccent, size: 40),
+                  Icon(Icons.person_outline, color: green, size: 40),
             ),
             const SizedBox(height: 14),
             Text(name,
@@ -64,8 +62,8 @@ Future<void> showLeadContactSheet(
             const SizedBox(height: 8),
             phone.isNotEmpty
                 ? Text('+91  $phone',
-                    style: const TextStyle(
-                        color: AppColors.primaryLight,
+                    style: TextStyle(
+                        color: green,
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.5))

@@ -199,7 +199,7 @@ class _Slot extends StatelessWidget {
     final color = selected ? accent : muted;
     // The highlight fades in from the same hue (not from black), so the change
     // is a clean fade.
-    final fill = AppColors.primary.withValues(
+    final fill = context.brand.withValues(
       alpha: selected ? (dark ? 0.26 : 0.16) : 0,
     );
 

@@ -50,10 +50,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                    color: const Color(0xFF6BC4B2).withValues(alpha: 0.15),
+                    color: AppColors.primaryLight.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(AppRadius.sm)),
                 child: const Icon(Icons.edit_outlined,
-                    color: Color(0xFF6BC4B2), size: 24),
+                    color: AppColors.primaryLight, size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -108,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius:
                     BorderRadius.all(Radius.circular(AppRadius.md)),
                     borderSide: BorderSide(
-                        color: Color(0xFF6BC4B2), width: 2)),
+                        color: AppColors.primaryLight, width: 2)),
               ),
             ),
             const SizedBox(height: 24),
@@ -329,7 +329,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(ctx),
-                style: AppButtons.secondary,
+                style: AppButtons.secondaryOf(context),
                 child: Text('Cancel',
                     style: TextStyle(
                         fontSize: AppText.body,
@@ -351,15 +351,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         color: cs.onSurface.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
-            color: const Color(0xFF6BC4B2).withValues(alpha: 0.3)),
+            color: AppColors.primaryLight.withValues(alpha: 0.3)),
       ),
       child: Row(children: [
         Container(
           padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-              color: const Color(0xFF6BC4B2).withValues(alpha: 0.12),
+              color: AppColors.primaryLight.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(AppRadius.sm)),
-          child: Icon(icon, color: const Color(0xFF6BC4B2), size: 20),
+          child: Icon(icon, color: AppColors.primaryLight, size: 20),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -374,10 +374,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 2),
                   Text(subtitle,
                       style: const TextStyle(
-                          color: Color(0xFF6BC4B2), fontSize: AppText.secondary)),
+                          color: AppColors.primaryLight, fontSize: AppText.secondary)),
                 ])),
         Icon(Icons.arrow_forward_ios_rounded,
-            color: const Color(0xFF6BC4B2).withValues(alpha: 0.6), size: 14),
+            color: AppColors.primaryLight.withValues(alpha: 0.6), size: 14),
       ]),
     );
   }
@@ -456,13 +456,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       height: 110,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFF0E3D2E),
+                        color: AppColors.primaryDark,
                         border: Border.all(
-                            color: const Color(0xFF6BC4B2),
+                            color: AppColors.primaryLight,
                             width: 2.5),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF6BC4B2)
+                            color: AppColors.primaryLight
                                 .withValues(alpha: 0.25),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
@@ -473,11 +473,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: initials.isNotEmpty
                             ? Text(initials,
                             style: const TextStyle(
-                                color: Color(0xFF6BC4B2),
+                                color: AppColors.primaryLight,
                                 fontSize: 36,
                                 fontWeight: FontWeight.bold))
                             : const Icon(Icons.person_rounded,
-                            color: Color(0xFF6BC4B2), size: 52),
+                            color: AppColors.primaryLight, size: 52),
                       ),
                     ),
                     // Edit badge
@@ -486,7 +486,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF6BC4B2),
+                          color: AppColors.primaryLight,
                           shape: BoxShape.circle,
                           border: Border.all(
                               color: AppColors.baseBg(theme),
@@ -517,16 +517,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6BC4B2).withValues(alpha: 0.12),
+                      color: AppColors.primaryLight.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(
                           color:
-                          const Color(0xFF6BC4B2).withValues(alpha: 0.3)),
+                          AppColors.primaryLight.withValues(alpha: 0.3)),
                     ),
                     child: Text(
                       userEmail,
                       style: const TextStyle(
-                          color: Color(0xFF6BC4B2),
+                          color: AppColors.primaryLight,
                           fontSize: AppText.secondary,
                           fontWeight: FontWeight.w500),
                     ),
@@ -544,8 +544,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       cs: cs,
                       isDark: isDark,
                       icon: Icons.edit_outlined,
-                      iconBg: const Color(0xFF6BC4B2).withValues(alpha: 0.15),
-                      iconColor: const Color(0xFF6BC4B2),
+                      iconBg: AppColors.primaryLight.withValues(alpha: 0.15),
+                      iconColor: AppColors.primaryLight,
                       title: 'Edit Profile',
                       subtitle: 'Update your display name',
                       onTap: _showEditProfileDialog,

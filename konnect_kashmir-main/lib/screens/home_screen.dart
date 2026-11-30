@@ -194,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen>
     final hideOnSearch = ReverseAnimation(_searchFade);
 
     return RefreshIndicator(
-      color: AppColors.primary,
+      color: context.brand,
       onRefresh: _loadAll,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(
@@ -229,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen>
                   child: TextButton(
                     onPressed: _exitSearch,
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: context.brand,
                       padding: EdgeInsets.zero,
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -289,7 +289,7 @@ class _HomeScreenState extends State<HomeScreen>
               onPressed: _submitSearch,
               icon: const Icon(Icons.search, size: 18),
               label: Text('Search all vendors for "$query"'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+              style: TextButton.styleFrom(foregroundColor: context.brand),
             ),
           ],
         ),
@@ -309,7 +309,7 @@ class _HomeScreenState extends State<HomeScreen>
             onPressed: _submitSearch,
             icon: const Icon(Icons.search, size: 18),
             label: Text('See all results for "$query"'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            style: TextButton.styleFrom(foregroundColor: context.brand),
           ),
         ),
       ],
@@ -368,15 +368,15 @@ class _HomeScreenState extends State<HomeScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.14),
+            color: context.brand.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.stars_rounded, size: 16, color: AppColors.primary),
+            Icon(Icons.stars_rounded, size: 16, color: context.brand),
             const SizedBox(width: 4),
             Text('$_credits',
-                style: const TextStyle(
-                    color: AppColors.primary,
+                style: TextStyle(
+                    color: context.brand,
                     fontWeight: FontWeight.w700,
                     fontSize: 13)),
           ]),
@@ -409,11 +409,11 @@ class _HomeScreenState extends State<HomeScreen>
               fontSize: 14, color: cs.onSurface.withValues(alpha: 0.6))),
       const SizedBox(height: 6),
       Text.rich(
-        const TextSpan(children: [
+        TextSpan(children: [
           TextSpan(text: 'Trusted local pros,\n'),
           TextSpan(
               text: 'one tap away.',
-              style: TextStyle(color: AppColors.primary)),
+              style: TextStyle(color: context.brand)),
         ]),
         style: TextStyle(
           fontSize: isSmall ? 28 : 34,

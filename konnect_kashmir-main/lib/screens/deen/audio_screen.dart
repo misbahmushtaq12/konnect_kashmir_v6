@@ -101,8 +101,8 @@ class _AudioScreenState extends State<AudioScreen> {
             onTap: _pickReciter,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
-              const Icon(Icons.record_voice_over_rounded,
-                  color: AppColors.primary),
+              Icon(Icons.record_voice_over_rounded,
+                  color: context.brand),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -151,7 +151,7 @@ class _AudioScreenState extends State<AudioScreen> {
                               height: 40,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.14),
+                                color: context.brand.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: active && _c.buffering
@@ -164,7 +164,7 @@ class _AudioScreenState extends State<AudioScreen> {
                                       active && _c.playing
                                           ? Icons.pause_rounded
                                           : Icons.play_arrow_rounded,
-                                      color: AppColors.primary),
+                                      color: context.brand),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -215,7 +215,7 @@ class MiniPlayer extends StatelessWidget {
     final c = controller;
     final isDark = cs.brightness == Brightness.dark;
     final bg = isDark
-        ? Color.alphaBlend(AppColors.primary.withValues(alpha: 0.07), AppColors.darkSurface)
+        ? Color.alphaBlend(context.brand.withValues(alpha: 0.07), AppColors.darkSurface)
         : Colors.white;
     final muted = cs.onSurface.withValues(alpha: 0.62);
     final playing = c.playing;
@@ -328,13 +328,13 @@ class MiniPlayer extends StatelessWidget {
                         data: SliderTheme.of(context).copyWith(
                           padding: EdgeInsets.zero,
                           trackHeight: 3,
-                          activeTrackColor: AppColors.primary,
+                          activeTrackColor: context.brand,
                           inactiveTrackColor:
-                              AppColors.primary.withValues(alpha: 0.25),
-                          thumbColor: AppColors.primary,
-                          disabledThumbColor: AppColors.primary.withValues(alpha: 0.4),
+                              context.brand.withValues(alpha: 0.25),
+                          thumbColor: context.brand,
+                          disabledThumbColor: context.brand.withValues(alpha: 0.4),
                           disabledActiveTrackColor:
-                              AppColors.primary.withValues(alpha: 0.4),
+                              context.brand.withValues(alpha: 0.4),
                           thumbShape: const RoundSliderThumbShape(
                               enabledThumbRadius: 5,
                               elevation: 0,

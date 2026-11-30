@@ -349,7 +349,7 @@ class _DeenTabState extends State<DeenTab> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: RefreshIndicator(
-            color: AppColors.primary,
+            color: context.brand,
             onRefresh: () => _bootstrap(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(
@@ -451,12 +451,12 @@ class _DeenTabState extends State<DeenTab> {
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(first,
                           maxLines: 1,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: AppText.titleLg,
                               fontWeight: FontWeight.w800,
                               height: 1.15,
                               letterSpacing: -0.5,
-                              color: AppColors.primary)),
+                              color: context.brand)),
                     ),
                   ),
                 ],
@@ -596,8 +596,8 @@ class _DeenTabState extends State<DeenTab> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Row(children: [
-            const Icon(Icons.mosque_rounded,
-                size: 22, color: AppColors.primary),
+            Icon(Icons.mosque_rounded,
+                size: 22, color: context.brand),
             const SizedBox(width: 8),
             Expanded(
               child: FittedBox(
@@ -623,8 +623,8 @@ class _DeenTabState extends State<DeenTab> {
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.calendar_month_outlined,
-                size: 18, color: AppColors.primary),
+            Icon(Icons.calendar_month_outlined,
+                size: 18, color: context.brand),
           ]),
         ),
         const SizedBox(height: 10),
@@ -664,18 +664,18 @@ class _DeenTabState extends State<DeenTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      const Icon(Icons.schedule_rounded,
-                          size: 15, color: AppColors.primary),
+                      Icon(Icons.schedule_rounded,
+                          size: 15, color: context.brand),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
                             l.deenNextPrayer(
                                 names[next.index], _until(next.at)),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: AppText.secondary,
                                 height: 1.3,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary)),
+                                color: context.brand)),
                       ),
                     ]),
                     // (It arrives in English: left to right in any language.)
@@ -684,8 +684,8 @@ class _DeenTabState extends State<DeenTab> {
                           textDirection: TextDirection.ltr, style: small),
                     if (place != null)
                       Row(children: [
-                        const Icon(Icons.location_on_rounded,
-                            size: 13, color: AppColors.primary),
+                        Icon(Icons.location_on_rounded,
+                            size: 13, color: context.brand),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(place,
@@ -717,7 +717,7 @@ class _DeenTabState extends State<DeenTab> {
                       ? Icons.notifications_active_rounded
                       : Icons.notifications_none_rounded,
                   size: 22,
-                  color: AppColors.primary),
+                  color: context.brand),
             ),
           ),
           // The prayer settings (madhhab and calculation method).
@@ -727,14 +727,14 @@ class _DeenTabState extends State<DeenTab> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.tune_rounded,
-                    size: 18, color: AppColors.primary),
+                Icon(Icons.tune_rounded,
+                    size: 18, color: context.brand),
                 const SizedBox(width: 4),
                 Text(l.filterLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: AppText.secondary,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary)),
+                        color: context.brand)),
               ]),
             ),
           ),
@@ -770,7 +770,7 @@ class _DeenTabState extends State<DeenTab> {
       required double fontSize,
       required bool next}) {
     final cs = Theme.of(context).colorScheme;
-    final highlight = AppColors.primary.withValues(
+    final highlight = context.brand.withValues(
         alpha: Theme.of(context).brightness == Brightness.dark ? 0.20 : 0.12);
 
     Widget fitted(String text, TextStyle style, {TextDirection? direction}) =>
@@ -794,11 +794,11 @@ class _DeenTabState extends State<DeenTab> {
             // wide, so the boxes do not shift when the next prayer changes.)
             border: Border.all(
                 color: next
-                    ? AppColors.tealLine
+                    ? AppColors.sageLine
                     : cs.onSurface.withValues(alpha: 0.10)),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(_prayerIcons[i], size: 23, color: AppColors.primary),
+            Icon(_prayerIcons[i], size: 23, color: context.brand),
             const SizedBox(height: 7),
             fitted(
                 name,
@@ -814,7 +814,7 @@ class _DeenTabState extends State<DeenTab> {
                     fontSize: fontSize,
                     height: 1.25,
                     fontWeight: FontWeight.w700,
-                    color: next ? AppColors.primary : cs.onSurface),
+                    color: next ? context.brand : cs.onSurface),
                 direction: TextDirection.ltr),
           ]),
         ),
@@ -859,6 +859,14 @@ class _DeenTabState extends State<DeenTab> {
       ]),
     );
   }
+
+  /// Sage behind the Quran stand, deepening to forest under the words.
+  static const LinearGradient _quranGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [AppColors.sageDeep, AppColors.primary, AppColors.primaryDark],
+    stops: [0.0, 0.5, 1.0],
+  );
 
   /// The gradient of the app's feature cards (the credit balance uses it too).
   static const LinearGradient _brandGradient = LinearGradient(
@@ -1032,7 +1040,7 @@ class _DeenTabState extends State<DeenTab> {
                     qibla: qibla,
                     aligned: aligned,
                     ink: cs.onSurface,
-                    accent: AppColors.primary,
+                    accent: context.brand,
                     good: AppColors.success,
                     north: AppColors.danger,
                   ),
@@ -1084,7 +1092,7 @@ class _DeenTabState extends State<DeenTab> {
               constraints: const BoxConstraints(minHeight: 32),
               child:
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(icon, color: AppColors.primary, size: 20),
+                Icon(icon, color: context.brand, size: 20),
                 const SizedBox(width: 7),
                 Flexible(
                   child: FittedBox(
@@ -1135,7 +1143,7 @@ class _DeenTabState extends State<DeenTab> {
     return _PressCard(
       key: const ValueKey('deen-quran-banner'),
       onTap: open,
-      gradient: _brandGradient,
+      gradient: _quranGradient,
       padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
       child: Row(children: [
         ExcludeSemantics(child: DeenQuranArt(width: narrow ? 64 : 86)),
@@ -1174,7 +1182,7 @@ class _DeenTabState extends State<DeenTab> {
 }
 
 /// "You are facing the Qibla", and the compass then, on the teal card.
-const Color _alignedColor = Color(0xFF8CF2C0);
+const Color _alignedColor = Color(0xFFC4E5B0);
 
 /// A card that gives a small press animation when tapped.
 class _PressCard extends StatefulWidget {
@@ -1241,7 +1249,7 @@ class _MiniCompassPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = math.min(size.width, size.height) / 2 - 3;
-    final accent = aligned ? const Color(0xFF8CF2C0) : Colors.white;
+    final accent = aligned ? _alignedColor : Colors.white;
 
     canvas.drawCircle(c, r, Paint()..color = Colors.black.withValues(alpha: 0.30));
     canvas.drawCircle(
@@ -1475,19 +1483,19 @@ class _PrayerSettingsSheetState extends State<_PrayerSettingsSheet> {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   decoration: BoxDecoration(
                     color: m == _s.madhhab
-                        ? AppColors.primary.withValues(alpha: 0.16)
+                        ? context.brand.withValues(alpha: 0.16)
                         : cs.onSurface.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                         color: m == _s.madhhab
-                            ? AppColors.primary
+                            ? context.brand
                             : Colors.transparent),
                   ),
                   child: Text(_madhhabName(m),
                       style: TextStyle(
                           fontSize: AppText.secondary,
                           fontWeight: FontWeight.w600,
-                          color: m == _s.madhhab ? AppColors.primary : null)),
+                          color: m == _s.madhhab ? context.brand : null)),
                 ),
               ),
           ]),

@@ -20,7 +20,7 @@ class _AdCreditsScreenState extends State<AdCreditsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.adCredits)),
       body: RefreshIndicator(
-        color: AppColors.primary,
+        color: context.brand,
         onRefresh: () async => _section.currentState?.reload(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

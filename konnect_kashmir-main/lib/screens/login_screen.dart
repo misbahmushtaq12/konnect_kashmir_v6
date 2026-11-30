@@ -137,17 +137,19 @@ class _LoginScreenState extends State<_LoginBody> {
     final isDark = theme.brightness == Brightness.dark;
 
     // Palette tailored precisely to reference design
-    const Color bgDark = Color(0xFF0C1916);
-    const Color cardBgDark = Color(0xFF132521);
-    const Color cardBorderDark = Color(0xFF244F45);
-    const Color inputBgDark = Color(0xFF10211E);
-    const Color inputBorderDark = Color(0xFF2D8272);
-    const Color inputDividerDark = Color(0xFF254B42);
-    // Text follows the mode: white in dark mode, black in light mode.
-    final Color textMuted = isDark ? Colors.white : Colors.black;
-    final Color textFooterMuted = isDark ? Colors.white : Colors.black;
-    const Color tealBrand = Color(0xFF339985);
-    const Color iconBadgeBg = Color(0xFF1B3B34);
+    const Color bgDark = AppColors.darkBg;
+    const Color cardBgDark = AppColors.darkSurface;
+    const Color cardBorderDark = Color(0xFF2C4535);
+    const Color inputBgDark = Color(0xFF14231A);
+    const Color inputBorderDark = Color(0xFF4F7D5E);
+    const Color inputDividerDark = Color(0xFF2A4132);
+    // Text follows the theme: forest ink on ivory, cream on the dark page.
+    final Color textMuted =
+        theme.colorScheme.onSurface.withValues(alpha: 0.75);
+    final Color textFooterMuted =
+        theme.colorScheme.onSurface.withValues(alpha: 0.7);
+    final Color green = context.brand;
+    const Color iconBadgeBg = Color(0xFF243A2C);
    // const Color bgwhite = Color(fffff);
 
     return Scaffold(
@@ -203,27 +205,27 @@ class _LoginScreenState extends State<_LoginBody> {
                                     margin: const EdgeInsets.only(bottom: 20),
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
-                                      color: tealBrand.withValues(alpha: 0.10),
+                                      color: green.withValues(alpha: 0.10),
                                       borderRadius: BorderRadius.circular(
                                         AppRadius.sm,
                                       ),
                                       border: Border.all(
-                                        color: tealBrand.withValues(alpha: 0.4),
+                                        color: green.withValues(alpha: 0.4),
                                       ),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.info_outline,
-                                          color: tealBrand,
+                                          color: green,
                                           size: 18,
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: Text(
                                             widget.redirectMessage!,
-                                            style: const TextStyle(
-                                              color: tealBrand,
+                                            style: TextStyle(
+                                              color: green,
                                               fontSize: AppText.secondary,
                                             ),
                                           ),
@@ -275,7 +277,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                             decoration: BoxDecoration(
                                               color: isDark
                                                   ? iconBadgeBg
-                                                  : tealBrand.withValues(
+                                                  : green.withValues(
                                                       alpha: 0.15,
                                                     ),
                                               borderRadius:
@@ -283,9 +285,9 @@ class _LoginScreenState extends State<_LoginBody> {
                                                     AppRadius.sm,
                                                   ),
                                             ),
-                                            child: const Icon(
+                                            child: Icon(
                                               Icons.lock_person_rounded,
-                                              color: tealBrand,
+                                              color: green,
                                               size: 22,
                                             ),
                                           ),
@@ -295,7 +297,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                             style: TextStyle(
                                               fontSize: AppText.heading,
                                               fontWeight: FontWeight.bold,
-                                              color:isDark ? Colors.white: Colors.black,
+                                              color:theme.colorScheme.onSurface,
                                             ),
                                           ),
                                         ],
@@ -314,7 +316,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                         style: TextStyle(
                                           fontSize: AppText.body,
                                           fontWeight: FontWeight.w600,
-                                          color: isDark ? Colors.white: Colors.black,
+                                          color: theme.colorScheme.onSurface,
                                         ),
                                       ),
                                       const SizedBox(height: 10),
@@ -361,7 +363,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                                       fontSize: AppText.body,
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: isDark ? Colors.white: Colors.black,
+                                                      color: theme.colorScheme.onSurface,
                                                     ),
                                                   ),
                                                 ],
@@ -383,14 +385,14 @@ class _LoginScreenState extends State<_LoginBody> {
                                                   fontSize: AppText.body,
                                                   letterSpacing: 1.2,
                                                   fontWeight: FontWeight.w500,
-                                                  color:  isDark ? Colors.white: Colors.black, 
+                                                  color:  theme.colorScheme.onSurface, 
                                                 ),
                                                 decoration:
                                                     const InputDecoration(
                                                       hintText: '98765 43210',
                                                       hintStyle: TextStyle(
                                                         color: Color(
-                                                          0xFF557069,
+                                                          0xFF6B7A70,
                                                         ),
                                                         letterSpacing: 1.2,
                                                         fontSize: AppText.body,
@@ -444,7 +446,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: tealBrand.withValues(
+                                              color: green.withValues(
                                                 alpha: 0.35,
                                               ),
                                               blurRadius: 18,
@@ -528,7 +530,7 @@ class _LoginScreenState extends State<_LoginBody> {
                               ),
                               child: _buildTermsText(
                                 context,
-                                tealBrand,
+                                green,
                                 textFooterMuted,
                                 12.0,
                               ),

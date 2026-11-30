@@ -121,26 +121,26 @@ class _Palette {
   _Palette(this.dark);
 
   // Backdrop
-  Color get skyTop => dark ? const Color(0xFF1D5254) : const Color(0xFFCDEAE4);
+  Color get skyTop => dark ? const Color(0xFF213A2B) : const Color(0xFFE0E7D6);
   Color get skyBottom =>
-      dark ? const Color(0xFF15393A) : const Color(0xFFE6F4F1);
+      dark ? const Color(0xFF16261D) : const Color(0xFFEDEFE3);
   Color get page => dark ? AppColors.darkBg : AppColors.lightBg;
 
   // Illustration
   Color get accent => dark ? AppColors.primaryLight : AppColors.primary;
   Color get stripeA => dark ? AppColors.primaryLight : AppColors.primary;
-  Color get stripeB => dark ? const Color(0xFF1F6F61) : const Color(0xFFA9DDD1);
-  Color get bodyTop => dark ? const Color(0xFF225454) : Colors.white;
+  Color get stripeB => dark ? AppColors.primary : const Color(0xFFC3D1B8);
+  Color get bodyTop => dark ? const Color(0xFF25402F) : AppColors.lightSurface;
   Color get bodyBottom =>
-      dark ? const Color(0xFF173A3A) : const Color(0xFFDDF0EC);
+      dark ? const Color(0xFF1B3124) : const Color(0xFFE2E9D9);
   Color get line => accent.withValues(alpha: dark ? 0.6 : 0.65);
-  Color get door => dark ? const Color(0xFF0F2C2D) : AppColors.primaryDark;
+  Color get door => dark ? const Color(0xFF0F2118) : AppColors.primaryDark;
   Color get glass => accent.withValues(alpha: dark ? 0.16 : 0.14);
 
   // Text
-  Color get title => dark ? const Color(0xFFEAF4F2) : AppColors.lightText;
+  Color get title => dark ? AppColors.darkText : AppColors.lightText;
   Color get subtitle => dark
-      ? const Color(0xFFEAF4F2).withValues(alpha: 0.62)
+      ? AppColors.darkText.withValues(alpha: 0.62)
       : AppColors.lightText.withValues(alpha: 0.62);
 }
 
@@ -269,7 +269,7 @@ class _StorefrontPainter extends CustomPainter {
     );
     canvas.drawRRect(
       sign,
-      fill..color = p.dark ? const Color(0xFF0F2C2D) : AppColors.primaryDark,
+      fill..color = p.door,
     );
     canvas.drawRRect(sign, stroke);
     canvas.drawLine(

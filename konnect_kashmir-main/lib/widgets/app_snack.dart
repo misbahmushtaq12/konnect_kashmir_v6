@@ -17,7 +17,7 @@ void showAppSnack(
     SnackType.success => (AppColors.success, Icons.check_circle_outline_rounded),
     SnackType.error => (AppColors.danger, Icons.error_outline_rounded),
     SnackType.warning => (AppColors.warning, Icons.warning_amber_rounded),
-    SnackType.info => (const Color(0xFF2B3A3A), Icons.info_outline_rounded),
+    SnackType.info => (const Color(0xFF26382D), Icons.info_outline_rounded),
   };
   // Warning is a light amber: dark text keeps it readable.
   final fg = type == SnackType.warning ? const Color(0xFF2A1D00) : Colors.white;

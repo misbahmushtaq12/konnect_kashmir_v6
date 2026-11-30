@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../l10n/category_names.dart';
 import '../l10n/l10n.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/shared_http.dart';
 import 'package:provider/provider.dart';
@@ -14,23 +13,26 @@ import '../services/api_service.dart';
 import '../services/business_share.dart';
 import '../services/live_sync.dart';
 import '../services/map_link.dart';
-import '../widgets/app_chip.dart';
 import '../widgets/category_meta.dart';
 import '../widgets/app_header.dart';
 import '../widgets/app_snack.dart';
+import '../widgets/app_widgets.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../services/lead_loader.dart';
 import '../widgets/lead_contact_sheet.dart';
-import '../widgets/share_business_button.dart';
 import '../theme/app_theme.dart';
 
 import 'ad_credits_screen.dart';
 import 'login_screen.dart';
+import 'my_business/business_facts.dart';
+import 'my_business/dashboard_parts.dart';
+import 'my_business/lead_card.dart';
+import 'my_business/leads_screen.dart';
 import 'vendor_screen.dart';
 
-/// My Business tab: shows the user's registered businesses, or a
-/// context.l10n.listMyBusiness prompt if they have none.
+/// My Business tab: a dashboard of the user's business (a button for each when
+/// there are several), or a context.l10n.listMyBusiness prompt if they have none.
 class MyBusinessTab extends StatefulWidget {
   /// False while another bottom-nav tab is showing (this tab stays alive in an
   /// IndexedStack); returning to it refreshes businesses and leads.
@@ -48,7 +50,28 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
   Map<String, List<dynamic>> _leadsByVendor = {};
   bool _loading = true;
   String? _errorMsg;
-  String? _expandedBizId;
+
+  /// The business the dashboard is about.
+  String? _selectedId;
+
+  // The leads are on their way until one answer came. After that a failed
+  // refresh keeps what is shown. "Could not ask" is never shown as "none".
+  bool _leadsKnown = false;
+  String? _leadsError;
+
+  /// A lead did not say which business it is for (it is shown under each).
+  bool _leadsUnassigned = false;
+
+  /// Fires after every change here, so the full list of leads (a screen of its
+  /// own) redraws with it.
+  final ValueNotifier<int> _changes = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _changes.value++;
+  }
+
   // The one shared balance (live from the backend); null until first loaded.
   int? get _credits => context.read<LiveSync>().credits;
   int? _leadsTick;
@@ -186,14 +209,32 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
   @override
   void didUpdateWidget(MyBusinessTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Leaving this tab: close the open leads panel, so it is closed again when the
-    // user comes back. This tab stays alive in the bottom bar's IndexedStack, so
-    // nothing else would clear it. Only the open/closed mark is reset: the leads, the
-    // revealed numbers and the scroll position stay, and nothing is fetched here.
-    // (No setState: a rebuild follows, and the tab is going out of sight anyway.)
-    if (oldWidget.isActive && !widget.isActive) _expandedBizId = null;
     // Back on this tab: pick up new leads without showing the skeleton again.
     if (!oldWidget.isActive && widget.isActive) _load(silent: true);
+  }
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
+
+  /// The business to show once [next] has arrived: one just added from here,
+  /// else the one already shown, else the first (the newest).
+  String? _pickSelected(List<Map<String, dynamic>> next) {
+    final ids = [for (final b in next) b['id'].toString()];
+    if (ids.isEmpty) return null;
+    final had = {for (final b in _businesses) b['id'].toString()};
+    if (had.isNotEmpty) {
+      for (final id in ids) {
+        if (!had.contains(id)) return id;
+      }
+    }
+    return ids.contains(_selectedId) ? _selectedId : ids.first;
+  }
+
+  void _select(String id) {
+    if (id != _selectedId) setState(() => _selectedId = id);
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -224,7 +265,9 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
 
         // Show the businesses now; the leads (a second, slower request) fill in
         // when they arrive.
+        final selected = _pickSelected(bizList);
         setState(() {
+          _selectedId = selected;
           _businesses = bizList;
           _errorMsg = null;
           _loading = false;
@@ -232,6 +275,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
 
         Map<String, List<dynamic>> leadsByVendor = {};
         bool leadsFailed = false;
+        bool unassigned = false;
         String? leadsError;
         if (vendorIds.isNotEmpty) {
           final leadsResult = await fetchLeadNames(auth, vendorIds);
@@ -244,6 +288,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
               // A lead belongs to its business; if the list does not say which,
               // it is shown under each of the vendor's businesses.
               final vId = lead['vendor_id']?.toString();
+              if (vId == null) unassigned = true;
               for (final target in (vId != null ? [vId] : vendorIds)) {
                 leadsByVendor.putIfAbsent(target, () => []).add(lead);
               }
@@ -273,7 +318,14 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
         }
         setState(() {
           _businesses = bizList;
-          if (!leadsFailed) _leadsByVendor = leadsByVendor;
+          if (!leadsFailed) {
+            _leadsByVendor = leadsByVendor;
+            _leadsUnassigned = unassigned;
+            _leadsKnown = true;
+            _leadsError = null;
+          } else if (!_leadsKnown) {
+            _leadsError = leadsError ?? '';
+          }
           _errorMsg = null;
           _loading = false;
         });
@@ -304,7 +356,9 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
 
   Future<void> _push(Widget screen) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
-    if (mounted) _load(); // pick up new / edited business
+    // Pick up the new or edited business. With one already on screen it is
+    // updated in place, without going back to the loading shapes.
+    if (mounted) _load(silent: _businesses.isNotEmpty);
   }
 
   @override
@@ -322,7 +376,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: RefreshIndicator(
-            color: AppColors.primary,
+            color: context.brand,
             onRefresh: () => _load(silent: true),
             child: LayoutBuilder(builder: (context, constraints) {
               _viewportHeight = constraints.maxHeight;
@@ -338,7 +392,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
                       ? IconButton(
                           onPressed: () => _push(const ListBusinessScreen()),
                           icon: const Icon(Icons.add_circle_outline, size: 28),
-                          color: AppColors.primary,
+                          color: context.brand,
                           padding: EdgeInsets.zero,
                           constraints:
                               const BoxConstraints(minWidth: 40, minHeight: 44),
@@ -347,17 +401,22 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
                         )
                       : null,
                 ),
-                if (_credits == 0) _outOfCreditsBanner(),
+                if (_credits == 0)
+                  _creditsBanner(context.l10n.noCreditsBanner)
+                else if (_credits != null &&
+                    _leadsKnown &&
+                    _notOpenedEverywhere > _credits!)
+                  _creditsBanner(context.l10n
+                      .bizLowCredits(_credits!, _notOpenedEverywhere)),
                 const SizedBox(height: 16),
                 if (_loading)
-                  ..._skeletons()
+                  const DashboardSkeleton()
                 else if (_errorMsg != null)
                   _errorState()
                 else if (_businesses.isEmpty)
                   _emptyState()
-                else ...[
-                  for (final b in _businesses) _businessCard(b),
-                ],
+                else
+                  ..._dashboard(),
               ],
               );
             }),
@@ -378,8 +437,27 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
     if (mounted) _loadCredits(force: true);
   }
 
-  Widget _outOfCreditsBanner() {
+  /// No credits left, or fewer than the leads waiting: with "Watch ad".
+  Widget _creditsBanner(String text) {
     final cs = Theme.of(context).colorScheme;
+    final message = Row(children: [
+      const Icon(Icons.info_outline_rounded,
+          size: 20, color: AppColors.accent),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(text,
+            style: TextStyle(
+                color: cs.onSurface.withValues(alpha: 0.85),
+                fontSize: AppText.secondary,
+                height: 1.3)),
+      ),
+    ]);
+    final button = FilledButton.icon(
+      onPressed: _openAds,
+      icon: const Icon(Icons.play_arrow_rounded, size: 20),
+      label: Text(context.l10n.watchAd),
+      style: AppButtons.compact(AppButtons.primary),
+    );
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
@@ -388,24 +466,24 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
         borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
       ),
-      child: Row(children: [
-        const Icon(Icons.info_outline_rounded,
-            size: 20, color: AppColors.accent),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(context.l10n.noCreditsBanner,
-              style: TextStyle(
-                  color: cs.onSurface.withValues(alpha: 0.85),
-                  fontSize: AppText.secondary,
-                  height: 1.3)),
-        ),
-        FilledButton.icon(
-          onPressed: _openAds,
-          icon: const Icon(Icons.play_arrow_rounded, size: 20),
-          label: Text(context.l10n.watchAd),
-          style: AppButtons.compact(AppButtons.primary),
-        ),
-      ]),
+      // Beside each other; on a narrow screen or with large text the button
+      // goes underneath, so the message keeps its room.
+      child: LayoutBuilder(builder: (context, box) {
+        final narrow = box.maxWidth < 300 ||
+            MediaQuery.textScalerOf(context).scale(10) > 12;
+        if (!narrow) {
+          return Row(children: [
+            Expanded(child: message),
+            const SizedBox(width: 8),
+            button,
+          ]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          message,
+          const SizedBox(height: 6),
+          button,
+        ]);
+      }),
     );
   }
 
@@ -420,22 +498,6 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
     final l = dt.toLocal();
     return '${l.day}/${l.month}/${l.year}';
   }
-
-  // Circular loader centered in the space below the title.
-  List<Widget> _skeletons() => [
-        SizedBox(
-          height: (_viewportHeight - 12 - _headerHeight - 16 - _bottomPad)
-              .clamp(240.0, double.infinity),
-          child: const Center(
-            child: SizedBox(
-              width: 36,
-              height: 36,
-              child: CircularProgressIndicator(
-                  strokeWidth: 3.2, color: AppColors.primary),
-            ),
-          ),
-        ),
-      ];
 
   Widget _emptyState() {
     final cs = Theme.of(context).colorScheme;
@@ -466,11 +528,11 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
               width: 110,
               height: 110,
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
+                color: context.brand.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.storefront_rounded,
-                  size: 56, color: AppColors.primary),
+              child: Icon(Icons.storefront_rounded,
+                  size: 56, color: context.brand),
             ),
             const SizedBox(height: 28),
             Text(context.l10n.noBusinessYet,
@@ -510,322 +572,274 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
         onRetry: () => _load(),
       );
 
-  void _toggleBiz(String? id) =>
-      setState(() => _expandedBizId = _expandedBizId == id ? null : id);
+  // ── The dashboard ─────────────────────────────────────────────────────────
 
-  Widget _businessCard(Map<String, dynamic> b) {
-    final cs = Theme.of(context).colorScheme;
+  /// The business the dashboard shows.
+  Map<String, dynamic> get _selected => _businesses.firstWhere(
+        (b) => b['id']?.toString() == _selectedId,
+        orElse: () => _businesses.first,
+      );
+
+  List<dynamic> _leadsOf(String id) => _leadsByVendor[id] ?? const [];
+
+  /// Its contact is open already (paid for), here or on another device.
+  bool _isOpened(dynamic lead) =>
+      lead['revealed'] == true ||
+      _revealedPhones.containsKey(lead['id'].toString());
+
+  bool get _leadsLoading => !_leadsKnown && _leadsError == null;
+  bool get _leadsFailed => !_leadsKnown && _leadsError != null;
+
+  /// Leads still to open, over all the businesses (each counted once: one
+  /// credit opens it).
+  int get _notOpenedEverywhere => {
+        for (final list in _leadsByVendor.values)
+          for (final lead in list)
+            if (!_isOpened(lead)) lead['id'].toString(),
+      }.length;
+
+  static String _slugName(String slug) => slug
+      .split('_')
+      .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+      .join(' ');
+
+  List<Widget> _dashboard() {
+    final l = context.l10n;
+    final b = _selected;
+    final id = b['id'].toString();
     final name = (b['business_name'] ?? 'Business').toString();
-    final svcType = b['service_type']?.toString() ?? '';
+    final slug = b['service_type']?.toString() ?? '';
+    final category =
+        slug.isEmpty ? '' : categoryName(context, slug, _slugName(slug));
     final locality = b['localities'] is Map
         ? (b['localities']['name']?.toString() ?? '')
         : '';
-    final isApproved = b['is_approved'] == true;
-    final bizId = b['id']?.toString();
+    final live = b['is_approved'] == true;
+    final leads = _leadsOf(id);
+    final counts = LeadCounts.of(leads, isOpened: _isOpened);
+    final loading = _leadsLoading;
 
-    String formatSlug(String s) => s.isEmpty
-        ? ''
-        : s
-            .split('_')
-            .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
-            .join(' ');
+    void open(LeadFilter filter) => _openLeads(id, name, filter);
 
-    final meta = CategoryMeta.of(svcType);
-    final leads = _leadsByVendor[bizId] ?? const [];
-    final expanded = _expandedBizId == bizId;
-    final subtitle = [formatSlug(svcType), locality]
-        .where((s) => s.isNotEmpty)
-        .join(' • ');
-    final border = cs.onSurface.withValues(alpha: 0.10);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.solid(cs).withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: border),
-      ),
-      child: Column(children: [
-        // Header: tap anywhere to open/close the leads.
-        InkWell(
-          onTap: () => _toggleBiz(bizId),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: meta.color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Icon(meta.icon, color: meta.color, size: 24),
+    return [
+      if (_businesses.length > 1) ...[
+        BusinessSwitcher(
+          businesses: [
+            for (final other in _businesses)
+              (
+                id: other['id'].toString(),
+                name: (other['business_name'] ?? 'Business').toString(),
+                notOpened: _leadsOf(other['id'].toString())
+                    .where((x) => !_isOpened(x))
+                    .length,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: cs.onSurface,
-                              fontSize: AppText.heading,
-                              fontWeight: FontWeight.w400)),
-                      if (subtitle.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                color: cs.onSurface.withValues(alpha: 0.7),
-                                fontSize: AppText.secondary)),
-                      ],
-                    ]),
-              ),
-              const SizedBox(width: 8),
-              AppChip(isApproved ? context.l10n.statusActive : context.l10n.statusPending,
-                  tone: isApproved ? ChipTone.success : ChipTone.warning),
-              // Share the business. Only once it is live: the page it points to
-              // shows approved businesses only. These are the owner's own details.
-              if (isApproved && bizId != null)
-                ShareBusinessButton(
-                  data: BusinessShareData(
-                    id: bizId,
+          ],
+          selected: id,
+          onSelect: _select,
+        ),
+        const SizedBox(height: 12),
+      ],
+      BusinessHero(
+        name: name,
+        subtitle:
+            [category, locality].where((s) => s.isNotEmpty).join(' • '),
+        icon: CategoryMeta.of(slug).icon,
+        live: live,
+        verified: b['is_verified'] == true,
+        // Only once it is live: the page it points to shows approved
+        // businesses only. These are the owner's own details.
+        onShare: !live
+            ? null
+            : (button) => shareBusiness(
+                  button,
+                  BusinessShareData(
+                    id: id,
                     name: name,
-                    category: categoryName(context, svcType, formatSlug(svcType)),
+                    category: category,
                     locality: locality,
-                    address: MapLink.split((b['address'] ?? '').toString()).text,
+                    address:
+                        MapLink.split((b['address'] ?? '').toString()).text,
                     phone: (b['phone'] ?? '').toString(),
                   ),
                 ),
-            ]),
+        onEdit: () => _push(ListBusinessScreen(existingVendor: b)),
+      ),
+      // No figures at all when the leads could not be asked: a zero would be
+      // a claim.
+      if (!_leadsFailed) ...[
+        const SizedBox(height: 10),
+        StatRow(tiles: [
+          StatTile(
+            key: const ValueKey('stat-all'),
+            label: l.bizAllLeads,
+            value: loading ? null : counts.total,
+            onTap: loading ? null : () => open(LeadFilter.all),
           ),
-        ),
-
-        // Actions: Edit and Leads, side by side (as before).
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Row(children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () => _push(ListBusinessScreen(existingVendor: b)),
-                style: AppButtons.secondary,
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                label: Text(context.l10n.edit,
-                    style: TextStyle(
-                        fontSize: AppText.secondary,
-                        fontWeight: FontWeight.bold)),
-              ),
+          if (loading || counts.recent != null)
+            StatTile(
+              key: const ValueKey('stat-recent'),
+              label: l.bizLast7Days,
+              value: loading ? null : counts.recent,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () => _toggleBiz(bizId),
-                style: AppButtons.secondary,
-                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more,
-                    size: 18),
-                label: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(context.l10n.leads,
-                      style: TextStyle(
-                          fontSize: AppText.secondary,
-                          fontWeight: FontWeight.bold)),
-                  if (leads.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text('${leads.length}',
-                          style: const TextStyle(
-                              fontSize: AppText.caption,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary)),
-                    ),
-                  ],
-                ]),
-              ),
-            ),
-          ]),
-        ),
-
-        AnimatedSize(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: expanded
-              ? _leadsPanel(bizId, leads)
-              : const SizedBox(width: double.infinity),
-        ),
-      ]),
-    );
-  }
-
-  Widget _leadsPanel(String? bizId, List<dynamic> leads) {
-    final cs = Theme.of(context).colorScheme;
-    final anyHidden =
-        leads.any((l) => !_revealedPhones.containsKey(l['id'].toString()));
-
-    // A faint tinted band instead of a hard divider line.
-    return Container(
-      color: cs.onSurface.withValues(alpha: 0.04),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (leads.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-          child: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.people_outline_rounded,
-                  size: 32, color: cs.onSurface.withValues(alpha: 0.5)),
-              const SizedBox(height: 8),
-              Text(context.l10n.noLeadsYet,
-                  style: TextStyle(
-                      fontSize: AppText.body, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(context.l10n.noLeadsHint,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: AppText.secondary,
-                      color: cs.onSurface.withValues(alpha: 0.7))),
-            ]),
+          StatTile(
+            key: const ValueKey('stat-not-opened'),
+            label: l.bizNotOpened,
+            value: loading ? null : counts.notOpened,
+            onTap: loading ? null : () => open(LeadFilter.notOpened),
           ),
-        )
-      else ...[
-        if (anyHidden)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(children: [
-              Icon(Icons.info_outline_rounded,
-                  size: 16, color: cs.onSurface.withValues(alpha: 0.66)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(context.l10n.revealCostsCredit,
-                    style: TextStyle(
-                        fontSize: AppText.caption,
-                        color: cs.onSurface.withValues(alpha: 0.7))),
-              ),
-            ]),
-          ),
-        // Each lead is its own card with a light border.
-        for (var i = 0; i < leads.length; i++)
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-            decoration: BoxDecoration(
-              color: AppColors.solid(cs),
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: cs.onSurface.withValues(alpha: 0.12)),
-            ),
-            child: _leadRow(leads[i], bizId),
-          ),
-        const SizedBox(height: 12),
+        ]),
       ],
-    ]),
+      const SizedBox(height: 18),
+      ..._latestLeads(id, name),
+    ];
+  }
+
+  /// How many leads the dashboard itself shows; the rest are behind "See all".
+  static const int _dashboardLeads = 3;
+
+  List<Widget> _latestLeads(String id, String name) {
+    final l = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    final ordered = newestFirst(_leadsOf(id));
+    final leads = ordered.leads;
+    final shown = leads.take(_dashboardLeads).toList();
+    final muted = TextStyle(
+        fontSize: AppText.caption,
+        color: cs.onSurface.withValues(alpha: 0.7));
+
+    Widget panel(List<Widget> children) => Container(
+          width: double.infinity,
+          decoration: dashboardCard(cs),
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+          child: Column(children: children),
+        );
+
+    return [
+      // "See all" goes to its own line when the two do not fit side by side.
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+              ordered.dated && leads.isNotEmpty ? l.bizLatestLeads : l.leads,
+              style: TextStyle(
+                  fontSize: AppText.heading,
+                  fontWeight: FontWeight.w800,
+                  color: cs.onSurface)),
+        if (!_leadsLoading && !_leadsFailed && leads.isNotEmpty)
+          TextButton(
+            key: const ValueKey('see-all-leads'),
+            onPressed: () => _openLeads(id, name, LeadFilter.all),
+            style: TextButton.styleFrom(foregroundColor: context.brand),
+            child: Text(l.bizSeeAll(leads.length),
+                style: const TextStyle(
+                    fontSize: AppText.secondary,
+                    fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      if (_leadsLoading) ...const [
+        Skeleton(height: 68, radius: AppRadius.md),
+        SizedBox(height: 8),
+        Skeleton(height: 68, radius: AppRadius.md),
+      ] else if (_leadsFailed)
+        panel([
+          Text(l.bizLeadsFailed,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: AppText.body, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey('retry-leads'),
+            onPressed: () => _load(silent: true),
+            style: AppButtons.compact(AppButtons.secondaryOf(context)),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: Text(l.retry),
+          ),
+        ])
+      else if (leads.isEmpty)
+        panel([
+          Icon(Icons.people_outline_rounded,
+              size: 32, color: cs.onSurface.withValues(alpha: 0.5)),
+          const SizedBox(height: 8),
+          Text(l.noLeadsYet,
+              style: const TextStyle(
+                  fontSize: AppText.body, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text(l.noLeadsHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: AppText.secondary,
+                  color: cs.onSurface.withValues(alpha: 0.7))),
+        ])
+      else ...[
+        if (_leadsUnassigned && _businesses.length > 1) ...[
+          Text(l.bizAllBusinesses, style: muted),
+          const SizedBox(height: 4),
+        ],
+        if (shown.any((x) => !_isOpened(x))) ...[
+          Text(l.revealCostsCredit, style: muted),
+          const SizedBox(height: 8),
+        ],
+        for (final lead in shown) ...[
+          _leadCard(lead, id),
+          const SizedBox(height: 8),
+        ],
+      ],
+    ];
+  }
+
+  /// One lead of the business [bizId], with everything it can do.
+  Widget _leadCard(dynamic lead, String bizId, {bool roomy = false}) {
+    final id = lead['id'].toString();
+    final date = leadDate(lead);
+    final phone = _revealedPhones[id];
+    return LeadCard(
+      name: lead['user_name']?.toString() ?? context.l10n.customer,
+      time: date == null ? null : _timeAgo(date),
+      fresh: date != null && DateTime.now().difference(date).inHours < 24,
+      phone: phone == null ? null : _displayPhone(phone),
+      busy: _revealing.contains(id),
+      roomy: roomy,
+      // A second tap must not ask, or show the number, twice: neither while the
+      // first is on its way, nor once it has answered but before the button
+      // has been redrawn.
+      onGetLead: () {
+        if (_revealing.contains(id) || _revealedPhones.containsKey(id)) return;
+        _getLead(lead, bizId);
+      },
+      onCall: () {
+        if (phone != null) _callPhone(phone);
+      },
+      onWhatsApp: () {
+        if (phone != null) _openWhatsApp(phone);
+      },
     );
   }
 
-  /// One lead as a slim row: avatar, name, time, and a single action.
-  Widget _leadRow(dynamic lead, String? bizId) {
-    final cs = Theme.of(context).colorScheme;
-    final id = lead['id'].toString();
-    final leadName = lead['user_name']?.toString() ?? context.l10n.customer;
-    final initial =
-        leadName.trim().isEmpty ? '?' : leadName.trim()[0].toUpperCase();
-    final dt = DateTime.tryParse(lead['created_at']?.toString() ?? '') ??
-        DateTime.now();
-    final isFresh = DateTime.now().difference(dt).inHours < 24;
-    final phone = _revealedPhones[id];
-    final busy = _revealing.contains(id);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      child: Row(children: [
-        CircleAvatar(
-          radius: 21,
-          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-          child: Text(initial,
-              style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: AppText.heading,
-                  fontWeight: FontWeight.w800)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(leadName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: cs.onSurface,
-                    fontSize: AppText.body,
-                    fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Row(children: [
-              Icon(Icons.access_time_rounded,
-                  size: 13,
-                  color: isFresh
-                      ? AppColors.primary
-                      : cs.onSurface.withValues(alpha: 0.66)),
-              const SizedBox(width: 4),
-              Text(_timeAgo(dt),
-                  style: TextStyle(
-                      fontSize: AppText.secondary,
-                      fontWeight: isFresh ? FontWeight.w600 : FontWeight.w400,
-                      color: isFresh
-                          ? AppColors.primary
-                          : cs.onSurface.withValues(alpha: 0.7))),
-            ]),
-            if (phone != null) ...[
-              const SizedBox(height: 6),
-              InkWell(
-                onTap: () => _callPhone(phone),
-                child: Text(_displayPhone(phone),
-                    style: TextStyle(
-                        color: cs.onSurface,
-                        fontSize: AppText.body,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4)),
-              ),
-            ],
-          ]),
-        ),
-        const SizedBox(width: 6),
-        if (phone != null)
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(
-              onPressed: () => _callPhone(phone),
-              tooltip: context.l10n.call,
-              icon: const Icon(Icons.call_rounded,
-                  color: AppColors.primary, size: 22),
-            ),
-            IconButton(
-              onPressed: () => _openWhatsApp(phone),
-              tooltip: context.l10n.chatOnWhatsapp,
-              icon: const FaIcon(FontAwesomeIcons.whatsapp,
-                  color: Color(0xFF25D366), size: 25),
-            ),
-          ])
-        else
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ElevatedButton.icon(
-              onPressed: busy ? null : () => _getLead(lead, bizId ?? ''),
-              style: AppButtons.compact(AppButtons.primary),
-              icon: busy
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.lock_open_rounded, size: 17),
-              label: Text(context.l10n.getLead),
-            ),
+  /// Every lead of one business, on its own screen.
+  void _openLeads(String id, String name, LeadFilter filter) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/business_leads'),
+        builder: (_) => LeadsScreen(
+          businessName: name,
+          filter: filter,
+          changes: _changes,
+          now: () => (
+            leads: newestFirst(_leadsOf(id)).leads,
+            isOpened: _isOpened,
+            loading: _leadsLoading,
+            failed: _leadsFailed,
+            error: _leadsError,
           ),
-      ]),
+          card: (lead) => _leadCard(lead, id, roomy: true),
+          onRefresh: () => _load(silent: true),
+        ),
+      ),
     );
   }
 }

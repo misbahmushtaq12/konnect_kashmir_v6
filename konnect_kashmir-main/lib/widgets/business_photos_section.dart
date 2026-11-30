@@ -35,9 +35,9 @@ class BusinessPhotosSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.photo_camera_outlined,
-              color: AppColors.primaryLight,
+              color: context.brand,
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -420,16 +420,16 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: AppColors.primary.withValues(alpha: 0.12),
+      color: context.brand.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
+      border: Border.all(color: context.brand.withValues(alpha: 0.45)),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Text(
         text,
-        style: const TextStyle(
-          color: AppColors.primaryLight,
+        style: TextStyle(
+          color: context.brand,
           fontSize: AppText.caption,
           fontWeight: FontWeight.w600,
         ),
@@ -631,7 +631,7 @@ class _AddTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.primaryLight.withValues(alpha: enabled ? 1 : 0.4);
+    final color = context.brand.withValues(alpha: enabled ? 1 : 0.4);
     return Semantics(
       button: true,
       enabled: enabled,

@@ -35,24 +35,24 @@ class LegalHeader extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
+                color: context.brand.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.event_note_outlined,
                     size: 14,
-                    color: AppColors.primary,
+                    color: context.brand,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     updated!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppText.caption,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
+                      color: context.brand,
                     ),
                   ),
                 ],
@@ -74,21 +74,21 @@ class LegalHeader extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.07),
+                color: context.brand.withValues(alpha: 0.07),
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.22),
+                  color: context.brand.withValues(alpha: 0.22),
                 ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 1),
                     child: Icon(
                       Icons.info_outline_rounded,
                       size: 20,
-                      color: AppColors.primary,
+                      color: context.brand,
                     ),
                   ),
                   const SizedBox(width: 12),

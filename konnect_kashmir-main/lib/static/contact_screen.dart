@@ -191,11 +191,11 @@ class ContactScreen extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
+                  color: context.brand.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: const Icon(Icons.schedule_rounded,
-                    color: AppColors.primary, size: 24),
+                child: Icon(Icons.schedule_rounded,
+                    color: context.brand, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(

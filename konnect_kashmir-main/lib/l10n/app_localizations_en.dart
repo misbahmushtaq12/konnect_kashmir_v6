@@ -1644,4 +1644,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepConnectHint => 'Contact directly';
+
+  @override
+  String get bizAllLeads => 'All leads';
+
+  @override
+  String get bizLast7Days => 'Last 7 days';
+
+  @override
+  String get bizNotOpened => 'Not opened';
+
+  @override
+  String get bizOpened => 'Opened';
+
+  @override
+  String get bizNotLive =>
+      'Not live yet. Customers can see it once it is approved.';
+
+  @override
+  String get bizLatestLeads => 'Latest leads';
+
+  @override
+  String bizSeeAll(int count) {
+    return 'See all ($count)';
+  }
+
+  @override
+  String get bizAllBusinesses =>
+      'Some leads do not say which business they are for, so they show under each one.';
+
+  @override
+  String bizLowCredits(int credits, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      credits,
+      locale: localeName,
+      other: 'You have $credits credits.',
+      one: 'You have 1 credit.',
+    );
+    return '$_temp0 Leads not opened yet: $count.';
+  }
+
+  @override
+  String get bizLeadsFailed => 'Could not load your leads.';
+
+  @override
+  String get bizNoneHere => 'No leads here.';
 }

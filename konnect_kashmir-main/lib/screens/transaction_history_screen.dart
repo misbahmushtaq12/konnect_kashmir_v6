@@ -58,7 +58,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.transactionHistory)),
       body: RefreshIndicator(
-        color: AppColors.primary,
+        color: context.brand,
         onRefresh: _load,
         child: _loading
             ? ListView(

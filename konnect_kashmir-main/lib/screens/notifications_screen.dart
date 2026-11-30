@@ -123,7 +123,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 onPressed: inbox.markAllRead,
                 style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  foregroundColor: AppColors.primary,
+                  foregroundColor: context.brand,
                 ),
                 child: Text(l.markAllRead, textAlign: TextAlign.center),
               ),
@@ -162,7 +162,7 @@ class _Tile extends StatelessWidget {
         AppColors.success,
       ),
       InboxKind.photoRejected => (Icons.error_rounded, AppColors.danger),
-      InboxKind.other => (Icons.notifications_rounded, AppColors.primary),
+      InboxKind.other => (Icons.notifications_rounded, context.brand),
     };
     final unread = !n.isRead;
 
@@ -173,7 +173,7 @@ class _Tile extends StatelessWidget {
       child: ExcludeSemantics(
         child: Material(
           color: unread
-              ? AppColors.primary.withValues(alpha: dark ? 0.14 : 0.08)
+              ? context.brand.withValues(alpha: dark ? 0.14 : 0.08)
               : cs.onSurface.withValues(alpha: dark ? 0.05 : 0.035),
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
@@ -239,8 +239,8 @@ class _Tile extends StatelessWidget {
                           key: const ValueKey<String>('unread-dot'),
                           width: 10,
                           height: 10,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
+                          decoration: BoxDecoration(
+                            color: context.brand,
                             shape: BoxShape.circle,
                           ),
                         ),

@@ -391,7 +391,7 @@ class _ProfileCard extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: isLoading ? null : onContinue,
-                    style: AppButtons.secondary,
+                    style: AppButtons.secondaryOf(context),
                     child: isLoading
                         ? SizedBox(
                       height: 20,

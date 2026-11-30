@@ -224,9 +224,9 @@ class _PlaceholderScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF212721),
+      backgroundColor: AppColors.darkBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF212721),
+        backgroundColor: AppColors.darkBg,
         foregroundColor: Colors.white,
         title: Text(title),
       ),

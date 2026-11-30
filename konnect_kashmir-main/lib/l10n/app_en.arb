@@ -786,5 +786,27 @@
   "stepCompare": "Compare",
   "stepCompareHint": "Check local experts",
   "stepConnect": "Connect",
-  "stepConnectHint": "Contact directly"
+  "stepConnectHint": "Contact directly",
+  "bizAllLeads": "All leads",
+  "bizLast7Days": "Last 7 days",
+  "bizNotOpened": "Not opened",
+  "bizOpened": "Opened",
+  "bizNotLive": "Not live yet. Customers can see it once it is approved.",
+  "bizLatestLeads": "Latest leads",
+  "bizSeeAll": "See all ({count})",
+  "@bizSeeAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "bizAllBusinesses": "Some leads do not say which business they are for, so they show under each one.",
+  "bizLowCredits": "{credits, plural, =1{You have 1 credit.} other{You have {credits} credits.}} Leads not opened yet: {count}.",
+  "@bizLowCredits": {
+    "placeholders": {
+      "credits": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "bizLeadsFailed": "Could not load your leads.",
+  "bizNoneHere": "No leads here."
 }

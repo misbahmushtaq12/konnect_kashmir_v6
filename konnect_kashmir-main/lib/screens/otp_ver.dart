@@ -12,7 +12,6 @@ import '../services/app_analytics.dart';
 import '../services/auth_service.dart';
 import 'main_shell.dart';
 
-const Color _kTeal = Color(0xFF6BC4B2);
 
 /// OTP entry follows the app language (picked before sign-in) and is always
 /// left-to-right, like the sign-in screen.
@@ -187,9 +186,9 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(
                 color: isActive
-                    ? _kTeal
+                    ? context.brand
                     : hasDigit
-                    ? _kTeal.withOpacity(0.5)
+                    ? context.brand.withOpacity(0.5)
                     : _cs.outline.withOpacity(_isDark ? 0.25 : 0.40),
                 width: isActive ? 2 : 1,
               ),
@@ -222,7 +221,7 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
         child: Container(
           width: 2,
           height: 24,
-          color: _kTeal,
+          color: context.brand,
         ),
       ),
       onEnd: () => setState(() {}),
@@ -297,7 +296,7 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
                         Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF162521) : cs.surface,
+                            color: isDark ? AppColors.darkSurface : cs.surface,
                             borderRadius: BorderRadius.circular(AppRadius.xl),
                             border: Border.all(
                               color: cs.onSurface.withValues(alpha: 0.08),

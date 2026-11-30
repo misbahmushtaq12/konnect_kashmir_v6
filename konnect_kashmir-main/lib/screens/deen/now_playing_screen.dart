@@ -38,7 +38,7 @@ Future<int?> showReciterSheet(
                 i == selected
                     ? Icons.radio_button_checked_rounded
                     : Icons.radio_button_off_rounded,
-                color: AppColors.primary),
+                color: context.brand),
             title: Text(reciters[i].name),
             onTap: () => Navigator.pop(ctx, i),
           ),
@@ -295,7 +295,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         tooltip: l.audioShuffle,
         isSelected: _c.shuffle,
         icon: Icon(Icons.shuffle_rounded,
-            color: _c.shuffle ? AppColors.primary : muted),
+            color: _c.shuffle ? context.brand : muted),
       ),
       IconButton(
         onPressed: _c.previous,
@@ -337,7 +337,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         tooltip: l.audioRepeat,
         isSelected: _c.repeat,
         icon: Icon(_c.repeat ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-            color: _c.repeat ? AppColors.primary : muted),
+            color: _c.repeat ? context.brand : muted),
       ),
     ]);
   }
@@ -407,7 +407,7 @@ class _QueueSheet extends StatelessWidget {
                 leading: SizedBox(
                   width: 28,
                   child: active
-                      ? const Icon(Icons.equalizer_rounded, color: AppColors.primary)
+                      ? Icon(Icons.equalizer_rounded, color: context.brand)
                       : Center(
                           child: Text('${s.number}',
                               style: TextStyle(
@@ -416,7 +416,7 @@ class _QueueSheet extends StatelessWidget {
                 title: Text(s.english,
                     style: TextStyle(
                         fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                        color: active ? AppColors.primary : null)),
+                        color: active ? context.brand : null)),
                 trailing: Text(s.arabic,
                     textDirection: TextDirection.rtl,
                     style: const TextStyle(fontSize: AppText.heading)),
@@ -466,7 +466,7 @@ class SurahArt extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF0F5A4C), Color(0xFF1F7A68), Color(0xFF123F3A)],
+                colors: [Color(0xFF21503A), Color(0xFF356F50), Color(0xFF183A2A)],
               ),
             ),
           ),

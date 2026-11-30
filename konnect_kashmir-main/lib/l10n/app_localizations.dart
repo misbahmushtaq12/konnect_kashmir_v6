@@ -2877,6 +2877,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact directly'**
   String get stepConnectHint;
+
+  /// No description provided for @bizAllLeads.
+  ///
+  /// In en, this message translates to:
+  /// **'All leads'**
+  String get bizAllLeads;
+
+  /// No description provided for @bizLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get bizLast7Days;
+
+  /// No description provided for @bizNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Not opened'**
+  String get bizNotOpened;
+
+  /// No description provided for @bizOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get bizOpened;
+
+  /// No description provided for @bizNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not live yet. Customers can see it once it is approved.'**
+  String get bizNotLive;
+
+  /// No description provided for @bizLatestLeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest leads'**
+  String get bizLatestLeads;
+
+  /// No description provided for @bizSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all ({count})'**
+  String bizSeeAll(int count);
+
+  /// No description provided for @bizAllBusinesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Some leads do not say which business they are for, so they show under each one.'**
+  String get bizAllBusinesses;
+
+  /// No description provided for @bizLowCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'{credits, plural, =1{You have 1 credit.} other{You have {credits} credits.}} Leads not opened yet: {count}.'**
+  String bizLowCredits(int credits, int count);
+
+  /// No description provided for @bizLeadsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your leads.'**
+  String get bizLeadsFailed;
+
+  /// No description provided for @bizNoneHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No leads here.'**
+  String get bizNoneHere;
 }
 
 class _AppLocalizationsDelegate

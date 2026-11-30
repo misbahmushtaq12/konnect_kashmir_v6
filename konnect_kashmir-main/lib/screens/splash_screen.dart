@@ -138,7 +138,8 @@ class _SplashScreenState extends State<SplashScreen>
             // Ripple rings behind the logo.
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(painter: _RipplePainter(_c)),
+                child: CustomPaint(
+                    painter: _RipplePainter(_c, context.brand)),
               ),
             ),
             Column(mainAxisSize: MainAxisSize.min, children: [
@@ -174,7 +175,8 @@ class _SplashScreenState extends State<SplashScreen>
 /// Two expanding, fading rings that start just after the logo appears.
 class _RipplePainter extends CustomPainter {
   final Animation<double> t;
-  _RipplePainter(this.t) : super(repaint: t);
+  final Color color;
+  _RipplePainter(this.t, this.color) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -187,7 +189,7 @@ class _RipplePainter extends CustomPainter {
       final paint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = AppColors.primary.withValues(alpha: 0.22 * (1 - phase));
+        ..color = color.withValues(alpha: 0.22 * (1 - phase));
       canvas.drawCircle(center, radius, paint);
     }
   }

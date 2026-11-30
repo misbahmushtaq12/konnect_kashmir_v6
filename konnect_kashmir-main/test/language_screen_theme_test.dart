@@ -270,11 +270,11 @@ void main() {
           expect(d.borderRadius, BorderRadius.circular(AppRadius.lg));
         }
 
-        // English is chosen: primary border + tint; the others are quiet.
+        // English is chosen: green border + tint; the others are quiet.
         final sel = _deco(tester, 0);
-        expect((sel.border! as Border).top.color, AppColors.primary);
+        expect((sel.border! as Border).top.color, AppColors.accentFor(b));
         expect((sel.border! as Border).top.width, 1.5);
-        expect(sel.color, AppColors.primary.withValues(alpha: 0.10));
+        expect(sel.color, AppColors.accentFor(b).withValues(alpha: 0.10));
         for (final i in [1, 2]) {
           final d = _deco(tester, i);
           expect((d.border! as Border).top.color, cs.onSurface.withValues(alpha: 0.08));
@@ -284,7 +284,7 @@ void main() {
 
         // The indicator: check in the brand colour vs an empty ring.
         expect(_icon(tester, 0).icon, Icons.check_circle_rounded);
-        expect(_icon(tester, 0).color, AppColors.primary);
+        expect(_icon(tester, 0).color, AppColors.accentFor(b));
         for (final i in [1, 2]) {
           expect(_icon(tester, i).icon, Icons.radio_button_unchecked_rounded);
           expect(_icon(tester, i).color, cs.onSurface.withValues(alpha: 0.55));

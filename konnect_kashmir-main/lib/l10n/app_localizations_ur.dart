@@ -1648,4 +1648,43 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get stepConnectHint => 'براہِ راست رابطہ کریں';
+
+  @override
+  String get bizAllLeads => 'تمام لیڈز';
+
+  @override
+  String get bizLast7Days => 'پچھلے 7 دن';
+
+  @override
+  String get bizNotOpened => 'نہ کھولی گئیں';
+
+  @override
+  String get bizOpened => 'کھولی گئیں';
+
+  @override
+  String get bizNotLive =>
+      'ابھی لائیو نہیں۔ منظوری کے بعد گاہک اسے دیکھ سکیں گے۔';
+
+  @override
+  String get bizLatestLeads => 'تازہ ترین لیڈز';
+
+  @override
+  String bizSeeAll(int count) {
+    return 'سب دیکھیں ($count)';
+  }
+
+  @override
+  String get bizAllBusinesses =>
+      'کچھ لیڈز یہ نہیں بتاتیں کہ وہ کس کاروبار کے لیے ہیں، اس لیے وہ ہر کاروبار میں دکھائی دیتی ہیں۔';
+
+  @override
+  String bizLowCredits(int credits, int count) {
+    return 'آپ کے پاس $credits کریڈٹ ہیں۔ ابھی تک نہ کھولی گئی لیڈز: $count۔';
+  }
+
+  @override
+  String get bizLeadsFailed => 'آپ کی لیڈز لوڈ نہ ہو سکیں۔';
+
+  @override
+  String get bizNoneHere => 'یہاں کوئی لیڈ نہیں۔';
 }

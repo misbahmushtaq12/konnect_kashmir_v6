@@ -123,13 +123,15 @@ class _MosquePainter extends CustomPainter {
 
     Paint fill(Color c) => Paint()..color = c;
     final page = dark ? AppColors.darkBg : AppColors.lightBg;
-    Paint teal(double strength) => fill(Color.alphaBlend(
-        AppColors.primary.withValues(alpha: strength), page));
-    final halo = teal(dark ? 0.10 : 0.07);
-    final far = teal(0.20);
-    final near = teal(0.48);
-    final trim = teal(0.64);
-    final light = teal(dark ? 0.04 : 0.08);
+    final green =
+        AppColors.accentFor(dark ? Brightness.dark : Brightness.light);
+    Paint tone(double strength) =>
+        fill(Color.alphaBlend(green.withValues(alpha: strength), page));
+    final halo = tone(dark ? 0.08 : 0.07);
+    final far = tone(dark ? 0.16 : 0.20);
+    final near = tone(dark ? 0.34 : 0.48);
+    final trim = tone(dark ? 0.50 : 0.64);
+    final light = tone(dark ? 0.03 : 0.08);
 
     // The pale sun behind everything.
     canvas.drawCircle(const Offset(150, 96), 74, halo);

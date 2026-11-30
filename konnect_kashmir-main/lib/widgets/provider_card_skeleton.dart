@@ -6,7 +6,7 @@ import 'app_widgets.dart';
 /// The fill of a provider card: a slightly lighter teal on the dark teal page.
 Color providerCardColor(ColorScheme cs) => cs.brightness == Brightness.dark
     ? Color.alphaBlend(
-        AppColors.primary.withValues(alpha: 0.07), AppColors.darkSurface)
+        cs.primary.withValues(alpha: 0.07), AppColors.darkSurface)
     : cs.surface;
 
 /// A provider card on its way: the same card with shimmering shapes where the

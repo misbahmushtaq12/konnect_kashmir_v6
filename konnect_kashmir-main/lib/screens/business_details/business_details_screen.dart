@@ -614,8 +614,8 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
     return out;
   }
 
-  static Widget _icon(IconData i) =>
-      Icon(i, size: 20, color: AppColors.primary);
+  Widget _icon(IconData i) =>
+      Icon(i, size: 20, color: context.brand);
 
   Widget _contactCard(
     BuildContext context,
@@ -670,7 +670,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
             trailing: IconButton(
               onPressed: () => _host.call(phone, _id),
               tooltip: context.l10n.call,
-              icon: const Icon(Icons.call_rounded, color: AppColors.primary),
+              icon: Icon(Icons.call_rounded, color: context.brand),
             ),
           ),
         );
@@ -884,7 +884,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
 
     Widget content;
     if (_host.isUnlocking(_id)) {
-      content = const SizedBox(
+      content = SizedBox(
         height: 48,
         child: Center(
           child: SizedBox(
@@ -892,7 +892,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
             height: 26,
             child: CircularProgressIndicator(
               strokeWidth: 2.6,
-              color: AppColors.primary,
+              color: context.brand,
             ),
           ),
         ),
@@ -961,9 +961,9 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
               _square(
                 tooltip: context.l10n.detailsDirections,
                 onPressed: () => _host.openMap(mapUri),
-                child: const Icon(
+                child: Icon(
                   Icons.directions_rounded,
-                  color: AppColors.primary,
+                  color: context.brand,
                   size: 24,
                 ),
               ),
@@ -1084,7 +1084,7 @@ class _ShowInMapButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppButtons.compact(AppButtons.secondary);
+    final style = AppButtons.compact(AppButtons.secondaryOf(context));
     const icon = Icon(Icons.map_outlined, size: _iconSize);
     final label = context.l10n.showInMap;
     if (labelled) {
@@ -1211,11 +1211,11 @@ class _BackChevron extends StatelessWidget {
     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
     visualDensity: VisualDensity.standard,
     padding: EdgeInsets.zero,
-    style: roundBarButtonStyle(overImage: overImage),
-    icon: const Icon(
+    style: roundBarButtonStyle(context, overImage: overImage),
+    icon: Icon(
       Icons.chevron_left_rounded,
       size: 30,
-      color: AppColors.primary,
+      color: overImage ? AppColors.primary : context.brand,
     ),
   );
 }

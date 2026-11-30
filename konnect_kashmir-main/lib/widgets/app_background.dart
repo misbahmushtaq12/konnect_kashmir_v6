@@ -47,7 +47,10 @@ class _ChinarLeaf extends StatelessWidget {
             width: double.infinity,
             height: double.infinity,
             cacheWidth: 900,
-            opacity: AlwaysStoppedAnimation<double>(isDark ? 0.18 : 0.08),
+            // The picture's own shape, filled with the theme's green.
+            color: AppColors.primary,
+            colorBlendMode: BlendMode.srcIn,
+            opacity: AlwaysStoppedAnimation<double>(isDark ? 0.30 : 0.08),
           ),
         ),
       ),

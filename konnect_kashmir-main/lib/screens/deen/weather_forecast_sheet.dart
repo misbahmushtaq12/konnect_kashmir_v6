@@ -47,8 +47,8 @@ class WeatherForecastSheet extends StatelessWidget {
           if (place != null) ...[
             const SizedBox(height: 4),
             Row(children: [
-              const Icon(Icons.location_on_rounded,
-                  size: 14, color: AppColors.primary),
+              Icon(Icons.location_on_rounded,
+                  size: 14, color: context.brand),
               const SizedBox(width: 3),
               Flexible(
                 child: Text(place!,

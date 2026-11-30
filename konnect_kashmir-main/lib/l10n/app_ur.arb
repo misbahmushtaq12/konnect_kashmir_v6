@@ -467,5 +467,16 @@
   "stepCompare": "موازنہ کریں",
   "stepCompareHint": "مقامی ماہرین دیکھیں",
   "stepConnect": "رابطہ کریں",
-  "stepConnectHint": "براہِ راست رابطہ کریں"
+  "stepConnectHint": "براہِ راست رابطہ کریں",
+  "bizAllLeads": "تمام لیڈز",
+  "bizLast7Days": "پچھلے 7 دن",
+  "bizNotOpened": "نہ کھولی گئیں",
+  "bizOpened": "کھولی گئیں",
+  "bizNotLive": "ابھی لائیو نہیں۔ منظوری کے بعد گاہک اسے دیکھ سکیں گے۔",
+  "bizLatestLeads": "تازہ ترین لیڈز",
+  "bizSeeAll": "سب دیکھیں ({count})",
+  "bizAllBusinesses": "کچھ لیڈز یہ نہیں بتاتیں کہ وہ کس کاروبار کے لیے ہیں، اس لیے وہ ہر کاروبار میں دکھائی دیتی ہیں۔",
+  "bizLowCredits": "آپ کے پاس {credits} کریڈٹ ہیں۔ ابھی تک نہ کھولی گئی لیڈز: {count}۔",
+  "bizLeadsFailed": "آپ کی لیڈز لوڈ نہ ہو سکیں۔",
+  "bizNoneHere": "یہاں کوئی لیڈ نہیں۔"
 }

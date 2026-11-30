@@ -153,7 +153,7 @@ class _ProfileTabState extends State<ProfileTab> {
   void _showLegal() {
     Widget item(IconData icon, String title, Widget screen, BuildContext ctx) =>
         ListTile(
-          leading: Icon(icon, color: AppColors.primary),
+          leading: Icon(icon, color: context.brand),
           title: Text(title),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () {
@@ -292,7 +292,7 @@ class _ProfileTabState extends State<ProfileTab> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: RefreshIndicator(
-            color: AppColors.primary,
+            color: context.brand,
             onRefresh: () async {
               await Future.wait([
                 _loadCredits(),
@@ -392,7 +392,7 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Icon(
               isDark ? Icons.nightlight_round : Icons.wb_sunny_rounded,
               key: ValueKey(isDark),
-              color: AppColors.primary,
+              color: context.brand,
               size: 22,
             ),
           ),
@@ -433,7 +433,7 @@ class _ProfileTabState extends State<ProfileTab> {
         child: Padding(
           padding: const EdgeInsetsDirectional.only(start: 16, end: 12),
           child: Row(children: [
-            const Icon(Icons.translate_rounded, color: AppColors.primary, size: 22),
+            Icon(Icons.translate_rounded, color: context.brand, size: 22),
             const SizedBox(width: 16),
             Expanded(
               child: Text(context.l10n.language,
@@ -464,7 +464,7 @@ class _ProfileTabState extends State<ProfileTab> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(children: [
-          Icon(icon, color: color ?? AppColors.primary, size: 22),
+          Icon(icon, color: color ?? context.brand, size: 22),
           const SizedBox(width: 16),
           Expanded(
             child: Text(label,

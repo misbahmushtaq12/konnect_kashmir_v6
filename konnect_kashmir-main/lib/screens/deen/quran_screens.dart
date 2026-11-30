@@ -106,12 +106,12 @@ class _SurahListScreenState extends State<SurahListScreen> {
                               height: 40,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.14),
+                                color: context.brand.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text('${s.number}',
-                                  style: const TextStyle(
-                                      color: AppColors.primary,
+                                  style: TextStyle(
+                                      color: context.brand,
                                       fontWeight: FontWeight.w800)),
                             ),
                             const SizedBox(width: 12),
@@ -291,13 +291,13 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: AppColors.primary
+                                    color: context.brand
                                         .withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text('${s.number}:${a.number}',
-                                      style: const TextStyle(
-                                          color: AppColors.primary,
+                                      style: TextStyle(
+                                          color: context.brand,
                                           fontSize: AppText.caption,
                                           fontWeight: FontWeight.w700)),
                                 ),

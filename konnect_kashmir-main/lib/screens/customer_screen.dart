@@ -202,7 +202,7 @@ class _HomeScreenState extends State<CustomerScreen>
 
     // Compact filter chip that fills its half of the row.
     Widget chip(IconData icon, String label, bool active, VoidCallback onTap) {
-      final fg = active ? AppColors.primary : cs.onSurface;
+      final fg = active ? context.brand : cs.onSurface;
       return Expanded(
         child: InkWell(
           onTap: onTap,
@@ -211,12 +211,12 @@ class _HomeScreenState extends State<CustomerScreen>
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: active ? AppColors.primary.withValues(alpha: 0.14) : solid,
+              color: active ? context.brand.withValues(alpha: 0.14) : solid,
               borderRadius: BorderRadius.circular(999),
-              border: active ? Border.all(color: AppColors.primary) : border,
+              border: active ? Border.all(color: context.brand) : border,
             ),
             child: Row(children: [
-              Icon(icon, size: 17, color: active ? AppColors.primary : cs.onSurface.withValues(alpha: 0.7)),
+              Icon(icon, size: 17, color: active ? context.brand : cs.onSurface.withValues(alpha: 0.7)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(label,
@@ -227,7 +227,7 @@ class _HomeScreenState extends State<CustomerScreen>
               ),
               Icon(Icons.keyboard_arrow_down_rounded,
                   size: 18,
-                  color: active ? AppColors.primary : cs.onSurface.withValues(alpha: 0.7)),
+                  color: active ? context.brand : cs.onSurface.withValues(alpha: 0.7)),
             ]),
           ),
         ),
@@ -1302,7 +1302,7 @@ class _HomeScreenState extends State<CustomerScreen>
     final cs = theme.colorScheme;
     final double navHeight =
     MediaQuery.of(context).textScaleFactor > 1.2 ? 84 : 72;
-    const Color activeColor = Color(0xFF6BC4B2);
+    const Color activeColor = AppColors.primaryLight;
     final Color inactiveColor = cs.onSurface.withOpacity(0.4);
 
     final List<_NavItem> items = [
@@ -1621,16 +1621,16 @@ class _HomeScreenState extends State<CustomerScreen>
                   value: ver,
                   onChanged: (v) => setSheet(() => ver = v),
                   title: Text(context.l10n.verifiedProvidersOnly),
-                  secondary: const Icon(Icons.verified_outlined,
-                      color: AppColors.primary),
+                  secondary: Icon(Icons.verified_outlined,
+                      color: context.brand),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: fav,
                   onChanged: (v) => setSheet(() => fav = v),
                   title: Text(context.l10n.savedProvidersOnly),
-                  secondary: const Icon(Icons.favorite_border_rounded,
-                      color: AppColors.primary),
+                  secondary: Icon(Icons.favorite_border_rounded,
+                      color: context.brand),
                 ),
                 label(context.l10n.sortBy),
                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1867,30 +1867,30 @@ class _HomeScreenState extends State<CustomerScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: active ? AppColors.primary.withValues(alpha: 0.12) : null,
+            color: active ? context.brand.withValues(alpha: 0.12) : null,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
                 color: active
-                    ? AppColors.primary
+                    ? context.brand
                     : cs.onSurface.withValues(alpha: 0.12)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon,
                 size: 18,
                 color: active
-                    ? AppColors.primary
+                    ? context.brand
                     : cs.onSurface.withValues(alpha: 0.7)),
             const SizedBox(width: 8),
             Text(label,
                 style: TextStyle(
                     fontSize: AppText.body,
                     fontWeight: FontWeight.w600,
-                    color: active ? AppColors.primary : cs.onSurface)),
+                    color: active ? context.brand : cs.onSurface)),
             const SizedBox(width: 4),
             Icon(Icons.keyboard_arrow_down_rounded,
                 size: 20,
                 color: active
-                    ? AppColors.primary
+                    ? context.brand
                     : cs.onSurface.withValues(alpha: 0.7)),
           ]),
         ),
@@ -1907,13 +1907,13 @@ class _HomeScreenState extends State<CustomerScreen>
         Widget option(String name, bool selected, Map<String, dynamic>? value) =>
             ListTile(
               leading: Icon(Icons.location_city_outlined,
-                  color: selected ? AppColors.primary : null),
+                  color: selected ? context.brand : null),
               title: Text(name,
                   style: TextStyle(
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? AppColors.primary : cs.onSurface)),
+                      color: selected ? context.brand : cs.onSurface)),
               trailing: selected
-                  ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                  ? Icon(Icons.check_rounded, color: context.brand)
                   : null,
               onTap: () => Navigator.pop(ctx, value ?? <String, dynamic>{}),
             );
@@ -1972,13 +1972,13 @@ class _HomeScreenState extends State<CustomerScreen>
         Widget option(String name, bool selected, Map<String, dynamic>? value) =>
             ListTile(
               leading: Icon(Icons.place_outlined,
-                  color: selected ? AppColors.primary : null),
+                  color: selected ? context.brand : null),
               title: Text(name,
                   style: TextStyle(
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? AppColors.primary : cs.onSurface)),
+                      color: selected ? context.brand : cs.onSurface)),
               trailing: selected
-                  ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                  ? Icon(Icons.check_rounded, color: context.brand)
                   : null,
               onTap: () => Navigator.pop(ctx, value ?? <String, dynamic>{}),
             );
@@ -2164,10 +2164,10 @@ class _HomeScreenState extends State<CustomerScreen>
         },
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : null,
+            color: isSelected ? context.brand.withValues(alpha: 0.1) : null,
             border: Border.all(
               color: isSelected
-                  ? AppColors.primary
+                  ? context.brand
                   : cs.onSurface.withValues(alpha: 0.08),
               width: isSelected ? 1.5 : 1.0,
             ),
@@ -2236,7 +2236,7 @@ class _HomeScreenState extends State<CustomerScreen>
               TextSpan(text: '${context.l10n.heroLine1}\n'),
               TextSpan(
                   text: context.l10n.heroLine2,
-                  style: const TextStyle(color: AppColors.primary)),
+                  style: TextStyle(color: context.brand)),
             ]),
             style: TextStyle(
               fontSize: isSmall ? 28 : 34,
@@ -2262,7 +2262,7 @@ class _HomeScreenState extends State<CustomerScreen>
                 child: TextButton(
                   onPressed: _exitSearch,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
+                    foregroundColor: context.brand,
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -2337,7 +2337,7 @@ class _HomeScreenState extends State<CustomerScreen>
           key: const ValueKey('home-view-all'),
           onPressed: () => _setAllProviders(!_showAllProviders),
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.primary,
+            foregroundColor: context.brand,
             minimumSize: const Size(0, 40),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -2488,11 +2488,11 @@ class _HomeScreenState extends State<CustomerScreen>
                 decoration: BoxDecoration(
                   // (the dark theme's own surface hardly shows on this panel)
                   color: cs.brightness == Brightness.dark
-                      ? AppColors.primary.withValues(alpha: 0.18)
+                      ? context.brand.withValues(alpha: 0.18)
                       : AppColors.solid(cs),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 22),
+                child: Icon(icon, color: context.brand, size: 22),
               ),
               const SizedBox(height: 8),
               Text(title,
@@ -2516,7 +2516,7 @@ class _HomeScreenState extends State<CustomerScreen>
       key: const ValueKey('home-getting-started'),
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
+        color: context.brand.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2553,7 +2553,7 @@ class _HomeScreenState extends State<CustomerScreen>
       return [ErrorRetry.fromError(_vendorsError, onRetry: _loadVendors)];
     }
     if (!ready) {
-      return const [
+      return [
         Padding(
           padding: EdgeInsets.only(top: 64),
           child: Center(
@@ -2561,7 +2561,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   width: 36,
                   height: 36,
                   child: CircularProgressIndicator(
-                      strokeWidth: 3.2, color: AppColors.primary))),
+                      strokeWidth: 3.2, color: context.brand))),
         ),
       ];
     }
@@ -2624,7 +2624,7 @@ class _HomeScreenState extends State<CustomerScreen>
             child: Stack(children: [
             RefreshIndicator(
               onRefresh: () => _loadData(quiet: true),
-              color: AppColors.primary,
+              color: context.brand,
               child: ListView(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -2666,7 +2666,7 @@ class _HomeScreenState extends State<CustomerScreen>
     if (!auth.isAuthenticated) {
       trailing = FilledButton.tonal(
         onPressed: () => Navigator.pushNamed(context, '/login'),
-        style: AppButtons.compact(AppButtons.secondary),
+        style: AppButtons.compact(AppButtons.secondaryOf(context)),
         child: Text(context.l10n.signIn),
       );
     } else {
@@ -2676,22 +2676,22 @@ class _HomeScreenState extends State<CustomerScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.14),
+            color: context.brand.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.stars_rounded,
-                size: 18, color: AppColors.primary),
+            Icon(Icons.stars_rounded,
+                size: 18, color: context.brand),
             const SizedBox(width: 6),
             Text(context.l10n.creditsCount(userCredits),
-                style: const TextStyle(
-                    color: AppColors.primary,
+                style: TextStyle(
+                    color: context.brand,
                     fontSize: AppText.secondary,
                     fontWeight: FontWeight.w700)),
             if (_hasWatchableAds) ...[
               const SizedBox(width: 6),
-              const Icon(Icons.play_circle_outline,
-                  size: 16, color: AppColors.primary),
+              Icon(Icons.play_circle_outline,
+                  size: 16, color: context.brand),
             ],
           ]),
         ),
@@ -2976,25 +2976,25 @@ class _HomeScreenState extends State<CustomerScreen>
       margin: const EdgeInsets.only(right: 8),
       padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.12),
+        color: context.brand.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
+        border: Border.all(color: context.brand.withValues(alpha: 0.4)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, color: AppColors.primary, size: 15),
+        Icon(icon, color: context.brand, size: 15),
         const SizedBox(width: 6),
         Text(label,
-            style: const TextStyle(
-                color: AppColors.primary,
+            style: TextStyle(
+                color: context.brand,
                 fontSize: AppText.secondary,
                 fontWeight: FontWeight.w600)),
         const SizedBox(width: 4),
         InkWell(
           onTap: onRemove,
           borderRadius: BorderRadius.circular(999),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.all(3),
-            child: Icon(Icons.close, color: AppColors.primary, size: 15),
+            child: Icon(Icons.close, color: context.brand, size: 15),
           ),
         ),
       ]),
@@ -3094,11 +3094,11 @@ class _HomeScreenState extends State<CustomerScreen>
             width: 84,
             height: 84,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.10),
+              color: context.brand.withValues(alpha: 0.10),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.search_off_rounded,
-                size: 40, color: AppColors.primary),
+            child: Icon(Icons.search_off_rounded,
+                size: 40, color: context.brand),
           ),
           const SizedBox(height: 18),
           Text(context.l10n.noProvidersFound,
@@ -3116,7 +3116,7 @@ class _HomeScreenState extends State<CustomerScreen>
             const SizedBox(height: 18),
             OutlinedButton(
               onPressed: _clearAllFilters,
-              style: AppButtons.secondary,
+              style: AppButtons.secondaryOf(context),
               child: Text(context.l10n.clearAllFilters),
             ),
           ],
@@ -3213,11 +3213,11 @@ class _HomeScreenState extends State<CustomerScreen>
     // Business. Locked: the unlock (or sign-in) button.
     Widget action;
     if (_isRevealingVendor[vendorId] == true) {
-      action = const SizedBox(
+      action = SizedBox(
           width: 28,
           height: 28,
           child: CircularProgressIndicator(
-              strokeWidth: 2, color: AppColors.primary));
+              strokeWidth: 2, color: context.brand));
     } else if (!isLoggedIn) {
       action = _buildSignInButton();
     } else if (isRevealed) {
@@ -3225,8 +3225,8 @@ class _HomeScreenState extends State<CustomerScreen>
         IconButton(
           onPressed: () => _dialNumber(phone, vendorId: vendorId?.toString()),
           tooltip: context.l10n.call,
-          icon: const Icon(Icons.call_rounded,
-              color: AppColors.primary, size: 22),
+          icon: Icon(Icons.call_rounded,
+              color: context.brand, size: 22),
         ),
         IconButton(
           onPressed: () => _openWhatsApp(phone, vendorId: vendorId?.toString()),
@@ -3348,9 +3348,9 @@ class _HomeScreenState extends State<CustomerScreen>
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Text(context.l10n.seeMore,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: AppText.secondary,
-                                  color: AppColors.primary,
+                                  color: context.brand,
                                   fontWeight: FontWeight.w700)),
                         ),
                       ],
@@ -3433,7 +3433,7 @@ class _HomeScreenState extends State<CustomerScreen>
 
   Widget _buildSignInButton() => FilledButton.tonalIcon(
         onPressed: () => Navigator.pushNamed(context, '/login'),
-        style: AppButtons.compact(AppButtons.secondary),
+        style: AppButtons.compact(AppButtons.secondaryOf(context)),
         icon: const Icon(Icons.lock_outline, size: 17),
         label: Text(context.l10n.signInToUnlock,
             style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppText.secondary)),
@@ -3692,7 +3692,7 @@ class _HomeScreenState extends State<CustomerScreen>
               fit: BoxFit.scaleDown,
               child: Text('+91  $phone',
                   style: TextStyle(
-                      color: const Color(0xFF6BC4B2),
+                      color: context.brand,
                       fontSize: phoneFontSize,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.5)))
@@ -3768,9 +3768,9 @@ class _HomeScreenState extends State<CustomerScreen>
               borderRadius: BorderRadius.circular(AppRadius.sm),
               borderSide: BorderSide(
                   color: cs.onSurface.withOpacity(0.15))),
-          focusedBorder: const OutlineInputBorder(
+          focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
-              borderSide: BorderSide(color: Color(0xFF6BC4B2))),
+              borderSide: BorderSide(color: context.brand)),
         ),
       ),
       const SizedBox(height: 12),
@@ -3895,8 +3895,8 @@ class _HomeScreenState extends State<CustomerScreen>
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                         color: selected
-                                            ? const Color(0xFF6BC4B2)
-                                            : const Color(0xFF6BC4B2)
+                                            ? context.brand
+                                            : context.brand
                                             .withOpacity(0.5),
                                         width: 2)),
                                 child: selected
@@ -3905,9 +3905,8 @@ class _HomeScreenState extends State<CustomerScreen>
                                         width: 10,
                                         height: 10,
                                         decoration:
-                                        const BoxDecoration(
-                                            color: Color(
-                                                0xFF6BC4B2),
+                                        BoxDecoration(
+                                            color: context.brand,
                                             shape: BoxShape
                                                 .circle)))
                                     : null),
@@ -3943,17 +3942,17 @@ class _HomeScreenState extends State<CustomerScreen>
                       fillColor: cs.onSurface.withOpacity(0.04),
                       border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                              color: Color(0xFF6BC4B2))),
+                          borderSide: BorderSide(
+                              color: context.brand)),
                       enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           borderSide: BorderSide(
                               color: cs.onSurface.withOpacity(0.15))),
-                      focusedBorder: const OutlineInputBorder(
+                      focusedBorder: OutlineInputBorder(
                           borderRadius:
                           BorderRadius.all(Radius.circular(AppRadius.sm)),
                           borderSide: BorderSide(
-                              color: Color(0xFF6BC4B2), width: 2)),
+                              color: context.brand, width: 2)),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -3990,7 +3989,7 @@ class _HomeScreenState extends State<CustomerScreen>
                     Expanded(
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(ctx),
-                          style: AppButtons.secondary,
+                          style: AppButtons.secondaryOf(context),
                           child: Text(context.l10n.cancel,
                               style: TextStyle(
                                   fontSize: AppText.body,

@@ -60,7 +60,7 @@ Future<bool> showAppConfirm(
       Row(children: [
         Expanded(
           child: ElevatedButton(
-            style: AppButtons.secondary,
+            style: AppButtons.secondaryOf(context),
             onPressed: () => Navigator.pop(context, false),
             child: Text(cancelLabel ?? context.l10n.cancel),
           ),

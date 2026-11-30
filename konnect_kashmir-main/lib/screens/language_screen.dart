@@ -73,11 +73,11 @@ class LanguageScreen extends StatelessWidget {
                               width: 56,
                               height: 56,
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.14),
+                                color: context.brand.withValues(alpha: 0.14),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.translate_rounded,
-                                  color: AppColors.primary, size: 28),
+                              child: Icon(Icons.translate_rounded,
+                                  color: context.brand, size: 28),
                             ),
                             const SizedBox(height: 20),
                             Text(context.l10n.chooseLanguage,
@@ -165,11 +165,11 @@ class _LanguageTile extends StatelessWidget {
               curve: Curves.easeOut,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                color: selected ? AppColors.primary.withValues(alpha: 0.10) : null,
+                color: selected ? context.brand.withValues(alpha: 0.10) : null,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(
                   color: selected
-                      ? AppColors.primary
+                      ? context.brand
                       : cs.onSurface.withValues(alpha: 0.08),
                   width: selected ? 1.5 : 1,
                 ),
@@ -186,7 +186,7 @@ class _LanguageTile extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(englishName,
                             style: tt.bodySmall!.copyWith(
-                                color: cs.onSurface.withValues(alpha: 0.65))),
+                                color: cs.onSurface.withValues(alpha: 0.7))),
                       ]),
                 ),
                 AnimatedSwitcher(
@@ -197,7 +197,7 @@ class _LanguageTile extends StatelessWidget {
                         : Icons.radio_button_unchecked_rounded,
                     key: ValueKey(selected),
                     color: selected
-                        ? AppColors.primary
+                        ? context.brand
                         : cs.onSurface.withValues(alpha: 0.55),
                     size: 26,
                   ),
