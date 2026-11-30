@@ -236,6 +236,14 @@ void main() {
         await tester.pumpWidget(_app(const DeenTab(), theme: theme));
         await _settle(tester);
 
+        // What the see-through card shows over a bare page, as one solid
+        // colour; and the sage highlight laid on it.
+        final plain = Color.alphaBlend(
+            AppColors.seeThrough(theme.colorScheme), AppColors.baseBg(theme));
+        final picked = Color.alphaBlend(
+            theme.colorScheme.primary
+                .withValues(alpha: mode == 'dark' ? 0.20 : 0.12),
+            plain);
         var next = 0;
         for (var i = 0; i < 5; i++) {
           final box = tester
@@ -243,11 +251,13 @@ void main() {
               .decoration! as BoxDecoration;
           final border = box.border! as Border;
           expect(border.top.width, 1, reason: 'prayer $i');
-          final lit = box.color!.a > 0;
-          if (lit) {
+          expect(box.color!.a, 1, reason: 'prayer $i is solid');
+          expect(box.gradient, isNull, reason: 'prayer $i');
+          if (box.color == picked) {
             next++;
             expect(border.top.color, AppColors.sageLine);
           } else {
+            expect(box.color, plain, reason: 'prayer $i');
             expect(border.top.color, theme.colorScheme.cardLine,
                 reason: 'prayer $i');
           }
@@ -269,18 +279,17 @@ void main() {
       await tester.pumpWidget(_app(const DeenTab(), theme: AppTheme.light));
       await _settle(tester);
 
+      Color fillOf(int i) => (tester
+              .widget<AnimatedContainer>(
+                  find.byKey(ValueKey('deen-prayer-$i')))
+              .decoration! as BoxDecoration)
+          .color!;
+      // The plain fill is the one most boxes have; the lit one differs.
+      final fills = [for (var i = 0; i < 5; i++) fillOf(i)];
       final lit = [
         for (var i = 0; i < 5; i++)
-          ((tester
-                          .widget<AnimatedContainer>(
-                              find.byKey(ValueKey('deen-prayer-$i')))
-                          .decoration! as BoxDecoration)
-                      .color!
-                      .a >
-                  0)
-              ? i
-              : null
-      ].whereType<int>().toList();
+          if (fills.where((f) => f == fills[i]).length == 1) i
+      ];
       expect(lit, hasLength(1));
       // It is the one the countdown names.
       final name = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'][lit.single];

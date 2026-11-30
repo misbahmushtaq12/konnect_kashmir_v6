@@ -2943,6 +2943,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No leads here.'**
   String get bizNoneHere;
+
+  /// No description provided for @categorySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in {category}'**
+  String categorySearchHint(String category);
+
+  /// No description provided for @categoryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No {category} providers yet'**
+  String categoryEmptyTitle(String category);
+
+  /// No description provided for @categoryEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New providers will show here as they join.'**
+  String get categoryEmptyHint;
 }
 
 class _AppLocalizationsDelegate

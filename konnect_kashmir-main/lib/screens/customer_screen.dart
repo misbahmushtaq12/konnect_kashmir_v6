@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../l10n/category_names.dart';
@@ -37,8 +36,14 @@ import '../widgets/provider_card_skeleton.dart';
 import '../widgets/share_business_button.dart';
 import '../widgets/category_meta.dart';
 import 'ad_watch_dialog.dart';
+import 'provider_category.dart';
 
 class CustomerScreen extends StatefulWidget {
+  /// One service's own list of providers (opened by tapping it on Home): its
+  /// name and Back at the top, and only its providers, whatever is searched,
+  /// filtered or cleared. Null on every other use of this screen.
+  final ProviderCategory? category;
+
   /// Optional: open the screen with a service category already selected
   /// (used by the Home screen's category tiles).
   final String? initialCategory;
@@ -61,6 +66,7 @@ class CustomerScreen extends StatefulWidget {
 
   const CustomerScreen({
     Key? key,
+    this.category,
     this.initialCategory,
     this.initialSearch,
     this.initialFavoritesOnly = false,
@@ -117,55 +123,70 @@ class _HomeScreenState extends State<CustomerScreen>
   }
 
   void _onRouteCovered(AnimationStatus status) {
-    // Fully covered by another screen, so the collapse is never seen.
-    if (status == AnimationStatus.completed && _showAllCategories && mounted) {
+    // Fully covered by another screen, so the collapse is never seen. A
+    // service's own list is the exception: Back from it finds Home as it was.
+    if (status == AnimationStatus.completed &&
+        _showAllCategories &&
+        !_openingCategory &&
+        mounted) {
       setState(() => _showAllCategories = false);
     }
+  }
+
+  /// True while a service's list is open over Home.
+  bool _openingCategory = false;
+
+  /// A service tapped on Home: its own list, in the area chosen here. Home is
+  /// left exactly as it is underneath.
+  Future<void> _openCategory(String slug, String name) async {
+    if (_openingCategory) return; // two quick taps open one list
+    _openingCategory = true;
+    FocusScope.of(context).unfocus();
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: ProviderCategory.routeName),
+        builder: (_) => CustomerScreen(
+          category: ProviderCategory(
+            slug: slug,
+            name: name,
+            districtId: selectedDistrictId,
+            districtName: selectedDistrictName,
+            localityId: selectedLocalityId,
+            localityName: selectedLocalityName,
+            autoDistrictId: _autoDistrictId,
+            areaCleared: _areaOptOut,
+            categories: _serviceCategories,
+            districts: _districts,
+            localities: _localities,
+          ),
+        ),
+      ));
+    } finally {
+      _openingCategory = false;
+    }
+    // A contact may have been unlocked there, or an ad watched.
+    if (!mounted || !context.read<AuthProvider>().isAuthenticated) return;
+    _loadAlreadyUnlocked().catchError((e) => debugPrint('loadUnlocked: $e'));
+    _loadAdWatchCounts().catchError((e) => debugPrint('loadAdCounts: $e'));
   }
 
   // Home-tab search mode (search bar slides to the top, results only).
   final FocusNode _searchFocus = FocusNode();
   bool _searchActive = false;
   String _resultsFor = ''; // query the current `vendors` list belongs to
-  late final AnimationController _searchAnim = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 250),
-  );
+  // (Made in initState: only Home animates its search, and a controller made
+  // lazily would be created while another screen is being closed.)
+  late final AnimationController _searchAnim;
   late final Animation<double> _searchFade =
       CurvedAnimation(parent: _searchAnim, curve: Curves.easeOutCubic);
 
-  // Marks the providers heading so a service tap can scroll to it.
-  final GlobalKey _providersKey = GlobalKey();
+  /// Home itself lists no providers: they are on each service's own screen, and
+  /// here only as the results of a search.
+  bool get _listIsHidden => _isHomeTab && !_searchActive;
 
-  /// On the Home tab the providers are a row to swipe through; "View all" opens
-  /// the whole list in the same place.
-  bool _showAllProviders = false;
-
-  /// How many providers the row holds. The rest are behind "View all".
-  static const int _homeRowCount = 10;
-
-  bool get _showingProviderRow =>
-      !_showAllProviders && !_searchActive && _isHomeTab;
-
-  void _setAllProviders(bool all) {
-    setState(() => _showAllProviders = all);
-    if (!all) return;
-    // The opened list starts near the top of the screen.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _scrollToProviders();
-    });
-  }
-
-  Future<void> _scrollToProviders() async {
-    final ctx = _providersKey.currentContext;
-    if (ctx == null || !_scrollController.hasClients) return;
-    await Scrollable.ensureVisible(
-      ctx,
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOutCubic,
-      alignment: 0.17, // leave room for the pinned search + filter bar
-    );
-  }
+  /// The list in hand does not match the filters (it was not asked for while
+  /// nothing showed it).
+  bool _vendorsStale = true;
 
   // ── Pinned search bar (Home tab) ──────────────────────────────────────────
   // Appears once the real search bar has scrolled out of view. Tapping the
@@ -177,9 +198,6 @@ class _HomeScreenState extends State<CustomerScreen>
     if (!_scrollController.hasClients) return;
     final show = _scrollController.offset > 280;
     if (show != _showSticky.value) _showSticky.value = show;
-    // Home's row of providers shows only the first few: nothing more is needed
-    // until the full list is opened.
-    if (_showingProviderRow) return;
     // Near the end of what is loaded: fetch the next page before they hit it.
     final pos = _scrollController.position;
     if (pos.pixels >= pos.maxScrollExtent - 900) _loadMoreVendors();
@@ -307,16 +325,22 @@ class _HomeScreenState extends State<CustomerScreen>
   }
 
   /// True for the Home tab, false when this screen was opened on top of another
-  /// one ("Find services"). It asks this screen's own route. Navigator.canPop
-  /// is not used: it also says "can pop" while a bottom sheet or dialog is open
-  /// over Home, and the screen then switched to the "Find services" layout
-  /// behind the district and locality sheets.
-  bool get _isHomeTab => ModalRoute.of(context)?.isFirst ?? true;
+  /// one ("Find services", or a service's own list). It asks this screen's own
+  /// route. Navigator.canPop is not used: it also says "can pop" while a bottom
+  /// sheet or dialog is open over Home, and the screen then switched to the
+  /// "Find services" layout behind the district and locality sheets.
+  bool get _isHomeTab =>
+      widget.category == null && (ModalRoute.of(context)?.isFirst ?? true);
 
   void _onSearchFocusChange() {
     if (_searchFocus.hasFocus && !_searchActive && _isHomeTab) {
       setState(() => _searchActive = true);
       _searchAnim.forward();
+      // With an area already chosen, search shows its providers straight away.
+      if (_vendorsStale &&
+          (selectedDistrictId != null || selectedLocalityId != null)) {
+        _loadVendors();
+      }
     }
   }
 
@@ -415,8 +439,25 @@ class _HomeScreenState extends State<CustomerScreen>
   @override
   void initState() {
     super.initState();
+    _searchAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 250),
+    );
     selectedBrowseCategory = widget.initialCategory;
     userCredits = context.read<LiveSync>().credits ?? userCredits;
+    final category = widget.category;
+    if (category != null) {
+      selectedBrowseCategory = category.slug;
+      selectedDistrictId = category.districtId;
+      selectedDistrictName = category.districtName;
+      selectedLocalityId = category.localityId;
+      selectedLocalityName = category.localityName;
+      _autoDistrictId = category.autoDistrictId;
+      _areaOptOut = category.areaCleared;
+      _serviceCategories = List.of(category.categories);
+      _districts = List.of(category.districts);
+      _localities = List.of(category.localities);
+    }
     _restoreCachedCategories();
     final initialSearch = (widget.initialSearch ?? '').trim();
     if (initialSearch.isNotEmpty) {
@@ -427,8 +468,11 @@ class _HomeScreenState extends State<CustomerScreen>
     _favoritesOnly = widget.initialFavoritesOnly;
     _searchFocus.addListener(_onSearchFocusChange);
     _scrollController.addListener(_onScrollTick);
-    AppLinks.businessRequest.addListener(_onBusinessRequest);
-    _onBusinessRequest();
+    // A link to a business is Home's to open, which stays underneath.
+    if (category == null) {
+      AppLinks.businessRequest.addListener(_onBusinessRequest);
+      _onBusinessRequest();
+    }
     _loadFavorites();
     _loadData().then((_) {
       if (widget.openAdsOnStart && mounted && _hasWatchableAds) {
@@ -567,21 +611,32 @@ class _HomeScreenState extends State<CustomerScreen>
     // Pull-to-refresh is "quiet": its own spinner shows, not a second loader.
     if (!quiet) setState(() => isLoading = true);
     await _restoreSavedArea();
-    final districtsReady =
-        _loadDistricts().catchError((e) => debugPrint('loadDistricts: $e'));
-    _applyCustomerArea(districtsReady); // in the background
+    // A service's list is handed what Home has already loaded, and asks again
+    // only when pulled down to refresh.
+    final handed = widget.category != null && !quiet;
+    final districtsReady = handed && _districts.isNotEmpty
+        ? Future<void>.value()
+        : _loadDistricts().catchError((e) => debugPrint('loadDistricts: $e'));
+    // (Home has already looked for the customer's area by then.)
+    if (widget.category == null ||
+        (selectedDistrictId == null && !_areaOptOut)) {
+      _applyCustomerArea(districtsReady); // in the background
+    }
     await Future.wait([
-      _loadStats().catchError((e) => debugPrint('loadStats: $e')),
+      if (widget.category == null)
+        _loadStats().catchError((e) => debugPrint('loadStats: $e')),
       // The provider list starts at once. It follows the saved district; the
       // location check runs alongside and re-lists only if the area changed.
+      // (On Home nothing lists them until a search: see _loadVendors.)
       Future<void>.sync(() {
         _vendorsStarted = true;
         return _loadVendors();
       }).catchError((e) => debugPrint('loadVendors: $e')),
       _loadAds().catchError((e) => debugPrint('loadAds: $e')),
       districtsReady,
-      _loadServiceCategories()
-          .catchError((e) => debugPrint('loadServiceCategories: $e')),
+      if (!handed || _serviceCategories.isEmpty)
+        _loadServiceCategories()
+            .catchError((e) => debugPrint('loadServiceCategories: $e')),
       _loadUserCredits().catchError((e) => debugPrint('loadCredits: $e')),
       _loadAlreadyUnlocked()
           .catchError((e) => debugPrint('loadUnlocked: $e')),
@@ -642,13 +697,18 @@ class _HomeScreenState extends State<CustomerScreen>
     }
   }
 
-  Future<void> _loadLocalities(String districtId) async {
+  /// [keepSelection]: the same district's list is only being fetched, so the
+  /// chosen locality stays chosen.
+  Future<void> _loadLocalities(String districtId,
+      {bool keepSelection = false}) async {
     if (!mounted) return;
     setState(() {
       isLoadingLocalities = true;
       _localities = [];
-      selectedLocalityId = null;
-      selectedLocalityName = null;
+      if (!keepSelection) {
+        selectedLocalityId = null;
+        selectedLocalityName = null;
+      }
     });
     try {
       final data = await _api.getLocalities(districtId);
@@ -762,25 +822,30 @@ class _HomeScreenState extends State<CustomerScreen>
     });
   }
 
-  /// [hold]: an animation (e.g. scroll) to let finish before the UI changes.
-  /// The request itself starts immediately, so no loading time is lost.
-  Future<void> _loadVendors({Future<void>? hold}) async {
+  Future<void> _loadVendors() async {
     if (!mounted) return;
     final reqId = ++_vendorReq;
     final reqQuery = searchQuery;
     _analyticsTimer?.cancel(); // a newer search replaces the one waiting to be counted
-    bool finished = false;
-    if (hold == null) {
-      setState(() => _refreshingVendors = true);
-    } else {
-      hold.whenComplete(() {
-        if (mounted && !finished && reqId == _vendorReq) {
-          setState(() => _refreshingVendors = true);
-        }
+    if (_listIsHidden) {
+      // Nothing on screen lists providers, so none are asked for. What was
+      // loaded before is for other filters now.
+      _vendorsStale = true;
+      setState(() {
+        vendors = [];
+        _vendorTotal = null;
+        _hasMore = false;
+        _loadingMore = false;
+        _refreshingVendors = false;
+        _vendorsError = null;
+        _resultsFor = '';
       });
+      return;
     }
+    _vendorsStale = false;
+    setState(() => _refreshingVendors = true);
     try {
-      await _fetchVendors(reqId, hold);
+      await _fetchVendors(reqId);
       if (mounted && reqId == _vendorReq) {
         _vendorsError = null;
         _scheduleSearchAnalytics(reqId, reqQuery);
@@ -790,7 +855,6 @@ class _HomeScreenState extends State<CustomerScreen>
       // pretending there are no providers.
       if (mounted && reqId == _vendorReq) _vendorsError = e.toString();
     } finally {
-      finished = true;
       if (mounted && reqId == _vendorReq) {
         setState(() {
           _refreshingVendors = false;
@@ -863,7 +927,10 @@ class _HomeScreenState extends State<CustomerScreen>
       search: searchQuery,
       districtId: selectedDistrictId,
       localityId: selectedLocalityId,
-      serviceSlug: selectedServiceSlug ?? selectedBrowseCategory,
+      // On a service's own screen it is always that service, by its id.
+      serviceSlug: widget.category?.slug ??
+          selectedServiceSlug ??
+          selectedBrowseCategory,
       verifiedOnly: verifiedOnly,
       limit: _pageSize,
       offset: offset,
@@ -920,12 +987,11 @@ class _HomeScreenState extends State<CustomerScreen>
     }
   }
 
-  Future<void> _fetchVendors(int reqId, [Future<void>? hold]) async {
+  Future<void> _fetchVendors(int reqId) async {
     if (!mounted) return;
     int? total;
     final apiVendors = await _vendorPage(0, onTotal: (t) => total = t);
 
-    if (hold != null) await hold;
     if (!mounted || reqId != _vendorReq) return;
     final t = total;
     setState(() {
@@ -934,155 +1000,8 @@ class _HomeScreenState extends State<CustomerScreen>
       _hasMore = apiVendors.length >= _pageSize && (t == null || _nextOffset < t);
       _loadingMore = false;
       _moreRetryAt = null;
+      vendors = apiVendors;
     });
-
-    // Demo vendors are only used while developing (debug builds), so real
-    // users never see fake providers with fake phone numbers.
-    if (apiVendors.isNotEmpty || !kDebugMode) {
-      setState(() => vendors = apiVendors);
-      return;
-    }
-
-    final List<Map<String, dynamic>> allDummy = [
-      {
-        'id': '1',
-        'business_name': 'Kashmir Plumbers',
-        'description': 'Expert plumbing & pipe fitting',
-        'service_type': 'plumber',
-        'localities': {'name': 'Lal Chowk'},
-        'locality': 'Lal Chowk',
-        'phone': '9876543210',
-        'is_verified': true,
-        'is_approved': true
-      },
-      {
-        'id': '2',
-        'business_name': 'Quick Fix Plumbing',
-        'description': 'Fast plumbing repairs, 24/7',
-        'service_type': 'plumber',
-        'localities': {'name': 'Sopore'},
-        'locality': 'Sopore',
-        'phone': '9812345678',
-        'is_verified': false,
-        'is_approved': true
-      },
-      {
-        'id': '3',
-        'business_name': 'Valley Pipe Works',
-        'description': 'Pipe installation & leak repairs',
-        'service_type': 'plumber',
-        'localities': {'name': 'Bijbehara'},
-        'locality': 'Bijbehara',
-        'phone': '9856781234',
-        'is_verified': true,
-        'is_approved': true
-      },
-      {
-        'id': '4',
-        'business_name': 'Spark Electricians',
-        'description': 'Wiring, panels & appliance fitting',
-        'service_type': 'electrician',
-        'localities': {'name': 'Rajbagh'},
-        'locality': 'Rajbagh',
-        'phone': '9988776655',
-        'is_verified': false,
-        'is_approved': true
-      },
-      {
-        'id': '5',
-        'business_name': 'PowerTech Kashmir',
-        'description': 'Industrial & home electrical works',
-        'service_type': 'electrician',
-        'localities': {'name': 'Chadoora'},
-        'locality': 'Chadoora',
-        'phone': '9876001122',
-        'is_verified': true,
-        'is_approved': true
-      },
-      {
-        'id': '6',
-        'business_name': 'Fine Wood Crafts',
-        'description': 'Custom furniture & woodwork',
-        'service_type': 'carpenter',
-        'localities': {'name': 'Pulwama Town'},
-        'locality': 'Pulwama Town',
-        'phone': '9123456789',
-        'is_verified': true,
-        'is_approved': true
-      },
-      {
-        'id': '7',
-        'business_name': 'ColourKing Painters',
-        'description': 'Interior & exterior wall painting',
-        'service_type': 'painter',
-        'localities': {'name': 'Hyderpora'},
-        'locality': 'Hyderpora',
-        'phone': '9871112233',
-        'is_verified': true,
-        'is_approved': true
-      },
-      {
-        'id': '8',
-        'business_name': 'CleanHome Services',
-        'description': 'Deep cleaning & sanitisation',
-        'service_type': 'cleaner',
-        'localities': {'name': 'Jawahar Nagar'},
-        'locality': 'Jawahar Nagar',
-        'phone': '9800112233',
-        'is_verified': true,
-        'is_approved': true
-      },
-      {
-        'id': '9',
-        'business_name': 'CoolCare AC Services',
-        'description': 'AC installation, service & gas refill',
-        'service_type': 'appliance_repair',
-        'localities': {'name': 'Soura'},
-        'locality': 'Soura',
-        'phone': '9855667788',
-        'is_verified': true,
-        'is_approved': true
-      },
-      {
-        'id': '10',
-        'business_name': 'FixIt Appliance Hub',
-        'description': 'Washing machines, fridges & more',
-        'service_type': 'appliance_repair',
-        'localities': {'name': 'Bemina'},
-        'locality': 'Bemina',
-        'phone': '9866778899',
-        'is_verified': true,
-        'is_approved': true
-      },
-    ];
-
-    List<Map<String, dynamic>> filtered = List.from(allDummy);
-    if (verifiedOnly) {
-      filtered =
-          filtered.where((v) => v['is_verified'] == true).toList();
-    }
-    if (selectedLocalityName != null) {
-      filtered = filtered
-          .where((v) =>
-      (v['localities'] as Map?)?['name'] == selectedLocalityName ||
-          v['locality'] == selectedLocalityName)
-          .toList();
-    }
-    if (selectedServiceSlug != null) {
-      filtered = filtered
-          .where((v) => v['service_type'] == selectedServiceSlug)
-          .toList();
-    }
-    if (searchQuery.isNotEmpty) {
-      final q = searchQuery.toLowerCase();
-      filtered = filtered
-          .where((v) =>
-      (v['business_name'] as String).toLowerCase().contains(q) ||
-          (v['description'] as String).toLowerCase().contains(q) ||
-          (v['service_type'] as String).toLowerCase().contains(q))
-          .toList();
-    }
-    setState(() => vendors = filtered);
   }
 
   List<Map<String, dynamic>> get _watchableAds =>
@@ -1446,10 +1365,12 @@ class _HomeScreenState extends State<CustomerScreen>
       (verifiedOnly ? 1 : 0) +
       (_favoritesOnly ? 1 : 0);
 
+  /// Something the customer can clear. On a service's own screen the service
+  /// itself is not one of them.
   bool get _hasAnyFilter =>
       _activeFilterCount > 0 ||
       searchQuery.isNotEmpty ||
-      selectedBrowseCategory != null ||
+      (widget.category == null && selectedBrowseCategory != null) ||
       selectedServiceSlug != null;
 
   void _clearAllFilters() {
@@ -1464,7 +1385,8 @@ class _HomeScreenState extends State<CustomerScreen>
       selectedLocalityName = null;
       selectedServiceSlug = null;
       selectedServiceName = null;
-      selectedBrowseCategory = null;
+      // A service's own screen stays that service's.
+      selectedBrowseCategory = widget.category?.slug;
       verifiedOnly = false;
       _favoritesOnly = false;
       _localities = [];
@@ -1786,7 +1708,8 @@ class _HomeScreenState extends State<CustomerScreen>
   @override
   void report(Map<String, dynamic> vendor) => _showReportDialog(vendor);
 
-  Widget _searchPill() {
+  /// [hint]: what the empty box says; the usual search words when null.
+  Widget _searchPill({String? hint}) {
     final cs = Theme.of(context).colorScheme;
     const none = InputBorder.none;
     final hasText = _searchController.text.isNotEmpty;
@@ -1819,7 +1742,7 @@ class _HomeScreenState extends State<CustomerScreen>
             },
             style: TextStyle(color: cs.onSurface, fontSize: AppText.body),
             decoration: InputDecoration(
-              hintText: context.l10n.searchVendors,
+              hintText: hint ?? context.l10n.searchVendors,
               hintStyle: TextStyle(color: cs.mutedInk),
               filled: false,
               isDense: true,
@@ -1962,7 +1885,7 @@ class _HomeScreenState extends State<CustomerScreen>
       return;
     }
     if (_localities.isEmpty && !isLoadingLocalities) {
-      await _loadLocalities(selectedDistrictId!);
+      await _loadLocalities(selectedDistrictId!, keepSelection: true);
       if (!mounted) return;
     }
     final picked = await showModalBottomSheet<Map<String, dynamic>?>(
@@ -2144,35 +2067,22 @@ class _HomeScreenState extends State<CustomerScreen>
     final meta = CategoryMeta.of(slug, name: name, iconName: iconName, colorHex: colorHex);
 
     final label = categoryName(context, slug, name);
-    final isSelected = selectedBrowseCategory == slug;
 
     return CardLift(
+      key: ValueKey('service-$slug'),
       borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Material(
       color: cs.surface,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {
-          setState(() {
-            // Tapping the chosen service again clears it (it also shows as a
-            // chip under the services, with a cross).
-            selectedBrowseCategory = isSelected ? null : slug;
-            selectedServiceSlug = null;
-            selectedServiceName = null;
-          });
-          // Fetch starts now; the UI waits for the scroll so it stays smooth.
-          _loadVendors(hold: _scrollToProviders());
-        },
+        // Opens that service's providers, by its id.
+        onTap: slug == null || slug.isEmpty
+            ? null
+            : () => _openCategory(slug, name),
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected ? context.brand.withValues(alpha: 0.1) : null,
-            border: Border.all(
-              color: isSelected
-                  ? context.brand
-                  : cs.cardLine,
-              width: isSelected ? 1.5 : 1.0,
-            ),
+            border: Border.all(color: cs.cardLine),
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
@@ -2284,82 +2194,22 @@ class _HomeScreenState extends State<CustomerScreen>
             const SizedBox(height: 14),
             _buildCategoriesGrid(),
           ],
-          // Scroll anchor just above the providers heading. It lives in the hero
-          // (always built), unlike the lazily-built providers list.
-          SizedBox(key: _providersKey, height: 8),
+          const SizedBox(height: 8),
         ],
       ),
     );
   }
 
-  // ── Home: the providers ────────────────────────────────────────────────────
+  // ── Home, under the services ───────────────────────────────────────────────
 
-  /// Everything under the hero (which ends with the services) on the Home tab:
-  /// the providers (a row to swipe, or the whole list once opened), then how it
-  /// works.
-  List<Widget> _buildHomeSections() {
-    return [
-      _buildActiveFilters(quickFiltersShown: true),
-      const SizedBox(height: 6),
-      _buildProvidersHeader(),
-      const SizedBox(height: 8),
-      _buildQuickFilters(),
-      const SizedBox(height: 12),
-      if (_showAllProviders)
-        ..._vendorListChildren()
-      else ...[
-        _buildProvidersRow(),
-        const SizedBox(height: 14),
+  /// Under the hero (which ends with the services) on the Home tab: how the app
+  /// works. Providers are on each service's own screen.
+  List<Widget> _buildHomeSections() => [
+        const SizedBox(height: 16),
         _buildGettingStarted(),
-      ],
-    ];
-  }
+      ];
 
-  Widget _buildProvidersHeader() {
-    final cs = Theme.of(context).colorScheme;
-    final canOpen = _showAllProviders ||
-        (!isLoading && _vendorsError == null && _displayVendors.isNotEmpty);
-
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(context.l10n.homeProvidersTitle,
-              style: TextStyle(
-                  fontSize: AppText.heading,
-                  fontWeight: FontWeight.w800,
-                  color: cs.onSurface)),
-          const SizedBox(height: 2),
-          Text(context.l10n.homeProvidersSubtitle,
-              style: TextStyle(
-                  fontSize: AppText.secondary,
-                  color: cs.mutedInk)),
-        ]),
-      ),
-      if (canOpen)
-        TextButton(
-          key: const ValueKey('home-view-all'),
-          onPressed: () => _setAllProviders(!_showAllProviders),
-          style: TextButton.styleFrom(
-            foregroundColor: context.brand,
-            minimumSize: const Size(0, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(
-                _showAllProviders
-                    ? context.l10n.viewLess
-                    : context.l10n.viewAll,
-                style: const TextStyle(
-                    fontSize: AppText.secondary, fontWeight: FontWeight.w700)),
-            if (!_showAllProviders) ...[
-              const SizedBox(width: 4),
-              const Icon(Icons.arrow_forward_rounded, size: 18),
-            ],
-          ]),
-        ),
-    ]);
-  }
+  // ── The quick choices over a list of providers ─────────────────────────────
 
   /// Quick choices over the filters and the order the list already has.
   void _setQuickFilter({required bool verified, required String sort}) {
@@ -2385,7 +2235,7 @@ class _HomeScreenState extends State<CustomerScreen>
             color: selected ? AppColors.primary : cs.surface,
             borderRadius: radius,
             child: InkWell(
-              key: ValueKey('home-filter-$id'),
+              key: ValueKey('provider-filter-$id'),
               onTap: onTap,
               borderRadius: radius,
               child: Container(
@@ -2430,50 +2280,6 @@ class _HomeScreenState extends State<CustomerScreen>
                 sort: experienced ? 'newest' : 'experience')),
       ]),
     );
-  }
-
-  /// The first providers side by side, each card the same height, with the next
-  /// one peeking in to show that the row swipes. While loading, after a failure
-  /// or with nothing to show, the list's own states are used.
-  /// A card in Home's row: most of the page's width, so the next one peeks in.
-  static double _rowCardWidth(double pageWidth) =>
-      (pageWidth * 0.9).clamp(272.0, 360.0).toDouble();
-
-  Widget _buildProvidersRow() {
-    final ready = !isLoading && _vendorsError == null;
-    final list = ready ? _displayVendors : const <dynamic>[];
-    if (list.isEmpty) return _buildVendorsList();
-    final shown = list.take(_homeRowCount).toList();
-
-    return LayoutBuilder(builder: (context, box) {
-      final width = _rowCardWidth(box.maxWidth);
-      return AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
-        opacity: _refreshingVendors ? 0.5 : 1.0,
-        child: SingleChildScrollView(
-          // A new list (another filter, area or refresh) starts at its first.
-          key: ValueKey('home-providers-$_vendorReq'),
-          scrollDirection: Axis.horizontal,
-          // Cards slide to the edge of the screen, not to the page's margin.
-          clipBehavior: Clip.none,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, v) in shown.indexed) ...[
-                  if (i > 0) const SizedBox(width: 10),
-                  SizedBox(
-                    key: ValueKey('home-card-${v['id']}'),
-                    width: width,
-                    child: _buildVendorCard(v, inRow: true),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-    });
   }
 
   /// How the app works, in three steps.
@@ -2601,20 +2407,11 @@ class _HomeScreenState extends State<CustomerScreen>
     final theme = Theme.of(context);
     final width = MediaQuery.of(context).size.width;
     final hPad = width > 600 ? width * 0.12 : 16.0;
-    
-    final isHomeTab = _isHomeTab;
-    // Back closes the opened list of providers before it leaves the app.
-    final backClosesList =
-        isHomeTab && widget.isActive && !_searchActive && _showAllProviders;
 
-    return PopScope(
-      canPop: !backClosesList,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop || !backClosesList) return;
-        setState(() => _showAllProviders = false);
-        if (_scrollController.hasClients) _scrollController.jumpTo(0);
-      },
-      child: Scaffold(
+    if (widget.category != null) return _buildCategoryScreen(auth, hPad);
+    final isHomeTab = _isHomeTab;
+
+    return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
@@ -2658,48 +2455,115 @@ class _HomeScreenState extends State<CustomerScreen>
           ),
         ]),
       ),
-    ));
+    );
+  }
+
+  /// One service's own list: Back and its name at the top and a search that
+  /// stays put; then the area, the quick choices and its providers.
+  Widget _buildCategoryScreen(AuthProvider auth, double hPad) {
+    final cs = Theme.of(context).colorScheme;
+    final title = _categoryLabel(widget.category!.slug);
+    final listed = !isLoading && _vendorsError == null
+        ? _displayVendors.length
+        : 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 16),
+            child: Center(child: _creditsOrSignIn(auth)),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 8),
+            child: _searchPill(hint: context.l10n.categorySearchHint(title)),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => _loadData(quiet: true),
+              color: context.brand,
+              child: ListView(
+                key: const ValueKey('category-list'),
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                    hPad, 2, hPad, MediaQuery.paddingOf(context).bottom + 16),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  if (SearchGate.tooShort(_searchController.text.trim()))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(context.l10n.searchMinChars,
+                          style: TextStyle(
+                              fontSize: AppText.caption, color: cs.mutedInk)),
+                    ),
+                  _buildDistrictChip(),
+                  const SizedBox(height: 10),
+                  _buildQuickFilters(),
+                  const SizedBox(height: 14),
+                  // (With nothing to count, the list says why instead.)
+                  if (isLoading || listed > 0) ...[
+                    _buildVendorCount(),
+                    const SizedBox(height: 8),
+                  ],
+                  ..._vendorListChildren(),
+                ],
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// The balance (a tap offers an ad, when there is one), or the way to sign in.
+  Widget _creditsOrSignIn(AuthProvider auth) {
+    if (!auth.isAuthenticated) {
+      return FilledButton.tonal(
+        onPressed: () => Navigator.pushNamed(context, '/login'),
+        style: AppButtons.compact(AppButtons.secondaryOf(context)),
+        child: Text(context.l10n.signIn),
+      );
+    }
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: _hasWatchableAds ? _showWatchAdSheet : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: context.brand.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.stars_rounded, size: 18, color: context.brand),
+          const SizedBox(width: 6),
+          Text(context.l10n.creditsCount(userCredits),
+              style: TextStyle(
+                  color: context.brand,
+                  fontSize: AppText.secondary,
+                  fontWeight: FontWeight.w700)),
+          if (_hasWatchableAds) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.play_circle_outline, size: 16, color: context.brand),
+          ],
+        ]),
+      ),
+    );
   }
 
   Widget _buildAppBar(AuthProvider auth) {
     final cs = Theme.of(context).colorScheme;
     final first = (auth.user?.name ?? '').trim().split(' ').first;
-
-    Widget trailing;
-    if (!auth.isAuthenticated) {
-      trailing = FilledButton.tonal(
-        onPressed: () => Navigator.pushNamed(context, '/login'),
-        style: AppButtons.compact(AppButtons.secondaryOf(context)),
-        child: Text(context.l10n.signIn),
-      );
-    } else {
-      trailing = InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: _hasWatchableAds ? _showWatchAdSheet : null,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: context.brand.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.stars_rounded,
-                size: 18, color: context.brand),
-            const SizedBox(width: 6),
-            Text(context.l10n.creditsCount(userCredits),
-                style: TextStyle(
-                    color: context.brand,
-                    fontSize: AppText.secondary,
-                    fontWeight: FontWeight.w700)),
-            if (_hasWatchableAds) ...[
-              const SizedBox(width: 6),
-              Icon(Icons.play_circle_outline,
-                  size: 16, color: context.brand),
-            ],
-          ]),
-        ),
-      );
-    }
+    final trailing = _creditsOrSignIn(auth);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
@@ -2918,8 +2782,8 @@ class _HomeScreenState extends State<CustomerScreen>
   String _categoryLabel(String slug) =>
       categoryName(context, slug, _categoryDataName(slug));
 
-  /// [quickFiltersShown]: Home's quick choices already show "Verified" as picked.
-  Widget _buildActiveFilters({bool quickFiltersShown = false}) {
+  /// What narrows the "Find services" list, each with a cross to take it away.
+  Widget _buildActiveFilters() {
     final chips = <Widget>[
       if (selectedDistrictName != null)
         _buildFilterChip(selectedDistrictName!, Icons.location_city_outlined,
@@ -2941,8 +2805,7 @@ class _HomeScreenState extends State<CustomerScreen>
           });
           _loadVendors();
         }),
-      // The chosen service (from "Our services"): a cross clears it, so no "All"
-      // tile is needed.
+      // A service the screen was opened with: a cross clears it.
       if (selectedBrowseCategory != null)
         _buildFilterChip(
             _categoryLabel(selectedBrowseCategory!),
@@ -2952,7 +2815,7 @@ class _HomeScreenState extends State<CustomerScreen>
           setState(() => selectedBrowseCategory = null);
           _loadVendors();
         }),
-      if (verifiedOnly && !quickFiltersShown)
+      if (verifiedOnly)
         _buildFilterChip(context.l10n.filterVerifiedOnly, Icons.verified_outlined, () {
           setState(() => verifiedOnly = false);
           _loadVendors();
@@ -3021,36 +2884,19 @@ class _HomeScreenState extends State<CustomerScreen>
   }
 
   /// The providers on their way: shimmering cards laid out as the real ones
-  /// will be, side by side in Home's row and one under another in a list.
+  /// will be, one under another.
   Widget _buildLoadingCards() {
-    final Widget cards = _showingProviderRow
-        ? LayoutBuilder(
-            builder: (context, box) {
-              final width = _rowCardWidth(box.maxWidth);
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const NeverScrollableScrollPhysics(),
-                clipBehavior: Clip.none,
-                child: Row(children: [
-                  for (var i = 0; i < 2; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    SizedBox(width: width, child: const ProviderCardSkeleton()),
-                  ],
-                ]),
-              );
-            },
-          )
-        : const Column(children: [
-            ProviderCardSkeleton(),
-            SizedBox(height: 10),
-            ProviderCardSkeleton(),
-            SizedBox(height: 10),
-            ProviderCardSkeleton(),
-          ]);
-
     return Semantics(
       label: context.l10n.findingProviders,
-      child: ExcludeSemantics(child: cards),
+      child: const ExcludeSemantics(
+        child: Column(children: [
+          ProviderCardSkeleton(),
+          SizedBox(height: 10),
+          ProviderCardSkeleton(),
+          SizedBox(height: 10),
+          ProviderCardSkeleton(),
+        ]),
+      ),
     );
   }
 
@@ -3090,6 +2936,9 @@ class _HomeScreenState extends State<CustomerScreen>
     final list = _displayVendors;
 
     if (list.isEmpty) {
+      final category = widget.category;
+      // A service's own screen with nothing narrowing it: nobody is listed yet.
+      final noneYet = category != null && !_hasAnyFilter;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
         child: Column(children: [
@@ -3104,13 +2953,20 @@ class _HomeScreenState extends State<CustomerScreen>
                 size: 40, color: context.softBrand),
           ),
           const SizedBox(height: 18),
-          Text(context.l10n.noProvidersFound,
+          Text(
+              noneYet
+                  ? context.l10n
+                      .categoryEmptyTitle(_categoryLabel(category.slug))
+                  : context.l10n.noProvidersFound,
+              textAlign: TextAlign.center,
               style: TextStyle(fontSize: AppText.heading, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
-            _favoritesOnly
-                ? context.l10n.noSavedProviders
-                : context.l10n.tryDifferentSearch,
+            noneYet
+                ? context.l10n.categoryEmptyHint
+                : _favoritesOnly
+                    ? context.l10n.noSavedProviders
+                    : context.l10n.tryDifferentSearch,
             textAlign: TextAlign.center,
             style: TextStyle(
                 color: cs.mutedInk, height: 1.4),
@@ -3151,9 +3007,7 @@ class _HomeScreenState extends State<CustomerScreen>
     ];
   }
 
-  /// [inRow]: the card in Home's swiped row. Its name may take two lines, and
-  /// its contact row stays at the bottom when a neighbour makes it taller.
-  Widget _buildVendorCard(dynamic vendor, {bool inRow = false}) {
+  Widget _buildVendorCard(dynamic vendor) {
     final cs = Theme.of(context).colorScheme;
     final auth = context.read<AuthProvider>();
     final isLoggedIn = auth.isAuthenticated;
@@ -3269,7 +3123,7 @@ class _HomeScreenState extends State<CustomerScreen>
       behavior: HitTestBehavior.opaque,
       onTap: () => _openDetails(vendor),
       child: Container(
-      margin: inRow ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: LiftedBoxDecoration(
         color: cardColor,
@@ -3315,7 +3169,7 @@ class _HomeScreenState extends State<CustomerScreen>
                     Row(children: [
                       Flexible(
                         child: Text(name,
-                            maxLines: inRow ? 2 : 1,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: AppText.heading,
@@ -3374,8 +3228,6 @@ class _HomeScreenState extends State<CustomerScreen>
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: tags),
         ],
-        // A shorter card in the row keeps its contact row at the bottom.
-        if (inRow) const Spacer(),
         const SizedBox(height: 10),
         Divider(color: cs.cardLine, height: 1),
         const SizedBox(height: 8),
@@ -3408,23 +3260,15 @@ class _HomeScreenState extends State<CustomerScreen>
             ],
           ),
           action,
-          wraps: inRow,
         ),
       ]),
     ));
   }
 
-  /// The number on the left and the action on the right. On the narrower cards
-  /// of Home's row (`wraps`) a long button moves under the number instead of
-  /// squeezing it to a size too small to read.
-  Widget _contactRow(Widget number, Widget action, {required bool wraps}) {
-    if (!wraps) {
-      return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Expanded(child: number),
-        const SizedBox(width: 8),
-        action,
-      ]);
-    }
+  /// The number on the left and the action on the right. Where a long button
+  /// does not fit beside the number (a narrow card, large text) it moves under
+  /// it instead of overflowing.
+  Widget _contactRow(Widget number, Widget action) {
     return SizedBox(
       width: double.infinity,
       child: Wrap(

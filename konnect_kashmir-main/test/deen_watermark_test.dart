@@ -257,6 +257,93 @@ void main() {
     }
   });
 
+  testWidgets('nothing behind the screen shows through any of the five prayer '
+      'boxes, while it still shows around them', (tester) async {
+    tester.view.physicalSize = const Size(390, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('hemanthraj/flutter_compass'), (_) async => null);
+    SharedPreferences.setMockInitialValues(_saved('Sample'));
+    final auth = AuthProvider();
+    await tester.runAsync(auth.restoreSession);
+
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      // The screen laid over [behind], which stands in for the Chinar leaf.
+      Future<(ByteData, List<Rect>)> render(Color behind) async {
+        final boundary = GlobalKey();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            ChangeNotifierProvider<LiveSync>.value(
+                value: LiveSync(AuthProvider())),
+          ],
+          child: MaterialApp(
+            theme: theme,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: RepaintBoundary(
+              key: boundary,
+              child: ColoredBox(
+                color: behind,
+                child: const Scaffold(body: DeenTab()),
+              ),
+            ),
+          ),
+        ));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        final boxes = [
+          for (var i = 0; i < 5; i++)
+            tester.getRect(find.byKey(ValueKey('deen-prayer-$i')))
+        ];
+        late ByteData pixels;
+        await tester.runAsync(() async {
+          final image = await (boundary.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage();
+          pixels = (await image.toByteData())!;
+          image.dispose();
+        });
+        return (pixels, boxes);
+      }
+
+      final (plain, boxes) = await render(AppColors.baseBg(theme));
+      final (loud, _) = await render(const Color(0xFFFF00FF));
+      int at(ByteData d, int x, int y) => d.getUint32((y * 390 + x) * 4);
+
+      for (var i = 0; i < 5; i++) {
+        // All of the box but its outermost, smoothed, pixel: border included.
+        final inside = RRect.fromRectAndRadius(
+                boxes[i], const Radius.circular(AppRadius.sm))
+            .deflate(1);
+        var checked = 0, changed = 0;
+        for (var y = boxes[i].top.floor(); y < boxes[i].bottom.ceil(); y++) {
+          for (var x = boxes[i].left.floor(); x < boxes[i].right.ceil(); x++) {
+            if (!inside.contains(Offset(x + 0.5, y + 0.5))) continue;
+            checked++;
+            if (at(plain, x, y) != at(loud, x, y)) changed++;
+          }
+        }
+        expect(checked, greaterThan(3000), reason: 'prayer $i');
+        expect(changed, 0,
+            reason: '${theme.brightness.name}: prayer $i lets it through');
+      }
+      // Between two boxes the background is still there to be seen.
+      final gapX = (boxes[0].right + 1.5).floor();
+      final gapY = boxes[0].center.dy.floor();
+      expect(at(loud, gapX, gapY), isNot(at(plain, gapX, gapY)),
+          reason: theme.brightness.name);
+    }
+  });
+
   testWidgets('every line of the greeting reads over the mosque, in each '
       'language, on narrow phones and with large text', (tester) async {
     final report = <String>[];

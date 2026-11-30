@@ -771,9 +771,18 @@ class _DeenTabState extends State<DeenTab> {
       required String time,
       required double fontSize,
       required bool next}) {
-    final cs = Theme.of(context).colorScheme;
-    final highlight = context.brand.withValues(
-        alpha: Theme.of(context).brightness == Brightness.dark ? 0.20 : 0.12);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    // The boxes are solid, so the Chinar leaf behind the card never shows through
+    // them. The plain fill is what the see-through card looks like over a bare
+    // page (warm cream; deep green when dark); the next prayer's is the sage
+    // highlight laid on that same fill.
+    final plain = Color.alphaBlend(
+        AppColors.seeThrough(cs), AppColors.baseBg(theme));
+    final picked = Color.alphaBlend(
+        context.brand.withValues(
+            alpha: theme.brightness == Brightness.dark ? 0.20 : 0.12),
+        plain);
 
     Widget fitted(String text, TextStyle style, {TextDirection? direction}) =>
         FittedBox(
@@ -790,9 +799,9 @@ class _DeenTabState extends State<DeenTab> {
           duration: const Duration(milliseconds: 250),
           padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 10),
           decoration: BoxDecoration(
-            color: next ? highlight : highlight.withValues(alpha: 0),
+            color: next ? picked : plain,
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            // A slight line round each; teal round the next one. (Always one
+            // A slight line round each; sage round the next one. (Always one
             // wide, so the boxes do not shift when the next prayer changes.)
             border: Border.all(
                 color: next

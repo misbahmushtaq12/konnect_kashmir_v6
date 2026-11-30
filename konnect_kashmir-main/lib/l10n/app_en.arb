@@ -808,5 +808,10 @@
     }
   },
   "bizLeadsFailed": "Could not load your leads.",
-  "bizNoneHere": "No leads here."
+  "bizNoneHere": "No leads here.",
+  "categorySearchHint": "Search in {category}",
+  "@categorySearchHint": {"placeholders": {"category": {"type": "String"}}},
+  "categoryEmptyTitle": "No {category} providers yet",
+  "@categoryEmptyTitle": {"placeholders": {"category": {"type": "String"}}},
+  "categoryEmptyHint": "New providers will show here as they join."
 }

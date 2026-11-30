@@ -478,5 +478,8 @@
   "bizAllBusinesses": "कुछ लीड यह नहीं बतातीं कि वे किस व्यवसाय के लिए हैं, इसलिए वे हर व्यवसाय में दिखती हैं।",
   "bizLowCredits": "आपके पास {credits} क्रेडिट हैं। अभी तक न खोली गई लीड: {count}।",
   "bizLeadsFailed": "आपकी लीड लोड नहीं हो सकीं।",
-  "bizNoneHere": "यहाँ कोई लीड नहीं है।"
+  "bizNoneHere": "यहाँ कोई लीड नहीं है।",
+  "categorySearchHint": "{category} में खोजें",
+  "categoryEmptyTitle": "अभी कोई {category} प्रदाता नहीं है",
+  "categoryEmptyHint": "नए प्रदाता जुड़ते ही यहाँ दिखेंगे।"
 }

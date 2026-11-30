@@ -339,10 +339,9 @@ void main() {
     testWidgets('no blank band under the last section', (tester) async {
       await home(tester, _rows(mixed));
       final last = sections(tester, mixed).last;
-      // The providers area starts right under the last section: what is left
-      // is the small anchor and the filter chips' own spacing, not a bar-high
-      // strip (that was 68px more).
-      final next = find.text('Local providers');
+      // "How it works" starts right under the last section: what is left is
+      // the usual space between sections, not a bar-high strip.
+      final next = find.byKey(const ValueKey('home-getting-started'));
       expect(next, findsOneWidget);
       final below = tester.getTopLeft(next).dy - last.bottom;
       expect(below, lessThan(40), reason: 'blank space under the last section');

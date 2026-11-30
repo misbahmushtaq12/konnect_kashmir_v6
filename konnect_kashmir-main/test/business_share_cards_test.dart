@@ -11,6 +11,7 @@ import 'package:konnect_kashmir/providers/auth_provider.dart';
 import 'package:konnect_kashmir/screens/business_details/business_details_screen.dart';
 import 'package:konnect_kashmir/screens/customer_screen.dart';
 import 'package:konnect_kashmir/services/app_links.dart';
+import 'package:konnect_kashmir/screens/provider_category.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -193,7 +194,10 @@ const _shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
 _Backend _current = _Backend();
 bool _installed = false;
 
-Future<void> _pumpHome(WidgetTester tester, _Backend backend) async {
+/// The cards are listed on a service's own screen (Home lists none); a shared
+/// link is opened by Home itself ([home]).
+Future<void> _pumpHome(WidgetTester tester, _Backend backend,
+    {bool home = false}) async {
   _current = backend;
   if (!_installed) {
     HttpOverrides.global = _FakeOverrides((uri) => _current.respond(uri));
@@ -219,7 +223,11 @@ Future<void> _pumpHome(WidgetTester tester, _Backend backend) async {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: const CustomerScreen(),
+        home: home
+            ? const CustomerScreen()
+            : const CustomerScreen(
+                category:
+                    ProviderCategory(slug: 'carpenter', name: 'Carpenter')),
       ),
     ),
   );
@@ -509,7 +517,7 @@ void main() {
           'shared-1': _vendor('shared-1', 'Shared Plumbing', type: 'plumber'),
         },
       );
-      await _pumpHome(tester, backend);
+      await _pumpHome(tester, backend, home: true);
 
       expect(find.byType(BusinessDetailsScreen), findsOneWidget);
       expect(find.text('Shared Plumbing'), findsWidgets);
@@ -535,7 +543,7 @@ void main() {
           ),
         },
       );
-      await _pumpHome(tester, backend);
+      await _pumpHome(tester, backend, home: true);
       expect(find.byType(BusinessDetailsScreen), findsNothing);
 
       AppLinks.businessRequest.value = 'shared-2';
@@ -551,19 +559,18 @@ void main() {
         _Backend(
           list: [_vendor('v9', 'Filler Co')],
           byId: {'shared-1': _vendor('shared-1', 'Shared Plumbing')},
-        ),
-      );
+        ), home: true);
       expect(find.byType(BusinessDetailsScreen), findsOneWidget);
 
       await tester.tap(find.byTooltip('Back'));
       await _settle(tester);
       expect(find.byType(BusinessDetailsScreen), findsNothing);
-      expect(find.text('Filler Co'), findsOneWidget);
+      expect(find.text('Our services'), findsOneWidget);
     });
 
     testWidgets('a business that is gone says so', (tester) async {
       AppLinks.businessRequest.value = 'gone-1';
-      await _pumpHome(tester, _Backend(list: [_vendor('v9', 'Filler Co')]));
+      await _pumpHome(tester, _Backend(list: [_vendor('v9', 'Filler Co')]), home: true);
       expect(find.byType(BusinessDetailsScreen), findsOneWidget);
       expect(
         find.text('This business is not available any more.'),
@@ -577,7 +584,7 @@ void main() {
         failShared: true,
         byId: {'shared-1': _vendor('shared-1', 'Shared Plumbing')},
       );
-      await _pumpHome(tester, backend);
+      await _pumpHome(tester, backend, home: true);
       expect(find.text('Shared Plumbing'), findsNothing);
       expect(find.text('Retry'), findsOneWidget);
 

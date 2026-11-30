@@ -1680,4 +1680,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get bizNoneHere => 'यहाँ कोई लीड नहीं है।';
+
+  @override
+  String categorySearchHint(String category) {
+    return '$category में खोजें';
+  }
+
+  @override
+  String categoryEmptyTitle(String category) {
+    return 'अभी कोई $category प्रदाता नहीं है';
+  }
+
+  @override
+  String get categoryEmptyHint => 'नए प्रदाता जुड़ते ही यहाँ दिखेंगे।';
 }

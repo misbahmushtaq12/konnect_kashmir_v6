@@ -12,14 +12,15 @@ import 'package:konnect_kashmir/providers/locale_provider.dart';
 import 'package:konnect_kashmir/providers/theme_provider.dart';
 import 'package:konnect_kashmir/screens/customer_screen.dart';
 import 'package:konnect_kashmir/screens/main_shell.dart';
+import 'package:konnect_kashmir/screens/provider_category.dart';
 import 'package:konnect_kashmir/services/customer_location.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The Home tab: under the services, the providers are a row to swipe, with
-/// "View all" opening the whole list in the same place.
+/// Home lists no providers: tapping a service opens that service's own list,
+/// with the search, area and quick choices working inside it.
 
 // ── A fake network: only the providers list and the services answer. ─────────
 
@@ -108,10 +109,12 @@ class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
 
 // ── Test data ────────────────────────────────────────────────────────────────
 
-Map<String, dynamic> _vendor(int i, {String? name, bool verified = false}) => {
+Map<String, dynamic> _vendor(int i,
+        {String? name, bool verified = false, String service = 'carpenter'}) =>
+    {
   'id': 'v$i',
   'business_name': name ?? 'Vendor $i',
-  'service_type': 'carpenter',
+  'service_type': service,
   'locality_id': 'loc-1',
   'localities': {'name': 'Noorbagh'},
   'description': 'Fine woodwork.',
@@ -127,23 +130,41 @@ Map<String, dynamic> _vendor(int i, {String? name, bool verified = false}) => {
   'address': 'Lane 4, Noorbagh',
 };
 
-/// The providers list answers with a page of [list]; what it was asked is kept.
+/// The providers list answers with a page of [list], narrowed by the filters
+/// asked for, as the database would; what it was asked is kept.
 class _Backend {
   _Backend(this.list);
   final List<Map<String, dynamic>> list;
   final List<Map<String, String>> asked = [];
   bool fails = false;
 
-  /// How many services there are; the first one is Carpenter.
+  /// How many services there are: Carpenter, then Plumber, then made-up ones.
   int services = 1;
+
+  /// Answer with the snapshot of the live database's services instead.
+  bool live = false;
 
   _Reply respond(Uri uri) {
     if (uri.path.endsWith('/service_categories')) {
+      if (live) {
+        return (
+          status: 200,
+          body: File('test/fixtures/service_categories_live.json')
+              .readAsStringSync(),
+        );
+      }
       return (
         status: 200,
         body: jsonEncode([
           {'slug': 'carpenter', 'name': 'Carpenter', 'group_key': 'home_repair'},
-          for (var i = 1; i < services; i++)
+          if (services > 1)
+            {
+              'slug': 'plumber',
+              'name': 'Plumber',
+              'group_key': 'home_repair',
+              'display_order': 1,
+            },
+          for (var i = 2; i < services; i++)
             {
               'slug': 's$i',
               'name': 'Service $i',
@@ -153,14 +174,48 @@ class _Backend {
         ]),
       );
     }
+    if (uri.path.endsWith('/rest/v1/districts')) {
+      return (
+        status: 200,
+        body: jsonEncode([
+          {'id': 'd-bar', 'name': 'Baramulla'},
+          {'id': 'd-sri', 'name': 'Srinagar'},
+        ]),
+      );
+    }
+    if (uri.path.endsWith('/rest/v1/localities')) {
+      return (
+        status: 200,
+        body: jsonEncode([
+          {'id': 'loc-1', 'name': 'Noorbagh'},
+        ]),
+      );
+    }
     if (!uri.path.endsWith('/vendors_public')) return (status: 404, body: '{}');
-    asked.add(uri.queryParameters);
+    final q = uri.queryParameters;
+    // Only the lists count here: Home also asks this table how many
+    // businesses there are.
+    if (!q.containsKey('offset')) return (status: 200, body: '[]');
+    asked.add(q);
     if (fails) return (status: 500, body: '{}');
-    final offset = int.parse(uri.queryParameters['offset'] ?? '0');
-    final limit = int.parse(uri.queryParameters['limit'] ?? '20');
+    final words = q['business_name']
+        ?.replaceFirst('ilike.%', '')
+        .replaceFirst(RegExp(r'%$'), '')
+        .toLowerCase();
+    final found = [
+      for (final v in list)
+        if ((q['service_type'] == null ||
+                q['service_type'] == 'eq.${v['service_type']}') &&
+            (q['is_verified'] == null || v['is_verified'] == true) &&
+            (words == null ||
+                (v['business_name'] as String).toLowerCase().contains(words)))
+          v,
+    ];
+    final offset = int.parse(q['offset'] ?? '0');
+    final limit = int.parse(q['limit'] ?? '20');
     return (
       status: 200,
-      body: jsonEncode(list.skip(offset).take(limit).toList()),
+      body: jsonEncode(found.skip(offset).take(limit).toList()),
     );
   }
 }
@@ -184,6 +239,7 @@ Future<void> _pumpHome(
   ThemeData? theme,
   double textScale = 1,
   bool shell = false,
+  ProviderCategory? category,
 }) async {
   _current = backend;
   if (!_installed) {
@@ -222,7 +278,7 @@ Future<void> _pumpHome(
           ).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: shell ? const MainShell() : const CustomerScreen(),
+        home: shell ? const MainShell() : CustomerScreen(category: category),
       ),
     ),
   );
@@ -240,7 +296,7 @@ Future<void> _loadRoboto() async {
   await loader.load();
 }
 
-/// The page's own (up and down) list.
+/// The page's own (up and down) list of the screen on top.
 Finder _page() => find
     .descendant(
       of: find.byType(CustomerScreen),
@@ -251,12 +307,38 @@ Finder _page() => find
 ScrollPosition _position(WidgetTester tester) =>
     tester.state<ScrollableState>(_page()).position;
 
-Future<void> _tapFilter(WidgetTester tester, String id) async {
-  await tester.tap(find.byKey(ValueKey('home-filter-$id')));
+Finder _tile(String slug) => find.byKey(ValueKey('service-$slug'));
+
+Future<void> _open(WidgetTester tester, String slug) async {
+  await tester.ensureVisible(_tile(slug).first);
+  await _settle(tester);
+  await tester.tap(_tile(slug).first);
   await _settle(tester);
 }
 
-const _viewAll = ValueKey('home-view-all');
+Future<void> _back(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton));
+  await _settle(tester);
+}
+
+Future<void> _tapFilter(WidgetTester tester, String id) async {
+  await tester.tap(find.byKey(ValueKey('provider-filter-$id')));
+  await _settle(tester);
+}
+
+/// Picks [name] in the district or locality sheet the chip [chip] opens.
+Future<void> _pick(WidgetTester tester, String chip, String name) async {
+  // (Home's hidden pinned bar says the same; the first is the page's own.)
+  await tester.tap(find.text(chip).first);
+  await _settle(tester);
+  await tester.tap(find.widgetWithText(ListTile, name));
+  await _settle(tester);
+}
+
+Future<void> _type(WidgetTester tester, String words) async {
+  await tester.enterText(find.byType(TextField).first, words);
+  await _settle(tester);
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -266,277 +348,419 @@ void main() {
     for (var i = 1; i <= n; i++) _vendor(i),
   ];
 
-  testWidgets('Home shows the services, then the providers side by side, then '
-      'how it works', (tester) async {
-    await _pumpHome(tester, _Backend(many(3)), size: const Size(390, 2000));
+  /// Two carpenters (one verified) and a plumber.
+  List<Map<String, dynamic>> mixed() => [
+    _vendor(1, name: 'Noor Wood Works', verified: true),
+    _vendor(2, name: 'Wani Furniture'),
+    _vendor(3, name: 'Pipe Masters', service: 'plumber'),
+  ];
 
-    expect(find.text('Local providers'), findsOneWidget);
-    expect(find.text('Popular local service providers'), findsOneWidget);
-    expect(find.text('3 providers'), findsNothing);
-    expect(find.text('View all'), findsOneWidget);
+  group('Home', () {
+    testWidgets('shows the services and how the app works, and no providers; '
+        'none are even asked for', (tester) async {
+      final backend = _Backend(mixed());
+      await _pumpHome(tester, backend, size: const Size(390, 2000));
 
-    final first = tester.getTopLeft(find.text('Vendor 1'));
-    final second = tester.getTopLeft(find.text('Vendor 2'));
-    expect(second.dy, first.dy, reason: 'one row');
-    expect(second.dx, greaterThan(first.dx + 200));
-
-    final y = [
-      for (final t in [
-        'Our services',
+      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Getting started is easy'), findsOneWidget);
+      for (final t in ['Discover', 'Compare', 'Connect']) {
+        expect(find.text(t), findsOneWidget);
+      }
+      for (final gone in [
         'Local providers',
-        'Vendor 1',
-        'Getting started is easy',
-      ])
-        tester.getTopLeft(find.text(t)).dy,
-    ];
-    expect(y, [...y]..sort());
-    for (final t in ['Discover', 'Compare', 'Connect']) {
-      expect(find.text(t), findsOneWidget);
-    }
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('above the headline: where the customer is, in place of the '
-      'greeting', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'cust_lat': 34.0712,
-      'cust_lng': 74.8105,
-      'cust_loc_at': DateTime.now().millisecondsSinceEpoch,
-      'cust_place_spot': '34.07,74.81',
-      'cust_place': 'Rajbagh, Srinagar',
+        'Popular local service providers',
+        'View all',
+        'Noor Wood Works',
+        'Pipe Masters',
+        'Verified',
+        'Most experienced',
+      ]) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
+      for (final id in ['all', 'verified', 'experienced']) {
+        expect(find.byKey(ValueKey('provider-filter-$id')), findsNothing);
+      }
+      expect(find.text('All districts'), findsWidgets);
+      expect(backend.asked, isEmpty);
+      expect(tester.takeException(), isNull);
     });
-    await _pumpHome(tester, _Backend(many(3)));
-    expect(find.text('Delivering around Rajbagh, Srinagar'), findsOneWidget);
-    expect(find.text('Aadab'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
 
-  testWidgets('with no location known, the greeting stays; no place is made up',
-      (tester) async {
-    await _pumpHome(tester, _Backend(many(3)));
-    expect(find.text('Aadab'), findsOneWidget);
-    expect(find.textContaining('Delivering around'), findsNothing);
-  });
+    testWidgets('above the headline: where the customer is, in place of the '
+        'greeting', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'cust_lat': 34.0712,
+        'cust_lng': 74.8105,
+        'cust_loc_at': DateTime.now().millisecondsSinceEpoch,
+        'cust_place_spot': '34.07,74.81',
+        'cust_place': 'Rajbagh, Srinagar',
+      });
+      await _pumpHome(tester, _Backend(many(3)));
+      expect(find.text('Delivering around Rajbagh, Srinagar'), findsOneWidget);
+      expect(find.text('Aadab'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
-  test('the place is named by its area and town, or the closest name there is',
-      () {
-    expect(
-      CustomerLocation.labelOf(area: 'Rajbagh', town: 'Srinagar'),
-      'Rajbagh, Srinagar',
-    );
-    expect(
-      CustomerLocation.labelOf(area: 'Sopore', town: 'sopore'),
-      'sopore',
-    );
-    expect(CustomerLocation.labelOf(area: ' ', town: 'Srinagar'), 'Srinagar');
-    expect(CustomerLocation.labelOf(area: 'Rajbagh', town: ''), 'Rajbagh');
-    expect(
-      CustomerLocation.labelOf(district: 'Baramulla', state: 'J&K'),
-      'Baramulla',
-    );
-    expect(CustomerLocation.labelOf(state: 'J&K'), 'J&K');
-    expect(CustomerLocation.labelOf(area: '', town: null), isNull);
-  });
+    testWidgets('with no location known, the greeting stays; no place is made '
+        'up', (tester) async {
+      await _pumpHome(tester, _Backend(many(3)));
+      expect(find.text('Aadab'), findsOneWidget);
+      expect(find.textContaining('Delivering around'), findsNothing);
+    });
 
-  testWidgets('tapping a service brings its providers up the screen, even from '
-      'the top of a long list of services', (tester) async {
-    final backend = _Backend(many(3))..services = 40;
-    await _pumpHome(tester, backend, shell: true);
-    await tester.tap(find.text('Show all'));
-    await _settle(tester);
+    test('the place is named by its area and town, or the closest name there is',
+        () {
+      expect(
+        CustomerLocation.labelOf(area: 'Rajbagh', town: 'Srinagar'),
+        'Rajbagh, Srinagar',
+      );
+      expect(
+        CustomerLocation.labelOf(area: 'Sopore', town: 'sopore'),
+        'sopore',
+      );
+      expect(CustomerLocation.labelOf(area: ' ', town: 'Srinagar'), 'Srinagar');
+      expect(CustomerLocation.labelOf(area: 'Rajbagh', town: ''), 'Rajbagh');
+      expect(
+        CustomerLocation.labelOf(district: 'Baramulla', state: 'J&K'),
+        'Baramulla',
+      );
+      expect(CustomerLocation.labelOf(state: 'J&K'), 'J&K');
+      expect(CustomerLocation.labelOf(area: '', town: null), isNull);
+    });
 
-    await tester.tap(find.text('Carpenter').first);
-    await _settle(tester);
-
-    expect(backend.asked.last['service_type'], contains('carpenter'));
-    expect(_position(tester).pixels, greaterThan(500));
-    expect(
-      tester.getTopLeft(find.text('Local providers')).dy,
-      inInclusiveRange(0, 844 / 2),
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('the row swipes, and its cards are all the same height', (
-    tester,
-  ) async {
-    final list = many(4);
-    list[1] = _vendor(2, name: 'A Very Long Business Name That Needs Two Lines')
-      ..['experience_years'] = 12
-      ..['provides_home_service'] = true;
-    await _pumpHome(tester, _Backend(list));
-
-    final heights = {
-      for (final id in ['v1', 'v2', 'v3', 'v4'])
-        tester.getSize(find.byKey(ValueKey('home-card-$id'))).height.round(),
-    };
-    expect(heights, hasLength(1));
-
-    final before = tester.getTopLeft(find.text('Vendor 3')).dx;
-    await tester.drag(find.text('Vendor 1'), const Offset(-500, 0));
-    await _settle(tester);
-    expect(tester.getTopLeft(find.text('Vendor 3')).dx, lessThan(before - 300));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('the row holds ten; "View all" opens the whole list here, and '
-      '"View less" closes it', (tester) async {
-    await _pumpHome(tester, _Backend(many(15)), size: const Size(390, 6000));
-    expect(find.text('Vendor 10'), findsOneWidget);
-    expect(find.text('Vendor 11'), findsNothing);
-
-    await tester.tap(find.byKey(_viewAll));
-    await _settle(tester);
-    expect(find.text('Vendor 15'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Vendor 2')).dy,
-      greaterThan(tester.getTopLeft(find.text('Vendor 1')).dy),
-      reason: 'one under another',
-    );
-    // The services stay where they are, above; how it works gives way.
-    expect(
-      tester.getTopLeft(find.text('Our services')).dy,
-      lessThan(tester.getTopLeft(find.text('Local providers')).dy),
-    );
-    expect(find.text('Getting started is easy'), findsNothing);
-
-    await tester.tap(find.text('View less'));
-    await _settle(tester);
-    expect(find.text('Vendor 11'), findsNothing);
-    expect(find.text('Getting started is easy'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Back closes the opened list before anything else', (
-    tester,
-  ) async {
-    await _pumpHome(tester, _Backend(many(15)), shell: true);
-    await tester.tap(find.byKey(_viewAll));
-    await _settle(tester);
-    _position(tester).jumpTo(700);
-    await _settle(tester);
-
-    expect(await tester.binding.handlePopRoute(), isTrue, reason: 'held');
-    await _settle(tester);
-    expect(_position(tester).pixels, 0);
-    expect(find.text('View all'), findsOneWidget);
-    expect(find.text('Vendor 1'), findsOneWidget);
-  });
-
-  testWidgets('only the opened list fetches further pages', (tester) async {
-    final backend = _Backend(many(45));
-    await _pumpHome(tester, backend);
-    Iterable<String?> offsets() => backend.asked.map((q) => q['offset']);
-
-    _position(tester).jumpTo(_position(tester).maxScrollExtent);
-    await _settle(tester);
-    expect(offsets(), isNot(contains('20')));
-
-    _position(tester).jumpTo(0);
-    await _settle(tester);
-    await tester.tap(find.byKey(_viewAll));
-    await _settle(tester);
-    for (var i = 0; i < 3; i++) {
-      _position(tester).jumpTo(_position(tester).maxScrollExtent);
+    testWidgets('search still finds providers of every service', (tester) async {
+      final backend = _Backend(mixed());
+      await _pumpHome(tester, backend);
+      await tester.tap(find.byType(TextField));
       await _settle(tester);
-    }
-    expect(offsets(), containsAll(['20', '40']));
-  });
+      expect(backend.asked, isEmpty, reason: 'nothing typed or chosen yet');
 
-  testWidgets("the quick choices use the list's own filter and order", (
-    tester,
-  ) async {
-    final backend = _Backend(many(3));
-    await _pumpHome(tester, backend);
-    Map<String, String> last() => backend.asked.last;
+      await _type(tester, 'Pipe');
+      expect(backend.asked.last.containsKey('service_type'), isFalse);
+      expect(backend.asked.last['business_name'], 'ilike.%Pipe%');
+      expect(find.text('Pipe Masters'), findsOneWidget);
+      expect(find.text('Noor Wood Works'), findsNothing);
 
-    await _tapFilter(tester, 'verified');
-    expect(last()['is_verified'], 'eq.true');
-    expect(last()['order'], 'created_at.desc');
-    // The chip says it; there is no second "Verified only" tag to clear.
-    expect(find.text('Verified only'), findsNothing);
-
-    await _tapFilter(tester, 'experienced');
-    expect(last()['is_verified'], 'eq.true');
-    expect(last()['order'], 'experience_years.desc.nullslast');
-
-    await _tapFilter(tester, 'all');
-    expect(last()['is_verified'], isNull);
-    expect(last()['order'], 'created_at.desc');
-
-    final requests = backend.asked.length;
-    await _tapFilter(tester, 'all');
-    expect(backend.asked.length, requests, reason: 'already picked');
-  });
-
-  testWidgets('when the list cannot be loaded there is a retry, and nothing '
-      'to "View all"', (tester) async {
-    final backend = _Backend(many(3))..fails = true;
-    await _pumpHome(tester, backend, size: const Size(390, 2000));
-    expect(find.text('Retry'), findsOneWidget);
-    expect(find.byKey(_viewAll), findsNothing);
-    expect(find.text('Our services'), findsOneWidget);
-
-    backend.fails = false;
-    await tester.tap(find.text('Retry'));
-    await _settle(tester);
-    expect(find.text('Vendor 1'), findsOneWidget);
-    expect(find.byKey(_viewAll), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('nothing overflows: small and wide screens, large text, three '
-      'languages, both themes', (tester) async {
-    final list = [
-      _vendor(
-          1,
-          name: 'Kashmir Electrical Works and Home Repairs',
-          verified: true,
-        )
-        ..['experience_years'] = 12
-        ..['min_price'] = 500
-        ..['provides_home_service'] = true
-        ..['accepts_online_payment'] = true,
-      _vendor(2),
-    ];
-    // A long place name above the headline, too.
-    SharedPreferences.setMockInitialValues({
-      'cust_lat': 34.0712,
-      'cust_lng': 74.8105,
-      'cust_loc_at': DateTime.now().millisecondsSinceEpoch,
-      'cust_place_spot': '34.07,74.81',
-      'cust_place': 'Sanat Nagar Housing Colony Extension, Srinagar',
+      // Leaving search leaves no providers on Home.
+      await tester.tap(find.text('Cancel'));
+      await _settle(tester);
+      expect(find.text('Pipe Masters'), findsNothing);
+      expect(find.text('Getting started is easy'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
-    // Real letter widths: the test font is far wider than any phone's.
-    await tester.runAsync(_loadRoboto);
-    for (final (size, locale, theme, scale) in [
-      (const Size(320, 640), const Locale('en'), AppTheme.light, 1.0),
-      (const Size(320, 640), const Locale('hi'), AppTheme.dark, 1.6),
-      (const Size(360, 780), const Locale('ur'), AppTheme.light, 1.3),
-      (const Size(430, 932), const Locale('en'), AppTheme.dark, 2.0),
-      (const Size(900, 1200), const Locale('ur'), AppTheme.dark, 1.0),
-    ]) {
+
+    testWidgets('with an area chosen, opening search shows that area\'s '
+        'providers', (tester) async {
+      final backend = _Backend(mixed());
+      await _pumpHome(tester, backend);
+      await _pick(tester, 'All districts', 'Srinagar');
+      expect(backend.asked, isEmpty, reason: 'Home lists nothing yet');
+
+      await tester.tap(find.byType(TextField));
+      await _settle(tester);
+      expect(backend.asked.last['localities.district_id'], 'eq.d-sri');
+      expect(backend.asked.last.containsKey('service_type'), isFalse);
+      expect(find.text('Pipe Masters'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a service\'s own list', () {
+    testWidgets('tapping a service opens it: its name and Back on top, search, '
+        'area, quick choices, and only its providers', (tester) async {
+      final backend = _Backend(mixed())..services = 3;
+      await _pumpHome(tester, backend, shell: true);
+      await _open(tester, 'carpenter');
+
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.text('Carpenter')),
+        findsOneWidget,
+      );
+      expect(find.text('Search in Carpenter'), findsOneWidget);
+      expect(find.text('All districts'), findsOneWidget);
+      expect(find.text('All localities'), findsOneWidget);
+      for (final t in ['All', 'Verified', 'Most experienced']) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      expect(find.text('2 providers'), findsOneWidget);
+      expect(find.text('Noor Wood Works'), findsOneWidget);
+      expect(find.text('Wani Furniture'), findsOneWidget);
+      expect(find.text('Pipe Masters'), findsNothing);
+      expect(backend.asked, isNotEmpty);
+      expect(backend.asked.map((q) => q['service_type']).toSet(),
+          {'eq.carpenter'});
+
+      await _back(tester);
+      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Noor Wood Works'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('every service in the live list opens its own list, asked for '
+        'by its id', (tester) async {
+      final backend = _Backend(const [])..live = true;
+      await _pumpHome(tester, backend, size: const Size(900, 9000));
+      await tester.tap(find.text('Show all'));
+      await _settle(tester);
+
+      final rows = [
+        for (final r in jsonDecode(
+            File('test/fixtures/service_categories_live.json')
+                .readAsStringSync()) as List)
+          r as Map<String, dynamic>,
+      ];
+      expect(rows.length, greaterThan(40));
+      for (final row in rows) {
+        final slug = row['slug'] as String;
+        final label = tester
+            .widget<Text>(find.descendant(
+                of: _tile(slug).first, matching: find.byType(Text)))
+            .data!;
+        backend.asked.clear();
+        await tester.tap(_tile(slug).first);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(
+          find.descendant(of: find.byType(AppBar), matching: find.text(label)),
+          findsOneWidget,
+          reason: slug,
+        );
+        expect(backend.asked.map((q) => q['service_type']).toSet(), {'eq.$slug'},
+            reason: slug);
+        expect(find.text('No $label providers yet'), findsOneWidget,
+            reason: slug);
+        await tester.tap(find.byType(BackButton));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(BackButton), findsNothing, reason: slug);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('search, district, locality and the quick choices all work '
+        'inside the service', (tester) async {
+      final backend = _Backend(mixed())..services = 3;
+      await _pumpHome(tester, backend, shell: true);
+      await _open(tester, 'carpenter');
+
+      await _type(tester, 'Wood');
+      expect(backend.asked.last['business_name'], 'ilike.%Wood%');
+      expect(find.text('Noor Wood Works'), findsOneWidget);
+      expect(find.text('Wani Furniture'), findsNothing);
+      await _type(tester, 'Wo');
+      expect(find.text('Enter at least 3 characters to search'), findsOneWidget);
+      await _type(tester, '');
+
+      await _pick(tester, 'All districts', 'Srinagar');
+      expect(backend.asked.last['localities.district_id'], 'eq.d-sri');
+      await _pick(tester, 'All localities', 'Noorbagh');
+      expect(backend.asked.last['locality_id'], 'eq.loc-1');
+
+      await _tapFilter(tester, 'verified');
+      expect(backend.asked.last['is_verified'], 'eq.true');
+      expect(find.text('Noor Wood Works'), findsOneWidget);
+      expect(find.text('Wani Furniture'), findsNothing);
+      await _tapFilter(tester, 'experienced');
+      expect(backend.asked.last['order'], 'experience_years.desc.nullslast');
+      expect(backend.asked.last['is_verified'], 'eq.true');
+      await _tapFilter(tester, 'all');
+      expect(backend.asked.last['order'], 'created_at.desc');
+      expect(backend.asked.last.containsKey('is_verified'), isFalse);
+
+      // Whatever was changed, no request ever left the service.
+      expect(backend.asked.map((q) => q['service_type']).toSet(),
+          {'eq.carpenter'});
+      expect(find.text('Pipe Masters'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Clear all filters clears everything but the service', (
+      tester,
+    ) async {
+      final backend = _Backend([
+        _vendor(2, name: 'Wani Furniture'),
+        _vendor(3, name: 'Pipe Masters', service: 'plumber', verified: true),
+      ])..services = 3;
+      await _pumpHome(tester, backend, shell: true);
+      await _open(tester, 'carpenter');
+      await _tapFilter(tester, 'verified');
+      expect(find.text('No providers found'), findsOneWidget);
+      expect(find.text('Pipe Masters'), findsNothing);
+
+      await tester.tap(find.text('Clear all filters'));
+      await _settle(tester);
+      expect(backend.asked.last['service_type'], 'eq.carpenter');
+      expect(backend.asked.last.containsKey('is_verified'), isFalse);
+      expect(find.text('Wani Furniture'), findsOneWidget);
+      expect(find.text('Pipe Masters'), findsNothing);
+      expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.text('Carpenter')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a service with nobody listed yet says so: nothing to clear, '
+        'no one from another service, no sample providers', (tester) async {
+      final backend = _Backend([_vendor(1, name: 'Noor Wood Works')])
+        ..services = 3;
+      await _pumpHome(tester, backend, shell: true);
+      await _open(tester, 'plumber');
+
+      expect(find.text('No Plumber providers yet'), findsOneWidget);
+      expect(find.text('New providers will show here as they join.'),
+          findsOneWidget);
+      expect(find.text('Clear all filters'), findsNothing);
+      expect(find.text('0 providers'), findsNothing);
+      expect(find.text('Noor Wood Works'), findsNothing);
+      expect(find.text('Kashmir Plumbers'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opens in the area chosen on Home, and Home keeps it', (
+      tester,
+    ) async {
+      final backend = _Backend(mixed())..services = 3;
+      await _pumpHome(tester, backend, shell: true);
+      await _pick(tester, 'All districts', 'Baramulla');
+      await _open(tester, 'carpenter');
+      expect(backend.asked.single['localities.district_id'], 'eq.d-bar');
+      expect(backend.asked.single['service_type'], 'eq.carpenter');
+      expect(find.text('Baramulla'), findsOneWidget);
+
+      // Changing it on the list does not change Home.
+      await _pick(tester, 'Baramulla', 'Srinagar');
+      await _back(tester);
+      expect(find.text('Baramulla'), findsWidgets);
+      expect(find.text('Srinagar'), findsNothing);
+    });
+
+    testWidgets('a locality chosen before stays chosen while the localities are '
+        'fetched', (tester) async {
+      final backend = _Backend(mixed());
       await _pumpHome(
         tester,
-        _Backend(list),
-        size: size,
-        locale: locale,
-        theme: theme,
-        textScale: scale,
+        backend,
+        category: const ProviderCategory(
+          slug: 'carpenter',
+          name: 'Carpenter',
+          districtId: 'd-sri',
+          districtName: 'Srinagar',
+          localityId: 'loc-1',
+          localityName: 'Noorbagh',
+        ),
       );
-      final why = '${size.width} ${locale.languageCode} x$scale';
-      expect(tester.takeException(), isNull, reason: why);
-      // Down to the end of the page, so that everything is laid out.
-      for (var i = 0; i < 12; i++) {
-        _position(tester).jumpTo(
-          (_position(tester).pixels + 300).clamp(
-            0.0,
-            _position(tester).maxScrollExtent,
-          ),
-        );
+      expect(backend.asked.last['locality_id'], 'eq.loc-1');
+      // Open the locality sheet, which fetches the district's list, and leave.
+      await tester.tap(find.text('Noorbagh').first);
+      await _settle(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await _settle(tester);
+      expect(find.text('All localities'), findsNothing);
+      await _tapFilter(tester, 'verified');
+      expect(backend.asked.last['locality_id'], 'eq.loc-1');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Back finds Home as it was: the services still open, the same '
+        'place in the page', (tester) async {
+      final backend = _Backend(many(3))..services = 40;
+      await _pumpHome(tester, backend, shell: true);
+      await tester.tap(find.text('Show all'));
+      await _settle(tester);
+      await tester.ensureVisible(_tile('s30'));
+      await _settle(tester);
+      final at = _position(tester).pixels;
+      expect(at, greaterThan(300));
+
+      await tester.tap(_tile('s30'));
+      await _settle(tester);
+      expect(find.byType(BackButton), findsOneWidget);
+      // The phone's own Back, as well as the arrow.
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.text('Show less'), findsOneWidget);
+      expect(_position(tester).pixels, at);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('two quick taps open one list', (tester) async {
+      final backend = _Backend(mixed())..services = 3;
+      await _pumpHome(tester, backend, shell: true);
+      await tester.tap(_tile('carpenter').first);
+      await tester.tap(_tile('carpenter').first, warnIfMissed: false);
+      await _settle(tester);
+      await _back(tester);
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.text('Our services'), findsOneWidget);
+    });
+
+    testWidgets('further pages come as the list is scrolled, still of the '
+        'service', (tester) async {
+      final backend = _Backend(many(45))..services = 3;
+      await _pumpHome(tester, backend, shell: true);
+      await _open(tester, 'carpenter');
+      expect(backend.asked.map((q) => q['offset']), ['0']);
+
+      for (var i = 0; i < 40; i++) {
+        await tester.drag(
+            find.byKey(const ValueKey('category-list')), const Offset(0, -900));
         await tester.pump(const Duration(milliseconds: 100));
-        expect(tester.takeException(), isNull, reason: why);
       }
-    }
+      await _settle(tester);
+      expect(backend.asked.map((q) => q['offset']), ['0', '20', '40']);
+      expect(backend.asked.map((q) => q['service_type']).toSet(),
+          {'eq.carpenter'});
+      expect(find.text('Vendor 45'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('when it cannot be loaded there is a retry', (tester) async {
+      final backend = _Backend(mixed())
+        ..services = 3
+        ..fails = true;
+      await _pumpHome(tester, backend, shell: true);
+      await _open(tester, 'carpenter');
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.textContaining('providers yet'), findsNothing);
+
+      backend.fails = false;
+      await tester.tap(find.text('Retry'));
+      await _settle(tester);
+      expect(find.text('Noor Wood Works'), findsOneWidget);
+    });
+
+    testWidgets('nothing overflows: small and wide screens, large text, three '
+        'languages, dark theme', (tester) async {
+      await tester.runAsync(_loadRoboto);
+      for (final (size, scale, lang, theme) in [
+        (const Size(320, 568), 1.0, 'en', AppTheme.light),
+        (const Size(320, 568), 2.0, 'en', AppTheme.dark),
+        (const Size(360, 780), 1.3, 'hi', AppTheme.light),
+        (const Size(360, 780), 1.3, 'ur', AppTheme.dark),
+        (const Size(900, 1200), 1.0, 'en', AppTheme.light),
+      ]) {
+        for (final list in [mixed(), <Map<String, dynamic>>[]]) {
+          await _pumpHome(
+            tester,
+            _Backend(list),
+            size: size,
+            textScale: scale,
+            locale: Locale(lang),
+            theme: theme,
+            category: const ProviderCategory(
+                slug: 'carpenter', name: 'Carpenter'),
+          );
+          expect(tester.takeException(), isNull,
+              reason: '$size x$scale $lang, ${list.length} listed');
+        }
+      }
+    });
   });
 }

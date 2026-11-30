@@ -529,31 +529,32 @@ void main() {
       },
     );
 
-    testWidgets('choosing a service shows a chip that clears it, and so does '
-        'tapping the service again', (tester) async {
+    testWidgets('tapping a service opens its own screen, and Back finds Home '
+        'as it was', (tester) async {
       saved(_live());
       await home(tester);
+      Future<void> settle() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
 
-      expect(find.byIcon(Icons.close), findsNothing);
       await tester.tap(find.text('Electrician'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Electrician'), findsNWidgets(2));
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      await settle();
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Electrician'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Search in Electrician'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(find.byType(BackButton));
+      await settle();
+      expect(find.byType(BackButton), findsNothing);
+      // Home is not narrowed to the service: no chip, nothing selected.
       expect(find.text('Electrician'), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsNothing);
-
-      await tester.tap(find.text('Electrician'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byIcon(Icons.close), findsOneWidget);
-      await tester.tap(find.text('Electrician').first);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
       expect(find.byIcon(Icons.close), findsNothing);
     });
 
