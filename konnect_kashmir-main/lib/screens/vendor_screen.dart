@@ -277,12 +277,14 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
   ColorScheme get _cs => Theme.of(context).colorScheme;
 
-  Color get _cardFill       => _isDark ? Colors.black.withOpacity(0.25) : _cs.surface;
-  Color get _inputFill      => _cs.onSurface.withOpacity(0.08);
-  Color get _borderColor    => _cs.onSurface.withOpacity(0.08);
-  Color get _subtleBorder   => _cs.outline.withOpacity(_isDark ? 0.12 : 0.20);
+  Color get _cardFill       => _cs.surface;
+  Color get _inputFill      => _isDark
+      ? Colors.white.withValues(alpha: 0.05)
+      : AppColors.lightSurface.withValues(alpha: 0.9);
+  Color get _borderColor    => _cs.cardLine;
+  Color get _subtleBorder   => _cs.cardLine;
   Color get _onSurface      => _cs.onSurface;
-  Color get _onSurfaceMuted => _cs.onSurface.withOpacity(0.55);
+  Color get _onSurfaceMuted => _cs.mutedInk;
 
   @override
   Widget build(BuildContext context) {
@@ -330,7 +332,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                             children: [
                               // ── Business Details header ──────────────────
                               Row(children: [
-                                Icon(Icons.business, color: context.brand),
+                                Icon(Icons.business, color: context.softBrand),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
@@ -404,7 +406,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                             children: [
                               // ── Contact Info header ──────────────────────
                               Row(children: [
-                                Icon(Icons.phone, color: context.brand),
+                                Icon(Icons.phone, color: context.softBrand),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
@@ -685,7 +687,9 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (o != null) ...[
-            Icon(o.icon, size: 15, color: o.iconColor),
+            Icon(o.icon,
+                size: 15,
+                color: CategoryMeta.ink(o.iconColor, _cs.brightness)),
             const SizedBox(width: 6),
           ],
           Flexible(
@@ -865,7 +869,9 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                                           size: 20,
                                           color: isDisabled
                                               ? _onSurface.withOpacity(0.25)
-                                              : option.iconColor,
+                                              : CategoryMeta.ink(
+                                                  option.iconColor,
+                                                  _cs.brightness),
                                         ),
                                       ),
                                       const SizedBox(width: 12),
@@ -919,10 +925,11 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
     // ── CHANGE 12: Card padding is proportional, not a fixed 20 px ──────────
     return Container(
       padding: EdgeInsets.all(_rs(0.05, min: 14, max: 24)),
-      decoration: BoxDecoration(
-        color: _cardFill.withOpacity(0.1),
+      decoration: LiftedBoxDecoration(
+        color: _cardFill,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: _subtleBorder),
+        lift: _cs.cardShadow,
       ),
       child: child,
     );
@@ -1318,7 +1325,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                       '${context.l10n.businessSubmittedPhotosFailed(photosFailed)}'
                   : context.l10n.businessSubmittedMsg,
           style: TextStyle(
-              color: Theme.of(ctx).colorScheme.onSurface.withOpacity(0.7)),
+              color: Theme.of(ctx).colorScheme.mutedInk),
         ),
         actions: [
           TextButton(
@@ -1340,7 +1347,7 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
             style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.bold)),
         content: Text(message,
             style: TextStyle(
-                color: Theme.of(ctx).colorScheme.onSurface.withOpacity(0.7))),
+                color: Theme.of(ctx).colorScheme.mutedInk)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),

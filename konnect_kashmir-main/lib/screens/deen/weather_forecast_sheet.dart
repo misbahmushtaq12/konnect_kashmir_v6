@@ -32,7 +32,7 @@ class WeatherForecastSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
-    final muted = cs.onSurface.withValues(alpha: 0.65);
+    final muted = cs.mutedInk;
     final days = WeatherService.comingDays(weather);
 
     return SingleChildScrollView(
@@ -48,7 +48,7 @@ class WeatherForecastSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Row(children: [
               Icon(Icons.location_on_rounded,
-                  size: 14, color: context.brand),
+                  size: 14, color: context.softBrand),
               const SizedBox(width: 3),
               Flexible(
                 child: Text(place!,
@@ -73,7 +73,7 @@ class WeatherForecastSheet extends StatelessWidget {
                     Divider(
                         height: 1,
                         indent: 66,
-                        color: cs.onSurface.withValues(alpha: 0.07)),
+                        color: cs.cardLine),
                   _DayRow(days[i]),
                 ],
               ]),
@@ -93,7 +93,7 @@ class _DayRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
     final locale = Localizations.localeOf(context).toString();
-    final muted = cs.onSurface.withValues(alpha: 0.65);
+    final muted = cs.mutedInk;
     // (Counted on the calendar, not in hours, so a clock change cannot skew it.)
     final today = WeatherService.todayThere();
     final isTomorrow =

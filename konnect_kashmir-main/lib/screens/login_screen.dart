@@ -144,10 +144,8 @@ class _LoginScreenState extends State<_LoginBody> {
     const Color inputBorderDark = Color(0xFF4F7D5E);
     const Color inputDividerDark = Color(0xFF2A4132);
     // Text follows the theme: forest ink on ivory, cream on the dark page.
-    final Color textMuted =
-        theme.colorScheme.onSurface.withValues(alpha: 0.75);
-    final Color textFooterMuted =
-        theme.colorScheme.onSurface.withValues(alpha: 0.7);
+    final Color textMuted = theme.colorScheme.mutedInk;
+    final Color textFooterMuted = theme.colorScheme.mutedInk;
     final Color green = context.brand;
     const Color iconBadgeBg = Color(0xFF243A2C);
    // const Color bgwhite = Color(fffff);
@@ -217,7 +215,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                       children: [
                                         Icon(
                                           Icons.info_outline,
-                                          color: green,
+                                          color: context.softBrand,
                                           size: 18,
                                         ),
                                         const SizedBox(width: 10),
@@ -241,7 +239,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                     horizontal: 22,
                                     vertical: 26,
                                   ),
-                                  decoration: BoxDecoration(
+                                  decoration: LiftedBoxDecoration(
                                     color: isDark
                                         ? cardBgDark
                                         : theme.colorScheme.surface,
@@ -251,19 +249,10 @@ class _LoginScreenState extends State<_LoginBody> {
                                     border: Border.all(
                                       color: isDark
                                           ? cardBorderDark
-                                          : theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.08),
+                                          : theme.colorScheme.cardLine,
                                       width: 1.2,
                                     ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.22,
-                                        ),
-                                        blurRadius: 24,
-                                        offset: const Offset(0, 10),
-                                      ),
-                                    ],
+                                    lift: theme.colorScheme.cardShadow,
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
@@ -287,7 +276,7 @@ class _LoginScreenState extends State<_LoginBody> {
                                             ),
                                             child: Icon(
                                               Icons.lock_person_rounded,
-                                              color: green,
+                                              color: context.softBrand,
                                               size: 22,
                                             ),
                                           ),
@@ -446,11 +435,10 @@ class _LoginScreenState extends State<_LoginBody> {
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: green.withValues(
-                                                alpha: 0.35,
-                                              ),
-                                              blurRadius: 18,
-                                              offset: const Offset(0, 6),
+                                              color: AppColors.primary
+                                                  .withValues(alpha: 0.2),
+                                              blurRadius: 14,
+                                              offset: const Offset(0, 5),
                                             ),
                                           ],
                                         ),

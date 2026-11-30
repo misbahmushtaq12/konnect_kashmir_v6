@@ -2,6 +2,26 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+/// The soft lift under a card: a quiet shadow, drawn only outside it, that sets
+/// the card off the ivory page. It takes no room.
+class CardLift extends StatelessWidget {
+  final Widget child;
+
+  /// The corners of the card under it; the usual card's when null.
+  final BorderRadius? borderRadius;
+
+  const CardLift({super.key, required this.child, this.borderRadius});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: LiftedBoxDecoration(
+          borderRadius: borderRadius ?? BorderRadius.circular(AppRadius.lg),
+          lift: Theme.of(context).colorScheme.cardShadow,
+        ),
+        child: child,
+      );
+}
+
 /// Standard surface card used everywhere (rounded, soft border).
 class AppCard extends StatelessWidget {
   final Widget child;
@@ -25,20 +45,22 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(AppRadius.lg);
-    return Material(
-      color: color ?? cs.surface,
+    return CardLift(
       borderRadius: radius,
-      child: InkWell(
+      child: Material(
+        color: color ?? cs.surface,
         borderRadius: radius,
-        onTap: onTap,
-        child: Ink(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(
-                color: borderColor ?? cs.onSurface.withValues(alpha: 0.08)),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Ink(
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: borderColor ?? cs.cardLine),
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );

@@ -63,9 +63,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                   fontSize: AppText.caption,
                   fontWeight: FontWeight.w500,
                   color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.7))),
+                      .colorScheme.mutedInk)),
         ]),
       ),
       body: Center(
@@ -130,7 +128,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
               padding: const EdgeInsets.symmetric(vertical: 48),
               child: Column(children: [
                 Icon(Icons.people_outline_rounded,
-                    size: 40, color: cs.onSurface.withValues(alpha: 0.5)),
+                    size: 40, color: cs.iconFaint),
                 const SizedBox(height: 10),
                 Text(now.leads.isEmpty ? l.noLeadsYet : l.bizNoneHere,
                     textAlign: TextAlign.center,
@@ -142,7 +140,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: AppText.secondary,
-                          color: cs.onSurface.withValues(alpha: 0.7))),
+                          color: cs.mutedInk)),
                 ],
               ]),
             )
@@ -151,7 +149,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
               Text(l.revealCostsCredit,
                   style: TextStyle(
                       fontSize: AppText.caption,
-                      color: cs.onSurface.withValues(alpha: 0.7))),
+                      color: cs.mutedInk)),
               const SizedBox(height: 10),
             ],
             for (final lead in shown) ...[
@@ -182,10 +180,11 @@ class _FilterBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: AppColors.solid(cs),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.10)),
+        border: Border.all(color: cs.cardLine),
+        lift: cs.cardShadow,
       ),
       child: Row(children: [
         for (final entry in labels.entries)

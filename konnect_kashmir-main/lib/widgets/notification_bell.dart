@@ -94,7 +94,7 @@ class _NotificationBellState extends State<NotificationBell>
                   size: 26,
                   color: unread > 0
                       ? context.brand
-                      : cs.onSurface.withValues(alpha: 0.75),
+                      : cs.iconSoft,
                 ),
                 if (unread > 0)
                   PositionedDirectional(

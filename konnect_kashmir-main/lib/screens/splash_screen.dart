@@ -161,7 +161,7 @@ class _SplashScreenState extends State<SplashScreen>
                       style: TextStyle(
                           fontSize: AppText.body,
                           letterSpacing: 0.3,
-                          color: cs.onSurface.withValues(alpha: 0.65))),
+                          color: cs.mutedInk)),
                 ),
               ),
             ]),

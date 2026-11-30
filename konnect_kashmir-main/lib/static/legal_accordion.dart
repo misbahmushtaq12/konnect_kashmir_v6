@@ -114,7 +114,7 @@ class _LegalBodyState extends State<LegalBody> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: open
             ? Color.alphaBlend(
                 context.brand.withValues(alpha: 0.06), cs.surface)
@@ -123,8 +123,9 @@ class _LegalBodyState extends State<LegalBody> {
         border: Border.all(
           color: open
               ? context.brand.withValues(alpha: 0.5)
-              : cs.onSurface.withValues(alpha: 0.10),
+              : cs.cardLine,
         ),
+        lift: cs.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -169,7 +170,7 @@ class _LegalBodyState extends State<LegalBody> {
                     size: 26,
                     color: open
                         ? context.brand
-                        : cs.onSurface.withValues(alpha: 0.6)),
+                        : cs.iconFaint),
               ),
             ]),
           ),
@@ -187,7 +188,7 @@ class _LegalBodyState extends State<LegalBody> {
                 children: [
                   Divider(
                       height: 1,
-                      color: cs.onSurface.withValues(alpha: 0.08)),
+                      color: cs.cardLine),
                   const SizedBox(height: 14),
                   ...s.body,
                 ]),

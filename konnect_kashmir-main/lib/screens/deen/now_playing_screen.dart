@@ -129,7 +129,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   Widget _page(Surah s) {
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
-    final muted = cs.onSurface.withValues(alpha: 0.62);
+    final muted = cs.mutedInk;
 
     return Scaffold(
       body: SafeArea(
@@ -286,7 +286,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   Widget _controls(ColorScheme cs) {
     final l = context.l10n;
-    final muted = cs.onSurface.withValues(alpha: 0.6);
+    final muted = cs.mutedInk;
     final playing = _c.playing;
 
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -330,7 +330,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         tooltip: l.audioNext,
         iconSize: 40,
         icon: Icon(Icons.skip_next_rounded,
-            color: _c.canNext ? cs.onSurface : cs.onSurface.withValues(alpha: 0.3)),
+            color: _c.canNext ? cs.onSurface : cs.iconFaint),
       ),
       IconButton(
         onPressed: _c.toggleRepeat,
@@ -411,7 +411,7 @@ class _QueueSheet extends StatelessWidget {
                       : Center(
                           child: Text('${s.number}',
                               style: TextStyle(
-                                  color: cs.onSurface.withValues(alpha: 0.6)))),
+                                  color: cs.mutedInk))),
                 ),
                 title: Text(s.english,
                     style: TextStyle(
@@ -452,7 +452,7 @@ class SurahArt extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
+            color: AppColors.primaryDark.withValues(alpha: 0.22),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -462,13 +462,7 @@ class SurahArt extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Stack(fit: StackFit.expand, children: [
           const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF21503A), Color(0xFF356F50), Color(0xFF183A2A)],
-              ),
-            ),
+            decoration: BoxDecoration(gradient: AppGradients.feature),
           ),
           CustomPaint(painter: _StarPatternPainter()),
           // Number badge, top left.

@@ -89,15 +89,15 @@ class _AdWatchDialogState extends State<AdWatchDialog> {
 
     final dialogBg = AppColors.solid(cs);
     final titleColor = cs.onSurface;
-    final subtitleColor = cs.onSurface.withOpacity(0.5);
+    final subtitleColor = cs.mutedInk;
     final rewardBadgeBg = isDark
         ? AppColors.primary.withValues(alpha: 0.35)
         : cs.primary.withOpacity(0.12);
     final teal = cs.primary;
-    final progressBg = isDark ? Colors.grey[800]! : Colors.grey[200]!;
-    final waitBtnBg = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final waitBtnFg = isDark ? Colors.white : Colors.black87;
-    final timerTextColor = cs.onSurface.withOpacity(0.55);
+    final progressBg = AppColors.sage.withValues(alpha: 0.25);
+    final waitBtnBg = cs.selectedFill;
+    final waitBtnFg = cs.mutedInk;
+    final timerTextColor = cs.mutedInk;
 
     final int reward =
         widget.ad['reward'] as int? ?? widget.ad['credits_reward'] as int? ?? 1;

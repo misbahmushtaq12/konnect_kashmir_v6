@@ -198,7 +198,7 @@ class _HomeScreenState extends State<CustomerScreen>
     final cs = Theme.of(context).colorScheme;
     final solid = AppColors.solid(cs);
     final query = _searchController.text.trim();
-    final border = Border.all(color: cs.onSurface.withValues(alpha: 0.14));
+    final border = Border.all(color: cs.cardLine);
 
     // Compact filter chip that fills its half of the row.
     Widget chip(IconData icon, String label, bool active, VoidCallback onTap) {
@@ -216,7 +216,7 @@ class _HomeScreenState extends State<CustomerScreen>
               border: active ? Border.all(color: context.brand) : border,
             ),
             child: Row(children: [
-              Icon(icon, size: 17, color: active ? context.brand : cs.onSurface.withValues(alpha: 0.7)),
+              Icon(icon, size: 17, color: active ? context.brand : cs.iconSoft),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(label,
@@ -227,7 +227,7 @@ class _HomeScreenState extends State<CustomerScreen>
               ),
               Icon(Icons.keyboard_arrow_down_rounded,
                   size: 18,
-                  color: active ? context.brand : cs.onSurface.withValues(alpha: 0.7)),
+                  color: active ? context.brand : cs.iconSoft),
             ]),
           ),
         ),
@@ -255,7 +255,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   color: AppColors.baseBg(Theme.of(context)),
                   border: Border(
                       bottom: BorderSide(
-                          color: cs.onSurface.withValues(alpha: 0.08))),
+                          color: cs.cardLine)),
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   InkWell(
@@ -271,7 +271,7 @@ class _HomeScreenState extends State<CustomerScreen>
                       child: Row(children: [
                         Icon(Icons.search_rounded,
                             size: 20,
-                            color: cs.onSurface.withValues(alpha: 0.66)),
+                            color: cs.iconSoft),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1169,13 +1169,13 @@ class _HomeScreenState extends State<CustomerScreen>
                                 fontWeight: FontWeight.bold)),
                         Text(context.l10n.watchAdsSubtitle,
                             style: TextStyle(
-                                color: cs.onSurface.withOpacity(0.6),
+                                color: cs.mutedInk,
                                 fontSize: AppText.secondary)),
                       ])),
               GestureDetector(
                   onTap: () => Navigator.pop(ctx),
                   child:
-                  Icon(Icons.close, color: cs.onSurface.withOpacity(0.5))),
+                  Icon(Icons.close, color: cs.mutedInk)),
             ]),
             const SizedBox(height: 16),
             ...watchable.map((ad) {
@@ -1238,7 +1238,7 @@ class _HomeScreenState extends State<CustomerScreen>
                               const SizedBox(width: 8),
                               Text(context.l10n.adsLeft(remaining),
                                   style: TextStyle(
-                                      color: cs.onSurface.withOpacity(0.5),
+                                      color: cs.mutedInk,
                                       fontSize: AppText.caption)),
                             ]),
                           ])),
@@ -1302,8 +1302,8 @@ class _HomeScreenState extends State<CustomerScreen>
     final cs = theme.colorScheme;
     final double navHeight =
     MediaQuery.of(context).textScaleFactor > 1.2 ? 84 : 72;
-    const Color activeColor = AppColors.primaryLight;
-    final Color inactiveColor = cs.onSurface.withOpacity(0.4);
+    final Color activeColor = cs.primary;
+    final Color inactiveColor = cs.mutedInk;
 
     final List<_NavItem> items = [
       _NavItem(
@@ -1328,7 +1328,7 @@ class _HomeScreenState extends State<CustomerScreen>
       decoration: BoxDecoration(
         color: AppColors.baseBg(theme),
         border:
-        Border(top: BorderSide(color: cs.onSurface.withOpacity(0.08))),
+        Border(top: BorderSide(color: cs.cardLine)),
       ),
       child: SafeArea(
         top: false,
@@ -1530,7 +1530,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   style: TextStyle(
                       fontSize: AppText.secondary,
                       fontWeight: FontWeight.w600,
-                      color: cs.onSurface.withValues(alpha: 0.7))),
+                      color: cs.mutedInk)),
             );
 
         return Padding(
@@ -1622,7 +1622,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   onChanged: (v) => setSheet(() => ver = v),
                   title: Text(context.l10n.verifiedProvidersOnly),
                   secondary: Icon(Icons.verified_outlined,
-                      color: context.brand),
+                      color: context.softBrand),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -1630,7 +1630,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   onChanged: (v) => setSheet(() => fav = v),
                   title: Text(context.l10n.savedProvidersOnly),
                   secondary: Icon(Icons.favorite_border_rounded,
-                      color: context.brand),
+                      color: context.softBrand),
                 ),
                 label(context.l10n.sortBy),
                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1794,13 +1794,14 @@ class _HomeScreenState extends State<CustomerScreen>
     return Container(
       height: 48,
       padding: EdgeInsets.fromLTRB(18, 0, hasText ? 7 : 18, 0),
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.12)),
+        border: Border.all(color: cs.cardLine),
+        lift: cs.cardShadow,
       ),
       child: Row(children: [
-        Icon(Icons.search_rounded, color: cs.onSurface.withValues(alpha: 0.66)),
+        Icon(Icons.search_rounded, color: cs.iconSoft),
         const SizedBox(width: 10),
         Expanded(
           child: TextField(
@@ -1819,7 +1820,7 @@ class _HomeScreenState extends State<CustomerScreen>
             style: TextStyle(color: cs.onSurface, fontSize: AppText.body),
             decoration: InputDecoration(
               hintText: context.l10n.searchVendors,
-              hintStyle: TextStyle(color: cs.onSurface.withValues(alpha: 0.62)),
+              hintStyle: TextStyle(color: cs.mutedInk),
               filled: false,
               isDense: true,
               contentPadding: EdgeInsets.zero,
@@ -1831,7 +1832,7 @@ class _HomeScreenState extends State<CustomerScreen>
         ),
         if (hasText)
           IconButton(
-            icon: Icon(Icons.close_rounded, color: cs.onSurface.withValues(alpha: 0.7), size: 22),
+            icon: Icon(Icons.close_rounded, color: cs.mutedInk, size: 22),
             onPressed: () {
               _searchController.clear();
               setState(() {});
@@ -1872,14 +1873,14 @@ class _HomeScreenState extends State<CustomerScreen>
             border: Border.all(
                 color: active
                     ? context.brand
-                    : cs.onSurface.withValues(alpha: 0.12)),
+                    : cs.cardLine),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon,
                 size: 18,
                 color: active
                     ? context.brand
-                    : cs.onSurface.withValues(alpha: 0.7)),
+                    : cs.iconSoft),
             const SizedBox(width: 8),
             Text(label,
                 style: TextStyle(
@@ -1891,7 +1892,7 @@ class _HomeScreenState extends State<CustomerScreen>
                 size: 20,
                 color: active
                     ? context.brand
-                    : cs.onSurface.withValues(alpha: 0.7)),
+                    : cs.iconSoft),
           ]),
         ),
       ),
@@ -2142,11 +2143,12 @@ class _HomeScreenState extends State<CustomerScreen>
     final colorHex = c['color']?.toString() ?? c['color_hex']?.toString();
     final meta = CategoryMeta.of(slug, name: name, iconName: iconName, colorHex: colorHex);
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final label = categoryName(context, slug, name);
     final isSelected = selectedBrowseCategory == slug;
 
-    return Material(
+    return CardLift(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: Material(
       color: cs.surface,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       clipBehavior: Clip.antiAlias,
@@ -2168,14 +2170,14 @@ class _HomeScreenState extends State<CustomerScreen>
             border: Border.all(
               color: isSelected
                   ? context.brand
-                  : cs.onSurface.withValues(alpha: 0.08),
+                  : cs.cardLine,
               width: isSelected ? 1.5 : 1.0,
             ),
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
           child: Column(children: [
-            Icon(meta.icon, color: meta.color, size: 26),
+            Icon(meta.icon, color: meta.inkOn(cs.brightness), size: 26),
             const SizedBox(height: 6),
             Expanded(
               child: Text(
@@ -2187,12 +2189,13 @@ class _HomeScreenState extends State<CustomerScreen>
                     fontSize: AppText.caption,
                     fontWeight: FontWeight.w600,
                     height: 1.15,
-                    color: isDark ? cs.onSurface : const Color(0xFF333333)),
+                    color: cs.bodyInk),
               ),
             ),
           ]),
         ),
       ),
+    ),
     );
   }
 
@@ -2229,7 +2232,7 @@ class _HomeScreenState extends State<CustomerScreen>
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: AppText.body, color: cs.onSurface.withValues(alpha: 0.7))),
+                  fontSize: AppText.body, color: cs.mutedInk)),
           const SizedBox(height: 6),
           Text.rich(
             TextSpan(children: [
@@ -2329,7 +2332,7 @@ class _HomeScreenState extends State<CustomerScreen>
           Text(context.l10n.homeProvidersSubtitle,
               style: TextStyle(
                   fontSize: AppText.secondary,
-                  color: cs.onSurface.withValues(alpha: 0.66))),
+                  color: cs.mutedInk)),
         ]),
       ),
       if (canOpen)
@@ -2394,7 +2397,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   border: Border.all(
                       color: selected
                           ? AppColors.primary
-                          : cs.onSurface.withValues(alpha: 0.12)),
+                          : cs.cardLine),
                 ),
                 child: Text(label,
                     style: TextStyle(
@@ -2402,7 +2405,7 @@ class _HomeScreenState extends State<CustomerScreen>
                         fontWeight: FontWeight.w600,
                         color: selected
                             ? Colors.white
-                            : cs.onSurface.withValues(alpha: 0.8))),
+                            : cs.bodyInk)),
               ),
             ),
           ),
@@ -2492,7 +2495,7 @@ class _HomeScreenState extends State<CustomerScreen>
                       : AppColors.solid(cs),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(icon, color: context.brand, size: 22),
+                child: Icon(icon, color: context.softBrand, size: 22),
               ),
               const SizedBox(height: 8),
               Text(title,
@@ -2507,7 +2510,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   style: TextStyle(
                       fontSize: AppText.caption,
                       height: 1.25,
-                      color: cs.onSurface.withValues(alpha: 0.66))),
+                      color: cs.mutedInk)),
             ]),
           ),
         );
@@ -2585,7 +2588,7 @@ class _HomeScreenState extends State<CustomerScreen>
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: AppText.body,
-            color: cs.onSurface.withValues(alpha: 0.66),
+            color: cs.mutedInk,
           ),
         ),
       ),
@@ -2718,7 +2721,7 @@ class _HomeScreenState extends State<CustomerScreen>
                 Text(context.l10n.hiName(first),
                     style: TextStyle(
                         fontSize: AppText.caption,
-                        color: cs.onSurface.withValues(alpha: 0.68))),
+                        color: cs.mutedInk)),
             ],
           ),
         ),
@@ -2796,7 +2799,7 @@ class _HomeScreenState extends State<CustomerScreen>
                 border: Border.all(
                   color: isSelected
                       ? AppColors.primary
-                      : cs.onSurface.withValues(alpha: 0.15),
+                      : cs.cardLine,
                 ),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -2806,7 +2809,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   color: isSelected
                       ? Colors.white
                       : (isAll
-                          ? cs.onSurface.withValues(alpha: 0.7)
+                          ? cs.iconFaint
                           : meta!.color),
                 ),
                 const SizedBox(width: 6),
@@ -2816,7 +2819,7 @@ class _HomeScreenState extends State<CustomerScreen>
                       fontWeight: FontWeight.w600,
                       color: isSelected
                           ? Colors.white
-                          : cs.onSurface.withValues(alpha: 0.8),
+                          : cs.bodyInk,
                     )),
               ]),
             ),
@@ -2841,12 +2844,12 @@ class _HomeScreenState extends State<CustomerScreen>
             style: TextStyle(color: cs.onSurface),
             decoration: InputDecoration(
               hintText: context.l10n.searchByNameOrService,
-              hintStyle: TextStyle(color: cs.onSurface.withValues(alpha: 0.62)),
+              hintStyle: TextStyle(color: cs.mutedInk),
               helperText: SearchGate.tooShort(_searchController.text)
                   ? context.l10n.searchMinChars
                   : null,
               prefixIcon: Icon(Icons.search,
-                  color: cs.onSurface.withValues(alpha: 0.66)),
+                  color: cs.iconSoft),
               suffixIcon: _searchController.text.isEmpty
                   ? null
                   : IconButton(
@@ -2874,7 +2877,7 @@ class _HomeScreenState extends State<CustomerScreen>
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   border:
-                      Border.all(color: cs.onSurface.withValues(alpha: 0.10)),
+                      Border.all(color: cs.cardLine),
                 ),
                 child: const Icon(Icons.tune_rounded),
               ),
@@ -3098,7 +3101,7 @@ class _HomeScreenState extends State<CustomerScreen>
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.search_off_rounded,
-                size: 40, color: context.brand),
+                size: 40, color: context.softBrand),
           ),
           const SizedBox(height: 18),
           Text(context.l10n.noProvidersFound,
@@ -3110,7 +3113,7 @@ class _HomeScreenState extends State<CustomerScreen>
                 : context.l10n.tryDifferentSearch,
             textAlign: TextAlign.center,
             style: TextStyle(
-                color: cs.onSurface.withValues(alpha: 0.7), height: 1.4),
+                color: cs.mutedInk, height: 1.4),
           ),
           if (_hasAnyFilter) ...[
             const SizedBox(height: 18),
@@ -3197,7 +3200,9 @@ class _HomeScreenState extends State<CustomerScreen>
     final initialsWidget = Center(
       child: Text(initials,
           style: TextStyle(
-              color: meta.color, fontSize: AppText.heading, fontWeight: FontWeight.w800)),
+              color: meta.inkOn(cs.brightness),
+              fontSize: AppText.heading,
+              fontWeight: FontWeight.w800)),
     );
     Widget tag(IconData icon, String text) =>
         AppChip(text, icon: icon, compact: true);
@@ -3255,7 +3260,7 @@ class _HomeScreenState extends State<CustomerScreen>
       phone: isRevealed ? phone : '',
     );
 
-    final muted = cs.onSurface.withValues(alpha: 0.66);
+    final muted = cs.mutedInk;
     final cardColor = providerCardColor(cs);
 
     return GestureDetector(
@@ -3266,10 +3271,11 @@ class _HomeScreenState extends State<CustomerScreen>
       child: Container(
       margin: inRow ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
+        border: Border.all(color: cs.cardLine),
+        lift: cs.cardShadow,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Header: avatar, name, then service, place and "See more" along one
@@ -3371,7 +3377,7 @@ class _HomeScreenState extends State<CustomerScreen>
         // A shorter card in the row keeps its contact row at the bottom.
         if (inRow) const Spacer(),
         const SizedBox(height: 10),
-        Divider(color: cs.onSurface.withValues(alpha: 0.07), height: 1),
+        Divider(color: cs.cardLine, height: 1),
         const SizedBox(height: 8),
         // Contact: the label and number stacked, the action on the right. (The
         // address, "Show in map", reviews and reporting are on the business's
@@ -3395,7 +3401,7 @@ class _HomeScreenState extends State<CustomerScreen>
                     letterSpacing: 0.3,
                     color: isRevealed
                         ? cs.onSurface
-                        : cs.onSurface.withValues(alpha: 0.68),
+                        : cs.mutedInk,
                   ),
                 ),
               ),
@@ -3662,13 +3668,13 @@ class _HomeScreenState extends State<CustomerScreen>
                               fontWeight: FontWeight.bold)),
                       Text(context.l10n.contactInfoFor(name.toString()),
                           style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.6), fontSize: AppText.secondary),
+                              color: cs.mutedInk, fontSize: AppText.secondary),
                           overflow: TextOverflow.ellipsis),
                     ])),
             GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Icon(Icons.close,
-                    color: cs.onSurface.withOpacity(0.5))),
+                    color: cs.mutedInk)),
           ]),
           const SizedBox(height: 32),
           Container(
@@ -3698,7 +3704,7 @@ class _HomeScreenState extends State<CustomerScreen>
                       letterSpacing: 1.5)))
               : Text(context.l10n.phoneNotAvailable,
               style: TextStyle(
-                  color: cs.onSurface.withOpacity(0.5), fontSize: AppText.body)),
+                  color: cs.mutedInk, fontSize: AppText.body)),
           const SizedBox(height: 28),
           if (phone.isNotEmpty)
             SizedBox(
@@ -3734,7 +3740,7 @@ class _HomeScreenState extends State<CustomerScreen>
       const SizedBox(height: 12),
       Row(children: [
         Text('Rate: ',
-            style: TextStyle(color: cs.onSurface.withOpacity(0.6))),
+            style: TextStyle(color: cs.mutedInk)),
         ...List.generate(
             5,
                 (i) => GestureDetector(
@@ -3746,7 +3752,7 @@ class _HomeScreenState extends State<CustomerScreen>
                         i < rating ? Icons.star : Icons.star_border,
                         color: i < rating
                             ? AppColors.warning
-                            : cs.onSurface.withOpacity(0.4),
+                            : cs.iconFaint,
                         size: 28))))
       ]),
       const SizedBox(height: 12),
@@ -3757,17 +3763,17 @@ class _HomeScreenState extends State<CustomerScreen>
         decoration: InputDecoration(
           hintText: 'Write your review (optional)...',
           hintStyle:
-          TextStyle(color: cs.onSurface.withOpacity(0.4)),
+          TextStyle(color: cs.mutedInk),
           filled: true,
           fillColor: cs.onSurface.withOpacity(0.04),
           border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
               borderSide: BorderSide(
-                  color: cs.onSurface.withOpacity(0.15))),
+                  color: cs.cardLine)),
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
               borderSide: BorderSide(
-                  color: cs.onSurface.withOpacity(0.15))),
+                  color: cs.cardLine)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
               borderSide: BorderSide(color: context.brand)),
@@ -3859,15 +3865,14 @@ class _HomeScreenState extends State<CustomerScreen>
                                 child: GestureDetector(
                                     onTap: () => Navigator.pop(ctx),
                                     child: Icon(Icons.close,
-                                        color: cs.onSurface
-                                            .withOpacity(0.5),
+                                        color: cs.mutedInk,
                                         size: 22)))),
                       ]),
                   const SizedBox(height: 6),
                   Text(
                       'Help us maintain quality. Your report will be reviewed within 48 hours.',
                       style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.6),
+                          color: cs.mutedInk,
                           fontSize: AppText.secondary,
                           height: 1.5),
                       textAlign: TextAlign.center),
@@ -3936,7 +3941,7 @@ class _HomeScreenState extends State<CustomerScreen>
                       hintText:
                       'Please provide details about the issue (minimum 20 characters)...',
                       hintStyle: TextStyle(
-                          color: cs.onSurface.withOpacity(0.4),
+                          color: cs.mutedInk,
                           fontSize: AppText.secondary),
                       filled: true,
                       fillColor: cs.onSurface.withOpacity(0.04),
@@ -3947,7 +3952,7 @@ class _HomeScreenState extends State<CustomerScreen>
                       enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           borderSide: BorderSide(
-                              color: cs.onSurface.withOpacity(0.15))),
+                              color: cs.cardLine)),
                       focusedBorder: OutlineInputBorder(
                           borderRadius:
                           BorderRadius.all(Radius.circular(AppRadius.sm)),
@@ -3958,7 +3963,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   const SizedBox(height: 6),
                   Text('$charCount/1000 characters',
                       style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.4),
+                          color: cs.mutedInk,
                           fontSize: AppText.caption)),
                   const SizedBox(height: 16),
                   Container(
@@ -3969,7 +3974,7 @@ class _HomeScreenState extends State<CustomerScreen>
                     child: RichText(
                         text: TextSpan(
                             style: TextStyle(
-                                color: cs.onSurface.withOpacity(0.5),
+                                color: cs.mutedInk,
                                 fontSize: AppText.caption,
                                 height: 1.5),
                             children: [
@@ -3978,7 +3983,7 @@ class _HomeScreenState extends State<CustomerScreen>
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color:
-                                      cs.onSurface.withOpacity(0.8))),
+                                      cs.bodyInk)),
                               const TextSpan(
                                   text:
                                   'Filing false reports may result in account suspension. Reports are reviewed as per the Information Technology Act, 2000.'),

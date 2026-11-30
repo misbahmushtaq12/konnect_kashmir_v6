@@ -195,7 +195,7 @@ class _PrayerAlarmSheetState extends State<PrayerAlarmSheet> {
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
     final st = _svc.status.value;
-    final muted = cs.onSurface.withValues(alpha: 0.65);
+    final muted = cs.mutedInk;
     final on = _prefs.enabled;
 
     return SingleChildScrollView(
@@ -286,7 +286,7 @@ class _PrayerAlarmSheetState extends State<PrayerAlarmSheet> {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: context.brand),
+          Icon(icon, size: 20, color: context.softBrand),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

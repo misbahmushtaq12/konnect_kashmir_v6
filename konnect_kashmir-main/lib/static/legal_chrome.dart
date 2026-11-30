@@ -44,7 +44,7 @@ class LegalHeader extends StatelessWidget {
                   Icon(
                     Icons.event_note_outlined,
                     size: 14,
-                    color: context.brand,
+                    color: context.softBrand,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -65,7 +65,7 @@ class LegalHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: AppText.body,
                 height: 1.5,
-                color: cs.onSurface.withValues(alpha: 0.65),
+                color: cs.mutedInk,
               ),
             ),
           ],
@@ -88,7 +88,7 @@ class LegalHeader extends StatelessWidget {
                     child: Icon(
                       Icons.info_outline_rounded,
                       size: 20,
-                      color: context.brand,
+                      color: context.softBrand,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -112,7 +112,7 @@ class LegalHeader extends StatelessWidget {
                           style: TextStyle(
                             fontSize: AppText.secondary,
                             height: 1.5,
-                            color: cs.onSurface.withValues(alpha: 0.78),
+                            color: cs.bodyInk,
                           ),
                         ),
                       ],

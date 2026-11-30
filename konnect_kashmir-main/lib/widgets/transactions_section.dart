@@ -92,7 +92,7 @@ class TransactionsSectionState extends State<TransactionsSection> {
           padding: const EdgeInsets.symmetric(vertical: 18),
           child: Center(
             child: Text(context.l10n.noTransactionsYet,
-                style: TextStyle(color: cs.onSurface.withValues(alpha: 0.6))),
+                style: TextStyle(color: cs.mutedInk)),
           ),
         )
       else ...[

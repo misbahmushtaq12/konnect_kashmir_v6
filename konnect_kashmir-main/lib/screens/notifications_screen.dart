@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../services/notifications/inbox_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import '../widgets/error_retry.dart';
 import 'main_shell.dart';
 
@@ -75,7 +76,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     size: 56,
                     color: Theme.of(
                       context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.4),
+                    ).colorScheme.iconFaint,
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -95,7 +96,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       height: 1.4,
                       color: Theme.of(
                         context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.62),
+                      ).colorScheme.mutedInk,
                     ),
                   ),
                 ],
@@ -171,10 +172,11 @@ class _Tile extends StatelessWidget {
       container: true,
       label: '${n.title}. ${n.body}',
       child: ExcludeSemantics(
-        child: Material(
-          color: unread
-              ? context.brand.withValues(alpha: dark ? 0.14 : 0.08)
-              : cs.onSurface.withValues(alpha: dark ? 0.05 : 0.035),
+        child: CardLift(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Material(
+          // Not read yet: picked out in pale sage; read: a plain card.
+          color: unread ? cs.selectedFill : cs.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -216,7 +218,7 @@ class _Tile extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: AppText.secondary,
                                 height: 1.35,
-                                color: cs.onSurface.withValues(alpha: 0.78),
+                                color: cs.bodyInk,
                               ),
                             ),
                           ],
@@ -225,7 +227,7 @@ class _Tile extends StatelessWidget {
                             timeAgo(context.l10n, n.createdAt),
                             style: TextStyle(
                               fontSize: AppText.caption,
-                              color: cs.onSurface.withValues(alpha: 0.5),
+                              color: cs.mutedInk,
                             ),
                           ),
                         ],
@@ -251,6 +253,7 @@ class _Tile extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

@@ -265,7 +265,7 @@ class RefundPolicy extends StatelessWidget {
                     RichText(
                       text: TextSpan(
                         style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.6),
+                          color: cs.mutedInk,
                           fontSize: AppText.body,
                           height: 1.5,
                         ),
@@ -396,7 +396,7 @@ class RefundPolicy extends StatelessWidget {
                           Text(
                             'KonnectKashmir is an intermediary platform. Refunds from us only apply to platform services (credits, contact access). For refunds related to vendor services (work quality, payments to vendors), please contact the vendor directly. As per the Consumer Protection Act, 2019, vendors are responsible for their own refund policies.',
                             style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.6),
+                              color: cs.mutedInk,
                               fontSize: AppText.secondary,
                               height: 1.6,
                             ),
@@ -493,7 +493,7 @@ class RefundPolicy extends StatelessWidget {
   }) => RichText(
     text: TextSpan(
       style: TextStyle(
-        color: cs.onSurface.withOpacity(0.6),
+        color: cs.mutedInk,
         fontSize: AppText.body,
         height: 1.6,
       ),
@@ -518,7 +518,7 @@ class RefundPolicy extends StatelessWidget {
     child: RichText(
       text: TextSpan(
         style: TextStyle(
-          color: cs.onSurface.withOpacity(0.6),
+          color: cs.mutedInk,
           fontSize: AppText.body,
           height: 1.6,
         ),
@@ -537,7 +537,7 @@ class RefundPolicy extends StatelessWidget {
   Widget _buildSimpleBody(String text, ColorScheme cs) => Text(
     text,
     style: TextStyle(
-      color: cs.onSurface.withOpacity(0.6),
+      color: cs.mutedInk,
       fontSize: AppText.body,
       height: 1.6,
     ),
@@ -557,7 +557,7 @@ class RefundPolicy extends StatelessWidget {
           child: RichText(
             text: TextSpan(
               style: TextStyle(
-                color: cs.onSurface.withOpacity(0.6),
+                color: cs.mutedInk,
                 fontSize: AppText.body,
                 height: 1.5,
               ),
@@ -586,7 +586,7 @@ class RefundPolicy extends StatelessWidget {
         Text(
           '• ',
           style: TextStyle(
-            color: cs.onSurface.withOpacity(0.4),
+            color: cs.mutedInk,
             fontSize: AppText.body,
           ),
         ),
@@ -594,7 +594,7 @@ class RefundPolicy extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              color: cs.onSurface.withOpacity(0.6),
+              color: cs.mutedInk,
               fontSize: AppText.body,
               height: 1.5,
             ),
@@ -618,7 +618,7 @@ class RefundPolicy extends StatelessWidget {
               child: RichText(
                 text: TextSpan(
                   style: TextStyle(
-                    color: cs.onSurface.withOpacity(0.6),
+                    color: cs.mutedInk,
                     fontSize: AppText.body,
                     height: 1.5,
                   ),
@@ -655,7 +655,7 @@ class RefundPolicy extends StatelessWidget {
           child: Text(
             number,
             style: TextStyle(
-              color: cs.onSurface.withOpacity(0.4),
+              color: cs.mutedInk,
               fontSize: AppText.body,
             ),
           ),
@@ -664,7 +664,7 @@ class RefundPolicy extends StatelessWidget {
           child: RichText(
             text: TextSpan(
               style: TextStyle(
-                color: cs.onSurface.withOpacity(0.6),
+                color: cs.mutedInk,
                 fontSize: AppText.body,
                 height: 1.5,
               ),
@@ -705,7 +705,7 @@ class RefundPolicy extends StatelessWidget {
           child: Text(
             number,
             style: TextStyle(
-              color: cs.onSurface.withOpacity(0.4),
+              color: cs.mutedInk,
               fontSize: AppText.body,
             ),
           ),
@@ -714,7 +714,7 @@ class RefundPolicy extends StatelessWidget {
           child: RichText(
             text: TextSpan(
               style: TextStyle(
-                color: cs.onSurface.withOpacity(0.6),
+                color: cs.mutedInk,
                 fontSize: AppText.body,
                 height: 1.5,
               ),

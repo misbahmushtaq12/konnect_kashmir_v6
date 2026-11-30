@@ -248,8 +248,7 @@ void main() {
             next++;
             expect(border.top.color, AppColors.sageLine);
           } else {
-            expect(border.top.color,
-                theme.colorScheme.onSurface.withValues(alpha: 0.10),
+            expect(border.top.color, theme.colorScheme.cardLine,
                 reason: 'prayer $i');
           }
         }
@@ -613,11 +612,8 @@ void main() {
         // The Qibla card and the Quran banner use the app's forest gradient; the
         // banner's begins in sage.
         for (final (key, colours) in [
-          ('deen-qibla', [AppColors.primary, AppColors.primaryDark]),
-          (
-            'deen-quran-banner',
-            [AppColors.sageDeep, AppColors.primary, AppColors.primaryDark]
-          ),
+          ('deen-qibla', AppGradients.feature.colors),
+          ('deen-quran-banner', AppGradients.sageToForest.colors),
         ]) {
           final box = tester.widget<Container>(find.descendant(
               of: find.byKey(ValueKey(key)),

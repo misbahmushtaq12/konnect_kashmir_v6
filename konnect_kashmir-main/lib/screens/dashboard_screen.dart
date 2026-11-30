@@ -478,8 +478,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final Color bgColor = AppColors.baseBg(theme);
-    const Color activeColor = AppColors.primaryLight;
-    final Color inactiveColor = cs.onSurface.withOpacity(0.4);
+    final Color activeColor = cs.primary;
+    final Color inactiveColor = cs.mutedInk;
 
     // ── CHANGE 4: Nav bar height adapts to text-scale / small screens ────────
     final double navHeight = _rs(0.18, min: 60, max: 80);
@@ -494,7 +494,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
-        border: Border(top: BorderSide(color: cs.onSurface.withOpacity(0.08))),
+        border: Border(top: BorderSide(color: cs.cardLine)),
       ),
       child: SafeArea(
         top: false,
@@ -575,7 +575,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ? Center(child: CircularProgressIndicator(color: cs.primary))
                 : RefreshIndicator(
               onRefresh: () => _loadDashboardData(quiet: true),
-              color: AppColors.primaryLight,
+              color: context.brand,
               child: SingleChildScrollView(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -639,7 +639,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final double iconSize = _rs(0.065, min: 22, max: 30);
     return Expanded(
       child: Column(children: [
-        Icon(icon, color: cs.primary, size: iconSize),
+        Icon(icon, color: cs.iconSoft, size: iconSize),
         const SizedBox(height: 6),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -647,7 +647,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(color: cs.onSurface, fontSize: valSize, fontWeight: FontWeight.bold)),
         ),
         Text(label,
-            style: TextStyle(color: cs.onSurface.withOpacity(0.5), fontSize: lblSize)),
+            style: TextStyle(color: cs.mutedInk, fontSize: lblSize)),
       ]),
     );
   }
@@ -662,9 +662,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       padding: EdgeInsets.symmetric(horizontal: _rs(0.05, min: 14, max: 24)),
       child: Container(
         decoration: BoxDecoration(
-          color: cs.surface.withOpacity(0.1),
+          color: cs.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: cs.outline.withOpacity(0.15)),
+          border: Border.all(color: cs.cardLine),
         ),
         child: Column(children: [
           Padding(
@@ -714,12 +714,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 4),
               Text('Use credits to unlock vendor contacts',
                   style: TextStyle(
-                      color: cs.onSurface.withOpacity(0.5),
+                      color: cs.mutedInk,
                       fontSize: _rs(0.035, min: 12, max: 16))),
             ]),
           ),
 
-          Divider(color: cs.outline.withOpacity(0.12), height: 1),
+          Divider(color: cs.cardLine, height: 1),
 
           InkWell(
             onTap: () => setState(() => referExpanded = !referExpanded),
@@ -728,7 +728,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: hp, vertical: 14),
               child: Row(children: [
-                Icon(Icons.group_outlined, color: cs.primary, size: 22),
+                Icon(Icons.group_outlined, color: cs.iconSoft, size: 22),
                 const SizedBox(width: 10),
                 Text('Refer & Earn Credits',
                     style: TextStyle(
@@ -737,13 +737,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         fontWeight: FontWeight.bold)),
                 const Spacer(),
                 Icon(referExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                    color: cs.primary),
+                    color: cs.iconSoft),
               ]),
             ),
           ),
 
           if (referExpanded) ...[
-            Divider(color: cs.outline.withOpacity(0.12), height: 1),
+            Divider(color: cs.cardLine, height: 1),
             Padding(
               padding: EdgeInsets.fromLTRB(hp, 20, hp, 24),
               child: Column(children: [
@@ -751,7 +751,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   textAlign: TextAlign.center,
                   text: TextSpan(
                     style: TextStyle(
-                        color: cs.onSurface.withOpacity(0.6),
+                        color: cs.mutedInk,
                         fontSize: _rs(0.035, min: 12, max: 15),
                         height: 1.6),
                     children: [
@@ -782,7 +782,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           referralCode.isEmpty ? 'Loading...' : referralCode,
                           style: TextStyle(
                             color: referralCode.isEmpty
-                                ? cs.onSurface.withOpacity(0.3)
+                                ? cs.mutedInk
                                 : cs.onSurface,
                             fontSize: _rs(0.045, min: 15, max: 20),
                             fontWeight: FontWeight.bold,
@@ -845,9 +845,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       padding: EdgeInsets.symmetric(horizontal: _rs(0.05, min: 14, max: 24)),
       child: Container(
         decoration: BoxDecoration(
-          color: cs.surface.withOpacity(0.1),
+          color: cs.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: cs.outline.withOpacity(0.15)),
+          border: Border.all(color: cs.cardLine),
         ),
         padding: EdgeInsets.all(_rs(0.05, min: 14, max: 24)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -866,7 +866,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 4),
           Text('Watch short ads to earn free credits',
               style: TextStyle(
-                  color: cs.onSurface.withOpacity(0.5),
+                  color: cs.mutedInk,
                   fontSize: _rs(0.032, min: 11, max: 14))),
           const SizedBox(height: 16),
           adsList.isEmpty
@@ -905,7 +905,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         style: TextStyle(color: cs.onSurface, fontSize: AppText.body, fontWeight: FontWeight.bold)),
     const SizedBox(height: 4),
     Text('No new ads to watch right now.',
-        style: TextStyle(color: cs.onSurface.withOpacity(0.4), fontSize: AppText.body)),
+        style: TextStyle(color: cs.mutedInk, fontSize: AppText.body)),
     const SizedBox(height: 8),
   ]);
 
@@ -972,7 +972,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ? '$watched/$total  •  $remaining left'
                         : '$remaining left',
                     style: TextStyle(
-                        color: cs.onSurface.withOpacity(0.4), fontSize: AppText.caption),
+                        color: cs.mutedInk, fontSize: AppText.caption),
                   ),
                 ],
               ),
@@ -992,7 +992,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 border: Border.all(color: cs.primary.withOpacity(0.5)),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.monetization_on, color: cs.primary,
+                Icon(Icons.monetization_on, color: cs.iconSoft,
                     size: _rs(0.04, min: 14, max: 18)),
                 const SizedBox(width: 4),
                 Text('+$reward',
@@ -1044,12 +1044,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     child: Container(
       padding: EdgeInsets.symmetric(vertical: _rs(0.045, min: 14, max: 22)),
       decoration: BoxDecoration(
-        color: cs.surface.withOpacity(0.1),
+        color: cs.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: cs.outline.withOpacity(0.15)),
+        border: Border.all(color: cs.cardLine),
       ),
       child: Column(children: [
-        Icon(icon, color: cs.primary, size: _rs(0.07, min: 22, max: 32)),
+        Icon(icon, color: cs.iconSoft, size: _rs(0.07, min: 22, max: 32)),
         const SizedBox(height: 8),
         Text(label,
             style: TextStyle(
@@ -1068,14 +1068,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       padding: EdgeInsets.symmetric(horizontal: hp),
       child: Container(
         decoration: BoxDecoration(
-          color: cs.surface.withOpacity(0.1),
+          color: cs.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: cs.outline.withOpacity(0.15)),
+          border: Border.all(color: cs.cardLine),
         ),
         padding: EdgeInsets.all(hp),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(Icons.history, color: cs.primary,
+            Icon(Icons.history, color: cs.iconSoft,
                 size: _rs(0.065, min: 20, max: 28)),
             const SizedBox(width: 10),
             Flexible(
@@ -1089,24 +1089,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 4),
           Text('Your credit activity and unlocked contacts',
               style: TextStyle(
-                  color: cs.onSurface.withOpacity(0.5),
+                  color: cs.mutedInk,
                   fontSize: _rs(0.032, min: 11, max: 14))),
           const SizedBox(height: 16),
           transactions.isEmpty
               ? Column(children: [
             const SizedBox(height: 8),
             Icon(Icons.receipt_long_outlined,
-                color: cs.onSurface.withOpacity(0.25), size: 40),
+                color: cs.iconFaint, size: 40),
             const SizedBox(height: 12),
             Text('No transactions yet',
                 style: TextStyle(
-                    color: cs.onSurface.withOpacity(0.4),
+                    color: cs.mutedInk,
                     fontSize: AppText.body,
                     fontWeight: FontWeight.w500)),
             const SizedBox(height: 4),
             Text('Watch an ad or unlock a vendor contact\nto see your activity here.',
                 style: TextStyle(
-                    color: cs.onSurface.withOpacity(0.25),
+                    color: cs.mutedInk,
                     fontSize: AppText.caption,
                     height: 1.5),
                 textAlign: TextAlign.center),
@@ -1151,7 +1151,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         break;
       default:
         txIcon = Icons.swap_horiz;
-        txIconColor = cs.onSurface.withOpacity(0.4);
+        txIconColor = cs.mutedInk;
         txIconBg = cs.onSurface.withOpacity(0.08);
     }
 
@@ -1181,7 +1181,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 2),
             Text(tx['subtitle'] as String,
                 style: TextStyle(
-                    color: cs.onSurface.withOpacity(0.55),
+                    color: cs.mutedInk,
                     fontSize: _rs(0.032, min: 11, max: 14))),
             const SizedBox(height: 6),
             // ── CHANGE 15: Date/time row wraps on tiny screens ───────────────
@@ -1191,19 +1191,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.calendar_today_outlined,
-                      color: cs.onSurface.withOpacity(0.3), size: 13),
+                      color: cs.iconFaint, size: 13),
                   const SizedBox(width: 4),
                   Text(tx['date'] as String,
                       style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.3), fontSize: AppText.caption)),
+                          color: cs.mutedInk, fontSize: AppText.caption)),
                 ]),
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.access_time_outlined,
-                      color: cs.onSurface.withOpacity(0.3), size: 13),
+                      color: cs.iconFaint, size: 13),
                   const SizedBox(width: 4),
                   Text(tx['time'] as String,
                       style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.3), fontSize: AppText.caption)),
+                          color: cs.mutedInk, fontSize: AppText.caption)),
                 ]),
               ],
             ),
@@ -1247,7 +1247,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               color: cs.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.shield_outlined, color: cs.primary, size: 20),
+            child: Icon(Icons.shield_outlined, color: cs.iconSoft, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1263,7 +1263,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           'KonnectKashmir operates as an intermediary connecting service seekers '
           'with providers under the IT Act, 2000.',
           style: TextStyle(
-              color: cs.onSurface.withValues(alpha: 0.7),
+              color: cs.mutedInk,
               fontSize: _rs(0.033, min: 13, max: 15),
               height: 1.5),
         ),
@@ -1290,7 +1290,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: cs.primary),
+            Icon(icon, size: 16, color: cs.iconSoft),
             const SizedBox(width: 6),
             Text(text,
                 style: TextStyle(

@@ -21,7 +21,6 @@ import '../static/privacy_screen.dart';
 import '../static/terms_screen.dart';
 import 'customer_screen.dart';
 
-const Color _kTeal        = AppColors.primaryLight;
 const Color _kTealDark    = AppColors.primaryDark;
 const Color _kTealLight   = AppColors.sageTint;
 const Color _kOrange      = Color(0xFFE07B2E);
@@ -327,11 +326,11 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                               fontWeight: FontWeight.bold)),
                       Text('Contact information for $name',
                           style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.6), fontSize: AppText.secondary)),
+                              color: cs.mutedInk, fontSize: AppText.secondary)),
                     ])),
             GestureDetector(
                 onTap: () => Navigator.pop(context),
-                child: Icon(Icons.close, color: cs.onSurface.withOpacity(0.5))),
+                child: Icon(Icons.close, color: cs.mutedInk)),
           ]),
           const SizedBox(height: 32),
           Container(
@@ -349,14 +348,14 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
           const SizedBox(height: 8),
           phone.isNotEmpty
               ? Text('+91  $phone',
-              style: const TextStyle(
-                  color: _kTeal,
+              style: TextStyle(
+                  color: context.brand,
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.5))
               : Text('Phone not available',
               style: TextStyle(
-                  color: cs.onSurface.withOpacity(0.5), fontSize: AppText.body)),
+                  color: cs.mutedInk, fontSize: AppText.body)),
           const SizedBox(height: 28),
           if (phone.isNotEmpty)
             SizedBox(
@@ -527,8 +526,8 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
   Widget _buildBottomNavBar() {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    const activeColor = _kTeal;
-    final inactiveColor = cs.onSurface.withOpacity(0.4);
+    final activeColor = cs.primary;
+    final inactiveColor = cs.mutedInk;
 
     final List<_VendorNavItem> items = [
       _VendorNavItem(icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard_rounded, label: 'Dashboard'),
@@ -540,7 +539,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.baseBg(theme),
-        border: Border(top: BorderSide(color: cs.onSurface.withOpacity(0.08))),
+        border: Border(top: BorderSide(color: cs.cardLine)),
       ),
       child: SafeArea(
         top: false,
@@ -619,10 +618,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
           _buildAppBar(),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: _kTeal))
+                ? Center(child: CircularProgressIndicator(color: context.brand))
                 : RefreshIndicator(
               onRefresh: () => _loadAll(quiet: true),
-              color: _kTeal,
+              color: context.brand,
               child: SingleChildScrollView(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -667,7 +666,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       padding: const EdgeInsets.only(top: 44, left: 16, right: 16, bottom: 12),
       decoration: BoxDecoration(
           color: AppColors.baseBg(theme),
-          border: Border(bottom: BorderSide(color: cs.onSurface.withOpacity(0.1)))),
+          border: Border(bottom: BorderSide(color: cs.cardLine))),
       child: Row(children: [
         _adaptiveLogo(height: 44),
         const Spacer(),
@@ -676,10 +675,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: _kTeal.withOpacity(0.15),
+              color: context.brand.withOpacity(0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person_outline, color: _kTeal, size: 18),
+            child: Icon(Icons.person_outline, color: context.softBrand, size: 18),
           ),
           const SizedBox(width: 8),
           Text(
@@ -710,7 +709,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
         const SizedBox(height: 4),
         Text('Welcome back, $_userName! 👋',
             style: TextStyle(
-                color: cs.onSurface.withOpacity(0.6), fontSize: AppText.body)),
+                color: cs.mutedInk, fontSize: AppText.body)),
       ]),
     );
   }
@@ -721,16 +720,11 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        decoration: BoxDecoration(
-            color: cs.surface.withOpacity(0.1),
+        decoration: LiftedBoxDecoration(
+            color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: cs.onSurface.withOpacity(0.08)),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4))
-            ]),
+            border: Border.all(color: cs.cardLine),
+            lift: cs.cardShadow),
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.all(20),
@@ -764,10 +758,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                           ? 'Use credits to reveal customer leads'
                           : 'Watch ads below to earn credits',
                       style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.6), fontSize: AppText.body)),
+                          color: cs.mutedInk, fontSize: AppText.body)),
                 ]),
           ),
-          Divider(color: cs.onSurface.withOpacity(0.1), height: 1),
+          Divider(color: cs.cardLine, height: 1),
           InkWell(
             onTap: () => setState(() => _referExpanded = !_referExpanded),
             borderRadius: _referExpanded
@@ -776,22 +770,22 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: Row(children: [
-                const Icon(Icons.group_outlined, color: _kTeal, size: 22),
+                Icon(Icons.group_outlined, color: context.softBrand, size: 22),
                 const SizedBox(width: 10),
-                const Text('Refer & Earn Credits',
+                Text('Refer & Earn Credits',
                     style: TextStyle(
-                        color: _kTeal, fontSize: AppText.body, fontWeight: FontWeight.bold)),
+                        color: context.brand, fontSize: AppText.body, fontWeight: FontWeight.bold)),
                 const Spacer(),
                 Icon(
                     _referExpanded
                         ? Icons.keyboard_arrow_up
                         : Icons.keyboard_arrow_down,
-                    color: _kTeal),
+                    color: context.softBrand),
               ]),
             ),
           ),
           if (_referExpanded) ...[
-            Divider(color: cs.onSurface.withOpacity(0.1), height: 1),
+            Divider(color: cs.cardLine, height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               child: Column(children: [
@@ -799,7 +793,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                     textAlign: TextAlign.center,
                     text: TextSpan(
                         style: TextStyle(
-                            color: cs.onSurface.withOpacity(0.6),
+                            color: cs.mutedInk,
                             fontSize: AppText.body,
                             height: 1.6),
                         children: const [
@@ -820,12 +814,12 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                             color: cs.onSurface.withOpacity(0.05),
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                             border: Border.all(
-                                color: cs.onSurface.withOpacity(0.1))),
+                                color: cs.cardLine)),
                         child: Text(
                           _referralCode.isEmpty ? 'Loading...' : _referralCode,
                           style: TextStyle(
                               color: _referralCode.isEmpty
-                                  ? cs.onSurface.withOpacity(0.4)
+                                  ? cs.mutedInk
                                   : cs.onSurface,
                               fontSize: AppText.heading,
                               fontWeight: FontWeight.bold,
@@ -888,16 +882,11 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        decoration: BoxDecoration(
-            color: cs.surface.withOpacity(0.1),
+        decoration: LiftedBoxDecoration(
+            color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: cs.onSurface.withOpacity(0.08)),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4))
-            ]),
+            border: Border.all(color: cs.cardLine),
+            lift: cs.cardShadow),
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -912,7 +901,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
           const SizedBox(height: 4),
           Text('Watch short ads to earn free credits',
               style:
-              TextStyle(color: cs.onSurface.withOpacity(0.5), fontSize: AppText.secondary)),
+              TextStyle(color: cs.mutedInk, fontSize: AppText.secondary)),
           const SizedBox(height: 16),
           if (watchable.isEmpty)
             _buildAllCaughtUp()
@@ -940,7 +929,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               color: cs.onSurface, fontSize: AppText.body, fontWeight: FontWeight.bold)),
       const SizedBox(height: 4),
       Text('No new ads right now.',
-          style: TextStyle(color: cs.onSurface.withOpacity(0.5), fontSize: AppText.body)),
+          style: TextStyle(color: cs.mutedInk, fontSize: AppText.body)),
       const SizedBox(height: 8),
     ]);
   }
@@ -1003,7 +992,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                     ),
                     Text('${maxV - watched} left',
                         style: TextStyle(
-                            color: cs.onSurface.withOpacity(0.4),
+                            color: cs.mutedInk,
                             fontSize: AppText.caption)),
                   ]),
             ])),
@@ -1015,13 +1004,13 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
             decoration: BoxDecoration(
                 color: _tealContainer(context),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: _kTeal.withOpacity(0.5))),
+                border: Border.all(color: context.brand.withOpacity(0.5))),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.monetization_on, color: _kTeal, size: 16),
+              Icon(Icons.monetization_on, color: context.softBrand, size: 16),
               const SizedBox(width: 4),
               Text('+$reward',
-                  style: const TextStyle(
-                      color: _kTeal,
+                  style: TextStyle(
+                      color: context.brand,
                       fontWeight: FontWeight.bold,
                       fontSize: AppText.body)),
             ]),
@@ -1038,19 +1027,14 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-            color: cs.surface.withOpacity(0.1),
+        decoration: LiftedBoxDecoration(
+            color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: _kTeal.withOpacity(0.3)),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2))
-            ]),
+            border: Border.all(color: context.brand.withOpacity(0.3)),
+            lift: cs.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.notifications_outlined, color: _kTeal, size: 22),
+            Icon(Icons.notifications_outlined, color: context.softBrand, size: 22),
             const SizedBox(width: 10),
             Expanded(
                 child: Text('Enable Lead Notifications',
@@ -1061,13 +1045,13 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
             GestureDetector(
                 onTap: () => setState(() => _notifDismissed = true),
                 child: Icon(Icons.close,
-                    color: cs.onSurface.withOpacity(0.5), size: 20)),
+                    color: cs.mutedInk, size: 20)),
           ]),
           const SizedBox(height: 8),
           Text(
               'Get instant alerts when customers show interest in your business',
               style: TextStyle(
-                  color: cs.onSurface.withOpacity(0.6),
+                  color: cs.mutedInk,
                   fontSize: AppText.secondary,
                   height: 1.5)),
           const SizedBox(height: 14),
@@ -1093,7 +1077,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       child: Row(children: [
         Expanded(
             child: _statCard(Icons.storefront_outlined,
-                '${_businesses.length}', 'Businesses', _kTeal)),
+                '${_businesses.length}', 'Businesses', context.brand)),
         const SizedBox(width: 12),
         Expanded(
             child: _statCard(
@@ -1110,16 +1094,11 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: BoxDecoration(
-          color: cs.surface.withOpacity(0.1),
+      decoration: LiftedBoxDecoration(
+          color: cs.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: cs.onSurface.withOpacity(0.08)),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2))
-          ]),
+          border: Border.all(color: cs.cardLine),
+          lift: cs.cardShadow),
       child: Column(children: [
         Icon(icon, color: color, size: 26),
         const SizedBox(height: 8),
@@ -1131,7 +1110,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
         const SizedBox(height: 2),
         Text(label,
             style: TextStyle(
-                color: cs.onSurface.withOpacity(0.4), fontSize: AppText.caption),
+                color: cs.mutedInk, fontSize: AppText.caption),
             textAlign: TextAlign.center),
       ]),
     );
@@ -1144,19 +1123,14 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-            color: cs.surface.withOpacity(0.1),
+        decoration: LiftedBoxDecoration(
+            color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: cs.onSurface.withOpacity(0.08)),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4))
-            ]),
+            border: Border.all(color: cs.cardLine),
+            lift: cs.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.storefront, color: _kTeal, size: 24),
+            Icon(Icons.storefront, color: context.softBrand, size: 24),
             const SizedBox(width: 10),
             Expanded(
                 child: Column(
@@ -1169,7 +1143,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                               fontWeight: FontWeight.bold)),
                       Text('Select a business to view its leads',
                           style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.4),
+                              color: cs.mutedInk,
                               fontSize: AppText.caption)),
                     ])),
             ElevatedButton.icon(
@@ -1194,10 +1168,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                 decoration: BoxDecoration(
                     color: cs.onSurface.withOpacity(0.04),
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(color: cs.onSurface.withOpacity(0.08))),
+                    border: Border.all(color: cs.cardLine)),
                 child: Column(children: [
                   Icon(Icons.people_outline,
-                      color: cs.onSurface.withOpacity(0.3), size: 40),
+                      color: cs.iconFaint, size: 40),
                   const SizedBox(height: 12),
                   Text(
                       'You have $_totalLeads total lead${_totalLeads != 1 ? 's' : ''}',
@@ -1208,7 +1182,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                   const SizedBox(height: 4),
                   Text('Select a business above to view its leads',
                       style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.4), fontSize: AppText.secondary)),
+                          color: cs.mutedInk, fontSize: AppText.secondary)),
                 ]),
               ),
             ],
@@ -1223,15 +1197,15 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     return Column(children: [
       const SizedBox(height: 8),
       Icon(Icons.storefront_outlined,
-          color: cs.onSurface.withOpacity(0.3), size: 48),
+          color: cs.iconFaint, size: 48),
       const SizedBox(height: 12),
       Text('No businesses yet',
           style:
-          TextStyle(color: cs.onSurface.withOpacity(0.6), fontSize: AppText.body)),
+          TextStyle(color: cs.mutedInk, fontSize: AppText.body)),
       const SizedBox(height: 4),
       Text('Tap "Add New" to list your first business',
           style:
-          TextStyle(color: cs.onSurface.withOpacity(0.4), fontSize: AppText.secondary)),
+          TextStyle(color: cs.mutedInk, fontSize: AppText.secondary)),
       const SizedBox(height: 8),
     ]);
   }
@@ -1275,7 +1249,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               : cs.onSurface.withOpacity(0.04),
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
-              color: isSelected ? cs.primary : cs.onSurface.withOpacity(0.08),
+              color: isSelected ? cs.primary : cs.cardLine,
               width: isSelected ? 1.5 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1286,7 +1260,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                   color: _tealContainer(context),
                   borderRadius: BorderRadius.circular(AppRadius.sm)),
               child: Icon(svcIcons[svcType] ?? Icons.storefront,
-                  color: _kTeal, size: 22),
+                  color: context.softBrand, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1300,7 +1274,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                               fontWeight: FontWeight.bold)),
                       Text('${_formatSlug(svcType)} • $locality',
                           style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.6),
+                              color: cs.mutedInk,
                               fontSize: AppText.secondary)),
                     ])),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -1365,19 +1339,14 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
+        decoration: LiftedBoxDecoration(
             color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: cs.onSurface.withOpacity(0.08)),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4))
-            ]),
+            border: Border.all(color: cs.cardLine),
+            lift: cs.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.storefront_outlined, color: _kTeal, size: 22),
+            Icon(Icons.storefront_outlined, color: context.softBrand, size: 22),
             const SizedBox(width: 10),
             Expanded(
                 child: Column(
@@ -1390,29 +1359,29 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                               fontWeight: FontWeight.bold)),
                       Text('Customers who showed interest in this business',
                           style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.4),
+                              color: cs.mutedInk,
                               fontSize: AppText.caption)),
                     ])),
           ]),
           const SizedBox(height: 16),
           if (_isLoadingLeads)
-            const Center(
+            Center(
                 child: Padding(
                     padding: EdgeInsets.all(20),
-                    child: CircularProgressIndicator(color: _kTeal)))
+                    child: CircularProgressIndicator(color: context.brand)))
           else if (_leads.isEmpty)
             Column(children: [
               const SizedBox(height: 8),
               Icon(Icons.people_outline,
-                  color: cs.onSurface.withOpacity(0.3), size: 40),
+                  color: cs.iconFaint, size: 40),
               const SizedBox(height: 12),
               Text('No leads yet',
                   style: TextStyle(
-                      color: cs.onSurface.withOpacity(0.6), fontSize: AppText.body)),
+                      color: cs.mutedInk, fontSize: AppText.body)),
               const SizedBox(height: 4),
               Text('When customers unlock your contact, they appear here',
                   style: TextStyle(
-                      color: cs.onSurface.withOpacity(0.4), fontSize: AppText.secondary),
+                      color: cs.mutedInk, fontSize: AppText.secondary),
                   textAlign: TextAlign.center),
               const SizedBox(height: 8),
             ])
@@ -1441,10 +1410,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       decoration: BoxDecoration(
           color: cs.onSurface.withOpacity(0.04),
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: cs.onSurface.withOpacity(0.08))),
+          border: Border.all(color: cs.cardLine)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.person_outline, color: _kTeal, size: 22),
+          Icon(Icons.person_outline, color: context.softBrand, size: 22),
           const SizedBox(width: 10),
           Expanded(
               child: Column(
@@ -1458,19 +1427,19 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                     const SizedBox(height: 4),
                     Row(children: [
                       Icon(Icons.calendar_today_outlined,
-                          color: cs.onSurface.withOpacity(0.4), size: 13),
+                          color: cs.iconFaint, size: 13),
                       const SizedBox(width: 4),
                       Text(dateStr,
                           style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.4),
+                              color: cs.mutedInk,
                               fontSize: AppText.caption)),
                       const SizedBox(width: 10),
                       Icon(Icons.access_time_outlined,
-                          color: cs.onSurface.withOpacity(0.4), size: 13),
+                          color: cs.iconFaint, size: 13),
                       const SizedBox(width: 4),
                       Text(timeStr,
                           style: TextStyle(
-                              color: cs.onSurface.withOpacity(0.4),
+                              color: cs.mutedInk,
                               fontSize: AppText.caption)),
                     ]),
                   ])),
@@ -1481,7 +1450,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: Icon(Icons.delete_outline,
-                    color: cs.onSurface.withOpacity(0.4), size: 20),
+                    color: cs.mutedInk, size: 20),
               ),
             ),
         ]),
@@ -1527,7 +1496,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                     ? 'Costs 1 credit to reveal contact'
                     : 'Watch an ad to earn credits first',
                 style: TextStyle(
-                    color: cs.onSurface.withOpacity(0.4), fontSize: AppText.caption),
+                    color: cs.mutedInk, fontSize: AppText.caption),
               )),
         ],
       ]),
@@ -1541,19 +1510,14 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-            color: cs.surface.withOpacity(0.1),
+        decoration: LiftedBoxDecoration(
+            color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: cs.onSurface.withOpacity(0.08)),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4))
-            ]),
+            border: Border.all(color: cs.cardLine),
+            lift: cs.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.history, color: _kTeal, size: 26),
+            Icon(Icons.history, color: context.softBrand, size: 26),
             const SizedBox(width: 10),
             Text('Transaction History',
                 style: TextStyle(
@@ -1564,17 +1528,17 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
           const SizedBox(height: 4),
           Text('Your credit activity',
               style: TextStyle(
-                  color: cs.onSurface.withOpacity(0.4), fontSize: AppText.secondary)),
+                  color: cs.mutedInk, fontSize: AppText.secondary)),
           const SizedBox(height: 16),
           if (_transactions.isEmpty)
             Column(children: [
               const SizedBox(height: 8),
               Icon(Icons.receipt_long_outlined,
-                  color: cs.onSurface.withOpacity(0.3), size: 40),
+                  color: cs.iconFaint, size: 40),
               const SizedBox(height: 12),
               Text('No transactions yet',
                   style: TextStyle(
-                      color: cs.onSurface.withOpacity(0.6), fontSize: AppText.body)),
+                      color: cs.mutedInk, fontSize: AppText.body)),
               const SizedBox(height: 8),
             ])
           else
@@ -1595,7 +1559,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     switch (type) {
       case 'unlock_contact':
         txIcon = Icons.lock_open_outlined;
-        txColor = _kTeal;
+        txColor = context.brand;
         txBg = _tealContainer(context);
         break;
       case 'ad_reward':
@@ -1611,7 +1575,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
         break;
       default:
         txIcon = Icons.swap_horiz;
-        txColor = cs.onSurface.withOpacity(0.6);
+        txColor = cs.mutedInk;
         txBg = cs.onSurface.withOpacity(0.08);
     }
 
@@ -1621,7 +1585,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       decoration: BoxDecoration(
           color: cs.onSurface.withOpacity(0.04),
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          border: Border.all(color: cs.onSurface.withOpacity(0.08))),
+          border: Border.all(color: cs.cardLine)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           padding: const EdgeInsets.all(10),
@@ -1642,33 +1606,33 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                   const SizedBox(height: 2),
                   Text(tx['subtitle'] as String,
                       style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.6), fontSize: AppText.secondary)),
+                          color: cs.mutedInk, fontSize: AppText.secondary)),
                   const SizedBox(height: 6),
                   Row(children: [
                     Icon(Icons.calendar_today_outlined,
-                        color: cs.onSurface.withOpacity(0.4), size: 12),
+                        color: cs.iconFaint, size: 12),
                     const SizedBox(width: 4),
                     Text(tx['date'] as String,
                         style: TextStyle(
-                            color: cs.onSurface.withOpacity(0.4), fontSize: AppText.caption)),
+                            color: cs.mutedInk, fontSize: AppText.caption)),
                     const SizedBox(width: 10),
                     Icon(Icons.access_time_outlined,
-                        color: cs.onSurface.withOpacity(0.4), size: 12),
+                        color: cs.iconFaint, size: 12),
                     const SizedBox(width: 4),
                     Text(tx['time'] as String,
                         style: TextStyle(
-                            color: cs.onSurface.withOpacity(0.4), fontSize: AppText.caption)),
+                            color: cs.mutedInk, fontSize: AppText.caption)),
                   ]),
                 ])),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(isCredit ? '+$amount' : '$amount',
               style: TextStyle(
-                  color: isCredit ? _kOrange : _kTeal,
+                  color: isCredit ? _kOrange : context.brand,
                   fontSize: AppText.heading,
                   fontWeight: FontWeight.bold)),
           Text(amount.abs() == 1 ? 'credit' : 'credits',
               style: TextStyle(
-                  color: isCredit ? _kOrange : _kTeal,
+                  color: isCredit ? _kOrange : context.brand,
                   fontSize: AppText.caption,
                   fontWeight: FontWeight.bold)),
         ]),
@@ -1685,12 +1649,12 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
             style: TextStyle(
                 color: cs.onSurface, fontWeight: FontWeight.bold)),
         content: Text('Are you sure you want to sign out?',
-            style: TextStyle(color: cs.onSurface.withOpacity(0.6))),
+            style: TextStyle(color: cs.mutedInk)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: Text('Cancel',
-                  style: TextStyle(color: cs.onSurface.withOpacity(0.6)))),
+                  style: TextStyle(color: cs.mutedInk))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Sign Out',

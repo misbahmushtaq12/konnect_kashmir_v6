@@ -272,12 +272,12 @@ void main() {
 
         // English is chosen: green border + tint; the others are quiet.
         final sel = _deco(tester, 0);
-        expect((sel.border! as Border).top.color, AppColors.accentFor(b));
+        expect((sel.border! as Border).top.color, cs.selectedLine);
         expect((sel.border! as Border).top.width, 1.5);
-        expect(sel.color, AppColors.accentFor(b).withValues(alpha: 0.10));
+        expect(sel.color, cs.selectedFill);
         for (final i in [1, 2]) {
           final d = _deco(tester, i);
-          expect((d.border! as Border).top.color, cs.onSurface.withValues(alpha: 0.08));
+          expect((d.border! as Border).top.color, cs.cardLine);
           expect((d.border! as Border).top.width, 1);
           expect(d.color, isNull);
         }
@@ -287,7 +287,7 @@ void main() {
         expect(_icon(tester, 0).color, AppColors.accentFor(b));
         for (final i in [1, 2]) {
           expect(_icon(tester, i).icon, Icons.radio_button_unchecked_rounded);
-          expect(_icon(tester, i).color, cs.onSurface.withValues(alpha: 0.55));
+          expect(_icon(tester, i).color, cs.iconFaint);
         }
       });
 
@@ -386,7 +386,8 @@ void main() {
       expect(locale.locale.languageCode, 'hi');
       expect(_icon(tester, 1).icon, Icons.check_circle_rounded);
       expect(_icon(tester, 0).icon, Icons.radio_button_unchecked_rounded);
-      expect((_deco(tester, 1).border! as Border).top.color, AppColors.primary);
+      expect((_deco(tester, 1).border! as Border).top.color,
+          AppTheme.light.colorScheme.selectedLine);
       // The first-run picker stays English while the app switches.
       expect(find.text('Choose your language'), findsOneWidget);
 

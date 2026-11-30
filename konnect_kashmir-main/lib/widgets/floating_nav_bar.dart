@@ -103,7 +103,9 @@ class FloatingNavBar extends StatelessWidget {
                 borderRadius: radius,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? 0.34 : 0.12),
+                    color: dark
+                        ? Colors.black.withValues(alpha: 0.34)
+                        : AppColors.primaryDark.withValues(alpha: 0.13),
                     blurRadius: 20,
                     offset: const Offset(0, 6),
                   ),
@@ -115,9 +117,9 @@ class FloatingNavBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   border: Border.all(
-                    color: (dark ? Colors.white : cs.onSurface).withValues(
-                      alpha: dark ? 0.13 : 0.09,
-                    ),
+                    color: dark
+                        ? Colors.white.withValues(alpha: 0.13)
+                        : cs.cardLine,
                   ),
                 ),
                 child: ClipRRect(
@@ -197,11 +199,11 @@ class _Slot extends StatelessWidget {
     final accent = dark ? AppColors.primaryLight : AppColors.primaryDark;
     final muted = cs.onSurface.withValues(alpha: dark ? 0.62 : 0.58);
     final color = selected ? accent : muted;
-    // The highlight fades in from the same hue (not from black), so the change
-    // is a clean fade.
-    final fill = context.brand.withValues(
-      alpha: selected ? (dark ? 0.26 : 0.16) : 0,
-    );
+    // The highlight (pale sage) fades in from the same hue, not from black, so
+    // the change is a clean fade.
+    final fill = selected
+        ? cs.selectedFill
+        : cs.selectedFill.withValues(alpha: 0);
 
     return Semantics(
       label: item.label,

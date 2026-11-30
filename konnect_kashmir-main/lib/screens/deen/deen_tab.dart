@@ -467,7 +467,7 @@ class _DeenTabState extends State<DeenTab> {
                       style: TextStyle(
                           fontSize: AppText.secondary,
                           height: 1.35,
-                          color: cs.onSurface.withValues(alpha: 0.7))),
+                          color: cs.mutedInk)),
                 ),
               ]),
         ),
@@ -537,7 +537,7 @@ class _DeenTabState extends State<DeenTab> {
 
   Widget _prayerCard() {
     final cs = Theme.of(context).colorScheme;
-    final muted = cs.onSurface.withValues(alpha: 0.65);
+    final muted = cs.mutedInk;
     final divider = cs.onSurface.withValues(alpha: 0.08);
     final l = context.l10n;
     final locale = Localizations.localeOf(context).toString();
@@ -597,7 +597,7 @@ class _DeenTabState extends State<DeenTab> {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Row(children: [
             Icon(Icons.mosque_rounded,
-                size: 22, color: context.brand),
+                size: 22, color: context.softBrand),
             const SizedBox(width: 8),
             Expanded(
               child: FittedBox(
@@ -624,7 +624,7 @@ class _DeenTabState extends State<DeenTab> {
             ),
             const SizedBox(width: 6),
             Icon(Icons.calendar_month_outlined,
-                size: 18, color: context.brand),
+                size: 18, color: context.softBrand),
           ]),
         ),
         const SizedBox(height: 10),
@@ -685,7 +685,7 @@ class _DeenTabState extends State<DeenTab> {
                     if (place != null)
                       Row(children: [
                         Icon(Icons.location_on_rounded,
-                            size: 13, color: context.brand),
+                            size: 13, color: context.softBrand),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(place,
@@ -717,7 +717,7 @@ class _DeenTabState extends State<DeenTab> {
                       ? Icons.notifications_active_rounded
                       : Icons.notifications_none_rounded,
                   size: 22,
-                  color: context.brand),
+                  color: _alarmsOn ? context.brand : context.softBrand),
             ),
           ),
           // The prayer settings (madhhab and calculation method).
@@ -728,7 +728,7 @@ class _DeenTabState extends State<DeenTab> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.tune_rounded,
-                    size: 18, color: context.brand),
+                    size: 18, color: context.softBrand),
                 const SizedBox(width: 4),
                 Text(l.filterLabel,
                     style: TextStyle(
@@ -795,10 +795,11 @@ class _DeenTabState extends State<DeenTab> {
             border: Border.all(
                 color: next
                     ? AppColors.sageLine
-                    : cs.onSurface.withValues(alpha: 0.10)),
+                    : cs.cardLine),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(_prayerIcons[i], size: 23, color: context.brand),
+            Icon(_prayerIcons[i],
+                size: 23, color: next ? context.brand : cs.iconSoft),
             const SizedBox(height: 7),
             fitted(
                 name,
@@ -847,7 +848,7 @@ class _DeenTabState extends State<DeenTab> {
       padding: const EdgeInsets.all(20),
       child: Column(children: [
         Icon(Icons.location_off_outlined,
-            size: 40, color: cs.onSurface.withValues(alpha: 0.45)),
+            size: 40, color: cs.iconFaint),
         const SizedBox(height: 12),
         Text(msg, textAlign: TextAlign.center),
         const SizedBox(height: 14),
@@ -860,20 +861,6 @@ class _DeenTabState extends State<DeenTab> {
     );
   }
 
-  /// Sage behind the Quran stand, deepening to forest under the words.
-  static const LinearGradient _quranGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [AppColors.sageDeep, AppColors.primary, AppColors.primaryDark],
-    stops: [0.0, 0.5, 1.0],
-  );
-
-  /// The gradient of the app's feature cards (the credit balance uses it too).
-  static const LinearGradient _brandGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [AppColors.primary, AppColors.primaryDark],
-  );
 
   /// The Qibla card: a small live compass and the Qibla angle. Tapping it opens
   /// the full compass in a sheet.
@@ -893,7 +880,7 @@ class _DeenTabState extends State<DeenTab> {
       child: _PressCard(
         key: const ValueKey('deen-qibla'),
         onTap: _openCompass,
-        gradient: _brandGradient,
+        gradient: AppGradients.feature,
         padding: EdgeInsets.symmetric(horizontal: gap, vertical: 10),
         // Only this part rebuilds as the compass turns.
         child: ValueListenableBuilder<double?>(
@@ -1020,7 +1007,7 @@ class _DeenTabState extends State<DeenTab> {
         child: Text(l.deenQiblaAngle(qibla.toStringAsFixed(1)),
             style: TextStyle(
                 fontSize: AppText.secondary,
-                color: cs.onSurface.withValues(alpha: 0.7))),
+                color: cs.mutedInk)),
       ),
       const SizedBox(height: 14),
       // Only this part rebuilds as the compass turns.
@@ -1053,7 +1040,7 @@ class _DeenTabState extends State<DeenTab> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontSize: AppText.secondary,
-                      color: cs.onSurface.withValues(alpha: 0.65)))
+                      color: cs.mutedInk))
             else ...[
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
@@ -1072,7 +1059,7 @@ class _DeenTabState extends State<DeenTab> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontSize: AppText.caption,
-                      color: cs.onSurface.withValues(alpha: 0.6))),
+                      color: cs.mutedInk)),
             ],
           ]);
         },
@@ -1092,7 +1079,7 @@ class _DeenTabState extends State<DeenTab> {
               constraints: const BoxConstraints(minHeight: 32),
               child:
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(icon, color: context.brand, size: 20),
+                Icon(icon, color: context.softBrand, size: 20),
                 const SizedBox(width: 7),
                 Flexible(
                   child: FittedBox(
@@ -1143,7 +1130,7 @@ class _DeenTabState extends State<DeenTab> {
     return _PressCard(
       key: const ValueKey('deen-quran-banner'),
       onTap: open,
-      gradient: _quranGradient,
+      gradient: AppGradients.sageToForest,
       padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
       child: Row(children: [
         ExcludeSemantics(child: DeenQuranArt(width: narrow ? 64 : 86)),
@@ -1221,13 +1208,15 @@ class _PressCardState extends State<_PressCard> {
         child: Container(
           padding: widget.padding,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
+          decoration: LiftedBoxDecoration(
             borderRadius: radius,
-            // As the screen's other cards look: see-through, a fine line, no shadow.
+            // As the screen's other cards look: see-through, a fine line and a
+            // soft lift.
+            lift: cs.cardShadow,
             color: widget.gradient == null ? AppColors.seeThrough(cs) : null,
             gradient: widget.gradient,
             border: widget.gradient == null
-                ? Border.all(color: cs.onSurface.withValues(alpha: 0.08))
+                ? Border.all(color: cs.cardLine)
                 : null,
           ),
           child: widget.child,
@@ -1525,7 +1514,7 @@ class _PrayerSettingsSheetState extends State<_PrayerSettingsSheet> {
           Text(jafari ? l.prayerSettingsJafariNote : l.prayerSettingsInfo,
               style: TextStyle(
                   fontSize: AppText.caption,
-                  color: cs.onSurface.withValues(alpha: 0.6))),
+                  color: cs.mutedInk)),
           const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,

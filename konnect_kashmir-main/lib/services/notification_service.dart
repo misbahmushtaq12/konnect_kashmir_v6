@@ -32,7 +32,7 @@ Future<void> _showLocal(RemoteMessage m) async {
         importance: Importance.high,
         priority: Priority.high,
         icon: '@drawable/ic_notification',
-        color: const Color(0xFF2F6A4C),
+        color: const Color(0xFF1F5A41),
         // The full-colour app icon beside the text (the small icon must be one colour).
         largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       ),

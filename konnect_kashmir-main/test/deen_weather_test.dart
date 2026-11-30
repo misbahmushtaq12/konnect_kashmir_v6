@@ -793,7 +793,7 @@ void main() {
       final ink = tester.widget<Ink>(find.byType(Ink));
       final border = (ink.decoration! as BoxDecoration).border! as Border;
       expect(border.top.color,
-          AppTheme.light.colorScheme.onSurface.withValues(alpha: 0.08));
+          AppTheme.light.colorScheme.cardLine);
     });
 
     testWidgets('mild air has no "Feels like" line; a cold windy day has one', (tester) async {

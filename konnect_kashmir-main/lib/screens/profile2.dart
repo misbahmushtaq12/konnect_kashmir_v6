@@ -50,10 +50,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                    color: AppColors.primaryLight.withValues(alpha: 0.15),
+                    color: context.brand.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(AppRadius.sm)),
-                child: const Icon(Icons.edit_outlined,
-                    color: AppColors.primaryLight, size: 24),
+                child: Icon(Icons.edit_outlined,
+                    color: context.softBrand, size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -68,14 +68,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 2),
                       Text('Update your display name',
                           style: TextStyle(
-                              color: cs.onSurface.withValues(alpha: 0.5),
+                              color: cs.mutedInk,
                               fontSize: AppText.secondary)),
                     ]),
               ),
               GestureDetector(
                   onTap: () => Navigator.pop(ctx),
                   child: Icon(Icons.close,
-                      color: cs.onSurface.withValues(alpha: 0.45), size: 22)),
+                      color: cs.mutedInk, size: 22)),
             ]),
             const SizedBox(height: 24),
             Text('Display Name',
@@ -92,9 +92,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: InputDecoration(
                 hintText: 'Enter your name',
                 hintStyle:
-                TextStyle(color: cs.onSurface.withValues(alpha: 0.4)),
+                TextStyle(color: cs.mutedInk),
                 prefixIcon: Icon(Icons.person_outline,
-                    color: cs.onSurface.withValues(alpha: 0.5)),
+                    color: cs.iconFaint),
                 filled: true,
                 fillColor: cs.onSurface.withValues(alpha: 0.06),
                 border: OutlineInputBorder(
@@ -103,12 +103,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     borderSide: BorderSide(
-                        color: cs.onSurface.withValues(alpha: 0.1))),
-                focusedBorder: const OutlineInputBorder(
+                        color: cs.cardLine)),
+                focusedBorder: OutlineInputBorder(
                     borderRadius:
                     BorderRadius.all(Radius.circular(AppRadius.md)),
                     borderSide: BorderSide(
-                        color: AppColors.primaryLight, width: 2)),
+                        color: context.brand, width: 2)),
               ),
             ),
             const SizedBox(height: 24),
@@ -174,13 +174,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: cs.onSurface, fontWeight: FontWeight.bold)),
         content: Text('Are you sure you want to sign out?',
             style:
-            TextStyle(color: cs.onSurface.withValues(alpha: 0.6))),
+            TextStyle(color: cs.mutedInk)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text('Cancel',
                 style: TextStyle(
-                    color: cs.onSurface.withValues(alpha: 0.6))),
+                    color: cs.mutedInk)),
           ),
           TextButton(
             onPressed: () async {
@@ -241,14 +241,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 2),
                       Text("We're sorry to see you go",
                           style: TextStyle(
-                              color: cs.onSurface.withValues(alpha: 0.5),
+                              color: cs.mutedInk,
                               fontSize: AppText.secondary)),
                     ]),
               ),
               GestureDetector(
                   onTap: () => Navigator.pop(ctx),
                   child: Icon(Icons.close,
-                      color: cs.onSurface.withValues(alpha: 0.45),
+                      color: cs.mutedInk,
                       size: 22)),
             ]),
             const SizedBox(height: 20),
@@ -284,7 +284,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'To request deletion, please contact us. Our team will process '
                           'your request within 7 business days.',
                       style: TextStyle(
-                          color: cs.onSurface.withValues(alpha: 0.65),
+                          color: cs.mutedInk,
                           fontSize: AppText.secondary,
                           height: 1.6),
                     ),
@@ -351,15 +351,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         color: cs.onSurface.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
-            color: AppColors.primaryLight.withValues(alpha: 0.3)),
+            color: context.brand.withValues(alpha: 0.3)),
       ),
       child: Row(children: [
         Container(
           padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-              color: AppColors.primaryLight.withValues(alpha: 0.12),
+              color: context.brand.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(AppRadius.sm)),
-          child: Icon(icon, color: AppColors.primaryLight, size: 20),
+          child: Icon(icon, color: context.softBrand, size: 20),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -373,11 +373,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(subtitle,
-                      style: const TextStyle(
-                          color: AppColors.primaryLight, fontSize: AppText.secondary)),
+                      style: TextStyle(
+                          color: context.brand, fontSize: AppText.secondary)),
                 ])),
         Icon(Icons.arrow_forward_ios_rounded,
-            color: AppColors.primaryLight.withValues(alpha: 0.6), size: 14),
+            color: cs.iconFaint, size: 14),
       ]),
     );
   }
@@ -428,7 +428,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: cs.onSurface.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           border: Border.all(
-                              color: cs.onSurface.withValues(alpha: 0.1)),
+                              color: cs.cardLine),
                         ),
                         child: Icon(Icons.arrow_back_ios_new_rounded,
                             color: cs.onSurface, size: 18),
@@ -458,11 +458,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         shape: BoxShape.circle,
                         color: AppColors.primaryDark,
                         border: Border.all(
-                            color: AppColors.primaryLight,
+                            color: AppColors.sage,
                             width: 2.5),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryLight
+                            color: AppColors.primaryDark
                                 .withValues(alpha: 0.25),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
@@ -472,12 +472,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Center(
                         child: initials.isNotEmpty
                             ? Text(initials,
-                            style: const TextStyle(
-                                color: AppColors.primaryLight,
+                            style: TextStyle(
+                                color: AppColors.darkText,
                                 fontSize: 36,
                                 fontWeight: FontWeight.bold))
-                            : const Icon(Icons.person_rounded,
-                            color: AppColors.primaryLight, size: 52),
+                            : Icon(Icons.person_rounded,
+                            color: AppColors.darkText, size: 52),
                       ),
                     ),
                     // Edit badge
@@ -486,7 +486,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryLight,
+                          color: AppColors.primary,
                           shape: BoxShape.circle,
                           border: Border.all(
                               color: AppColors.baseBg(theme),
@@ -517,16 +517,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight.withValues(alpha: 0.12),
+                      color: context.brand.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(
                           color:
-                          AppColors.primaryLight.withValues(alpha: 0.3)),
+                          context.brand.withValues(alpha: 0.3)),
                     ),
                     child: Text(
                       userEmail,
-                      style: const TextStyle(
-                          color: AppColors.primaryLight,
+                      style: TextStyle(
+                          color: context.brand,
                           fontSize: AppText.secondary,
                           fontWeight: FontWeight.w500),
                     ),
@@ -544,8 +544,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       cs: cs,
                       isDark: isDark,
                       icon: Icons.edit_outlined,
-                      iconBg: AppColors.primaryLight.withValues(alpha: 0.15),
-                      iconColor: AppColors.primaryLight,
+                      iconBg: context.brand.withValues(alpha: 0.15),
+                      iconColor: context.brand,
                       title: 'Edit Profile',
                       subtitle: 'Update your display name',
                       onTap: _showEditProfileDialog,
@@ -588,7 +588,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(
                   '© 2026 Media Mosiac (OPC) Pvt. Ltd.',
                   style: TextStyle(
-                      color: cs.onSurface.withValues(alpha: 0.3),
+                      color: cs.mutedInk,
                       fontSize: AppText.caption),
                 ),
                 const SizedBox(height: 32),
@@ -619,21 +619,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Container(
           padding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          decoration: BoxDecoration(
-            color: isDark
-                ? cs.onSurface.withValues(alpha: 0.04)
-                : cs.surface,
+          decoration: LiftedBoxDecoration(
+            color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
-            boxShadow: isDark
-                ? []
-                : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: cs.cardLine),
+            lift: cs.cardShadow,
           ),
           child: Row(children: [
             Container(
@@ -655,11 +645,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 2),
                       Text(subtitle,
                           style: TextStyle(
-                              color: cs.onSurface.withValues(alpha: 0.45),
+                              color: cs.mutedInk,
                               fontSize: AppText.caption)),
                     ])),
             Icon(Icons.chevron_right_rounded,
-                color: cs.onSurface.withValues(alpha: 0.3), size: 22),
+                color: cs.iconFaint, size: 22),
           ]),
         ),
       ),

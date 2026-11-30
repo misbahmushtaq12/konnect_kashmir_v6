@@ -60,7 +60,7 @@ class ErrorRetry extends StatelessWidget {
             child: Icon(
               offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
               size: 40,
-              color: context.brand,
+              color: context.softBrand,
             ),
           ),
           const SizedBox(height: 18),
@@ -77,7 +77,7 @@ class ErrorRetry extends StatelessWidget {
                 : context.l10n.tryAgainMoment,
             textAlign: TextAlign.center,
             style: TextStyle(
-                color: cs.onSurface.withValues(alpha: 0.7),
+                color: cs.mutedInk,
                 fontSize: AppText.body,
                 height: 1.4),
           ),

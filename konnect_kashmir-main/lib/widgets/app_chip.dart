@@ -30,8 +30,8 @@ class AppChip extends StatelessWidget {
     final Color bg;
     switch (tone) {
       case ChipTone.neutral:
-        fg = cs.onSurface.withValues(alpha: 0.78);
-        bg = cs.onSurface.withValues(alpha: 0.07);
+        fg = cs.bodyInk;
+        bg = cs.iconSoft.withValues(alpha: 0.11);
       case ChipTone.primary:
         fg = context.brand;
         bg = context.brand.withValues(alpha: 0.15);

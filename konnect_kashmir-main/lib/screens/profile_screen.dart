@@ -192,13 +192,14 @@ class _ProfileCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: cs.primary.withOpacity(0.35),
           width: 1.2,
         ),
+        lift: cs.cardShadow,
       ),
       clipBehavior: Clip.hardEdge,
       child: Stack(
@@ -242,7 +243,7 @@ class _ProfileCard extends StatelessWidget {
                   ),
                   child: Icon(
                     Icons.person_outline_rounded,
-                    color: cs.primary,
+                    color: cs.iconSoft,
                     size: iconSize * 0.5,
                   ),
                 ),
@@ -266,7 +267,7 @@ class _ProfileCard extends StatelessWidget {
                   context.l10n.enterNameToContinue,
                   style: TextStyle(
                     fontSize: subtitleSize,
-                    color: cs.onSurface.withOpacity(0.55),
+                    color: cs.mutedInk,
                     height: 1.45,
                   ),
                   textAlign: TextAlign.center,
@@ -317,7 +318,7 @@ class _ProfileCard extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: context.l10n.enterFullName,
                     hintStyle: TextStyle(
-                      color: cs.onSurface.withOpacity(0.35),
+                      color: cs.mutedInk,
                       fontSize: AppText.body,
                       fontWeight: FontWeight.normal,
                     ),
@@ -362,7 +363,7 @@ class _ProfileCard extends StatelessWidget {
                     context.l10n.visibleToVendors,
                     style: TextStyle(
                       fontSize: AppText.caption,
-                      color: cs.onSurface.withOpacity(0.4),
+                      color: cs.mutedInk,
                     ),
                   ),
                 ),

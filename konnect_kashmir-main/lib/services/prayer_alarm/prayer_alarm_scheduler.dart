@@ -143,7 +143,7 @@ class LocalAlarmScheduler implements AlarmScheduler {
       sound: const RawResourceAndroidNotificationSound(kPrayerSoundAndroid),
       category: AndroidNotificationCategory.reminder,
       icon: '@drawable/ic_notification',
-      color: const Color(0xFF2F6A4C),
+      color: const Color(0xFF1F5A41),
       styleInformation: BigTextStyleInformation(body),
     ),
     iOS: const DarwinNotificationDetails(

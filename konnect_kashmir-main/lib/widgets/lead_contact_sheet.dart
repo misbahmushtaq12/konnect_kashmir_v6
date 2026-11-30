@@ -19,7 +19,7 @@ Future<void> showLeadContactSheet(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
-              Icon(Icons.phone_outlined, color: green, size: 28),
+              Icon(Icons.phone_outlined, color: context.softBrand, size: 28),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -32,14 +32,14 @@ Future<void> showLeadContactSheet(
                               fontWeight: FontWeight.bold)),
                       Text('Contact information for $name',
                           style: TextStyle(
-                              color: cs.onSurface.withValues(alpha: 0.7),
+                              color: cs.mutedInk,
                               fontSize: AppText.secondary)),
                     ]),
               ),
               GestureDetector(
                 onTap: () => Navigator.pop(ctx),
                 child: Icon(Icons.close,
-                    color: cs.onSurface.withValues(alpha: 0.66)),
+                    color: cs.mutedInk),
               ),
             ]),
             const SizedBox(height: 28),
@@ -50,7 +50,7 @@ Future<void> showLeadContactSheet(
                   color: green.withValues(alpha: 0.15),
                   shape: BoxShape.circle),
               child:
-                  Icon(Icons.person_outline, color: green, size: 40),
+                  Icon(Icons.person_outline, color: context.softBrand, size: 40),
             ),
             const SizedBox(height: 14),
             Text(name,
@@ -69,7 +69,7 @@ Future<void> showLeadContactSheet(
                         letterSpacing: 1.5))
                 : Text(context.l10n.phoneNotAvailable,
                     style: TextStyle(
-                        color: cs.onSurface.withValues(alpha: 0.66),
+                        color: cs.mutedInk,
                         fontSize: AppText.body)),
             const SizedBox(height: 26),
             if (phone.isNotEmpty)

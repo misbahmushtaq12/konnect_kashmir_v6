@@ -8,10 +8,11 @@ import '../../widgets/share_business_button.dart';
 /// The pieces of the My Business dashboard. They only draw what they are given.
 
 /// The card colour and line the dashboard's cards share.
-BoxDecoration dashboardCard(ColorScheme cs) => BoxDecoration(
+BoxDecoration dashboardCard(ColorScheme cs) => LiftedBoxDecoration(
       color: AppColors.solid(cs).withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      border: Border.all(color: cs.onSurface.withValues(alpha: 0.10)),
+      border: Border.all(color: cs.cardLine),
+      lift: cs.cardShadow,
     );
 
 /// A row of buttons to move between businesses, for an owner with more than
@@ -100,7 +101,7 @@ class SelectablePill extends StatelessWidget {
           side: BorderSide(
               color: selected
                   ? AppColors.primary
-                  : cs.onSurface.withValues(alpha: 0.14)),
+                  : cs.cardLine),
         ),
         child: InkWell(
           customBorder: const StadiumBorder(),
@@ -178,13 +179,10 @@ class BusinessHero extends StatelessWidget {
     final soft = Colors.white.withValues(alpha: 0.86);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.primaryDark],
-        ),
+        gradient: AppGradients.feature,
+        lift: Theme.of(context).colorScheme.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,7 +355,7 @@ class StatRow extends StatelessWidget {
                                 fontSize: AppText.caption,
                                 height: 1.2,
                                 color:
-                                    cs.onSurface.withValues(alpha: 0.7))),
+                                    cs.mutedInk)),
                       ],
                     ),
                   ),

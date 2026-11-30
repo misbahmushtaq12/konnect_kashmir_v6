@@ -102,7 +102,7 @@ class _AudioScreenState extends State<AudioScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
               Icon(Icons.record_voice_over_rounded,
-                  color: context.brand),
+                  color: context.softBrand),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -111,7 +111,7 @@ class _AudioScreenState extends State<AudioScreen> {
                       Text(context.l10n.deenReciter,
                           style: TextStyle(
                               fontSize: AppText.caption,
-                              color: cs.onSurface.withValues(alpha: 0.6))),
+                              color: cs.mutedInk)),
                       Text(_c.currentReciter.name,
                           style: const TextStyle(
                               fontWeight: FontWeight.w700,
@@ -119,7 +119,7 @@ class _AudioScreenState extends State<AudioScreen> {
                     ]),
               ),
               Icon(Icons.expand_more_rounded,
-                  color: cs.onSurface.withValues(alpha: 0.5)),
+                  color: cs.iconFaint),
             ]),
           ),
         ),
@@ -217,7 +217,7 @@ class MiniPlayer extends StatelessWidget {
     final bg = isDark
         ? Color.alphaBlend(context.brand.withValues(alpha: 0.07), AppColors.darkSurface)
         : Colors.white;
-    final muted = cs.onSurface.withValues(alpha: 0.62);
+    final muted = cs.mutedInk;
     final playing = c.playing;
 
     return SafeArea(
@@ -232,7 +232,7 @@ class MiniPlayer extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
+            border: Border.all(color: cs.cardLine),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [

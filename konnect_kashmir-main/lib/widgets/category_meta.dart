@@ -3,30 +3,42 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Icon + color for each service category slug.
 /// Shared so Home, Search and Dashboard all show the same icons.
+///
+/// The colours are calm, earthy ones that sit with the forest-and-ivory theme:
+/// different enough to tell services apart at a glance, none of them loud.
 class CategoryMeta {
   final IconData icon;
   final Color color;
   const CategoryMeta(this.icon, this.color);
 
+  /// [color] as it is painted as an icon or letters on [brightness]'s cards:
+  /// the earthy tones are lifted a little on the dark ones.
+  Color inkOn(Brightness brightness) => ink(color, brightness);
+
+  static Color ink(Color color, Brightness brightness) =>
+      brightness == Brightness.dark
+          ? Color.lerp(color, const Color(0xFFFFFFFF), 0.25)!
+          : color;
+
   /// Default common icon & brand color when a category has no specific icon.
   static const CategoryMeta fallback = CategoryMeta(
     Icons.category_rounded,
-    Color(0xFF4F8765),
+    Color(0xFF44755A),
   );
 
   static const List<Color> _palette = [
-    Color(0xFF4F8765), // Forest
-    Color(0xFF43A857), // Green
-    Color(0xFF29A3E0), // Sky Blue
-    Color(0xFFE0652E), // Orange
-    Color(0xFF9B59D0), // Purple
-    Color(0xFFF2B01E), // Amber
-    Color(0xFF7A9474), // Sage
-    Color(0xFFE8508C), // Pink
-    Color(0xFF4A5FC1), // Indigo
-    Color(0xFFC07B3E), // Brown/Wood
-    Color(0xFF6C63D9), // Violet
-    Color(0xFF5F7D95), // Slate
+    Color(0xFF44755A), // Forest
+    Color(0xFF5E8A4F), // Green
+    Color(0xFF4F7896), // Sky Blue
+    Color(0xFFB4663E), // Orange
+    Color(0xFF80628A), // Purple
+    Color(0xFFA67F34), // Amber
+    Color(0xFF6E8B6C), // Sage
+    Color(0xFFA85F74), // Pink
+    Color(0xFF5D6C94), // Indigo
+    Color(0xFF936C46), // Brown/Wood
+    Color(0xFF736C90), // Violet
+    Color(0xFF62737F), // Slate
   ];
 
   /// Generates a consistent, harmonious palette color for new categories.
@@ -282,66 +294,66 @@ class CategoryMeta {
   };
 
   static const Map<String, CategoryMeta> _map = {
-    'all': CategoryMeta(Icons.grid_view_rounded, Color(0xFF43A857)),
-    'home_services': CategoryMeta(Icons.home_repair_service, Color(0xFFC07B3E)),
-    'electrician': CategoryMeta(Icons.bolt, Color(0xFFF2B01E)),
-    'plumber': CategoryMeta(Icons.plumbing, Color(0xFF29A3E0)),
-    'carpenter': CategoryMeta(Icons.handyman, Color(0xFFE0652E)),
-    'painter': CategoryMeta(Icons.format_paint, Color(0xFF9B59D0)),
-    'mason_dasil': CategoryMeta(Icons.foundation, Color(0xFF5F7D95)),
-    'labour': CategoryMeta(Icons.engineering, Color(0xFF5F7D95)),
-    'gardener': CategoryMeta(Icons.park, Color(0xFF43A857)),
-    'tailor': CategoryMeta(Icons.content_cut, Color(0xFF4A5FC1)),
-    'cleaner': CategoryMeta(Icons.cleaning_services, Color(0xFF7A9474)),
-    'home_tutor': CategoryMeta(Icons.school, Color(0xFF4F8765)),
-    'professional_instructor': CategoryMeta(Icons.badge, Color(0xFFE8508C)),
-    'education_consultant': CategoryMeta(Icons.menu_book, Color(0xFF3F8EDB)),
-    'pharmacy': CategoryMeta(Icons.medical_services, Color(0xFFD64545)),
-    'psychiatrist_therapist': CategoryMeta(Icons.psychology, Color(0xFF9B59D0)),
-    'physiotherapist': CategoryMeta(Icons.monitor_heart, Color(0xFF43A857)),
-    'laptop_mobile_repair': CategoryMeta(Icons.devices, Color(0xFF5F7D95)),
-    'appliance_repair': CategoryMeta(Icons.local_laundry_service, Color(0xFF7A9474)),
-    'laundry': CategoryMeta(Icons.checkroom, Color(0xFF4A5FC1)),
-    'food_beverages': CategoryMeta(Icons.restaurant, Color(0xFFE0652E)),
-    'mechanic': CategoryMeta(Icons.car_repair, Color(0xFF29A3E0)),
-    'driver': CategoryMeta(Icons.directions_car, Color(0xFF3F8EDB)),
-    'car_rental': CategoryMeta(Icons.vpn_key, Color(0xFF6C63D9)),
-    'car_detailing': CategoryMeta(Icons.local_car_wash, Color(0xFF7A9474)),
-    'Furniture & Fixture': CategoryMeta(Icons.chair, Color(0xFFC07B3E)),
-    'architect': CategoryMeta(Icons.architecture, Color(0xFF5F7D95)),
-    'lawyer': CategoryMeta(Icons.balance, Color(0xFF4A5FC1)),
-    'chartered_accountant': CategoryMeta(Icons.calculate, Color(0xFF4F8765)),
-    'property_dealer': CategoryMeta(Icons.real_estate_agent, Color(0xFF43A857)),
-    'buliders_developers': CategoryMeta(Icons.construction, Color(0xFFF2B01E)),
-    'insurance_agent': CategoryMeta(Icons.shield, Color(0xFFE8508C)),
-    'designer': CategoryMeta(Icons.draw, Color(0xFF6C63D9)),
-    'web_mobile': CategoryMeta(Icons.code, Color(0xFF3F8EDB)),
-    'kashmiri_art_artisans': CategoryMeta(Icons.handshake, Color(0xFF9B59D0)),
-    'copperware': CategoryMeta(Icons.kitchen, Color(0xFFD64545)),
-    'steel_iron_works': CategoryMeta(Icons.hardware, Color(0xFF5F7D95)),
-    'Transport_cargo': CategoryMeta(Icons.local_shipping, Color(0xFFD64545)),
-    'courier_cargo_services': CategoryMeta(Icons.inventory_2, Color(0xFFE0652E)),
-    'wedding': CategoryMeta(Icons.favorite, Color(0xFFE8508C)),
-    'middleman_manzimyor': CategoryMeta(Icons.volunteer_activism, Color(0xFF43A857)),
-    'photography': CategoryMeta(Icons.camera_alt, Color(0xFFF08A3C)),
-    'tent': CategoryMeta(Icons.festival, Color(0xFF9B59D0)),
-    'catering': CategoryMeta(Icons.restaurant_menu, Color(0xFFC07B3E)),
-    'bakery': CategoryMeta(Icons.cake, Color(0xFFF2B01E)),
-    'mehndi_artist': CategoryMeta(Icons.pan_tool, Color(0xFFD64545)),
-    'makeup_artist': CategoryMeta(Icons.palette, Color(0xFFE8508C)),
-    'custom_gifting': CategoryMeta(Icons.card_giftcard, Color(0xFF7A9474)),
-    'tour_travels': CategoryMeta(Icons.public, Color(0xFF3F8EDB)),
-    'hijama': CategoryMeta(Icons.water_drop, Color(0xFFD64545)),
-    'advertisement_hoardings': CategoryMeta(Icons.campaign, Color(0xFFF08A3C)),
-    'hajj_umrah': CategoryMeta(Icons.flight_takeoff, Color(0xFF43A857)),
-    'pet_care': CategoryMeta(Icons.pets, Color(0xFFF2B01E)),
-    'cctv_security': CategoryMeta(Icons.videocam, Color(0xFF5F7D95)),
-    'solar_installer': CategoryMeta(Icons.solar_power, Color(0xFFF2B01E)),
-    'scrap_dealer': CategoryMeta(Icons.recycling, Color(0xFF43A857)),
-    'sales_marketing': CategoryMeta(Icons.work, Color(0xFF6C63D9)),
-    'musician': CategoryMeta(Icons.music_note, Color(0xFF9B59D0)),
-    'other': CategoryMeta(Icons.more_horiz, Color(0xFF8A9A98)),
-    'instagram-shops': CategoryMeta(_instagram, Color(0xFFE8508C)),
+    'all': CategoryMeta(Icons.grid_view_rounded, Color(0xFF5E8A4F)),
+    'home_services': CategoryMeta(Icons.home_repair_service, Color(0xFF936C46)),
+    'electrician': CategoryMeta(Icons.bolt, Color(0xFFA67F34)),
+    'plumber': CategoryMeta(Icons.plumbing, Color(0xFF4F7896)),
+    'carpenter': CategoryMeta(Icons.handyman, Color(0xFFB4663E)),
+    'painter': CategoryMeta(Icons.format_paint, Color(0xFF80628A)),
+    'mason_dasil': CategoryMeta(Icons.foundation, Color(0xFF62737F)),
+    'labour': CategoryMeta(Icons.engineering, Color(0xFF62737F)),
+    'gardener': CategoryMeta(Icons.park, Color(0xFF5E8A4F)),
+    'tailor': CategoryMeta(Icons.content_cut, Color(0xFF5D6C94)),
+    'cleaner': CategoryMeta(Icons.cleaning_services, Color(0xFF6E8B6C)),
+    'home_tutor': CategoryMeta(Icons.school, Color(0xFF44755A)),
+    'professional_instructor': CategoryMeta(Icons.badge, Color(0xFFA85F74)),
+    'education_consultant': CategoryMeta(Icons.menu_book, Color(0xFF53739B)),
+    'pharmacy': CategoryMeta(Icons.medical_services, Color(0xFFA8574F)),
+    'psychiatrist_therapist': CategoryMeta(Icons.psychology, Color(0xFF80628A)),
+    'physiotherapist': CategoryMeta(Icons.monitor_heart, Color(0xFF5E8A4F)),
+    'laptop_mobile_repair': CategoryMeta(Icons.devices, Color(0xFF62737F)),
+    'appliance_repair': CategoryMeta(Icons.local_laundry_service, Color(0xFF6E8B6C)),
+    'laundry': CategoryMeta(Icons.checkroom, Color(0xFF5D6C94)),
+    'food_beverages': CategoryMeta(Icons.restaurant, Color(0xFFB4663E)),
+    'mechanic': CategoryMeta(Icons.car_repair, Color(0xFF4F7896)),
+    'driver': CategoryMeta(Icons.directions_car, Color(0xFF53739B)),
+    'car_rental': CategoryMeta(Icons.vpn_key, Color(0xFF736C90)),
+    'car_detailing': CategoryMeta(Icons.local_car_wash, Color(0xFF6E8B6C)),
+    'Furniture & Fixture': CategoryMeta(Icons.chair, Color(0xFF936C46)),
+    'architect': CategoryMeta(Icons.architecture, Color(0xFF62737F)),
+    'lawyer': CategoryMeta(Icons.balance, Color(0xFF5D6C94)),
+    'chartered_accountant': CategoryMeta(Icons.calculate, Color(0xFF44755A)),
+    'property_dealer': CategoryMeta(Icons.real_estate_agent, Color(0xFF5E8A4F)),
+    'buliders_developers': CategoryMeta(Icons.construction, Color(0xFFA67F34)),
+    'insurance_agent': CategoryMeta(Icons.shield, Color(0xFFA85F74)),
+    'designer': CategoryMeta(Icons.draw, Color(0xFF736C90)),
+    'web_mobile': CategoryMeta(Icons.code, Color(0xFF53739B)),
+    'kashmiri_art_artisans': CategoryMeta(Icons.handshake, Color(0xFF80628A)),
+    'copperware': CategoryMeta(Icons.kitchen, Color(0xFFA8574F)),
+    'steel_iron_works': CategoryMeta(Icons.hardware, Color(0xFF62737F)),
+    'Transport_cargo': CategoryMeta(Icons.local_shipping, Color(0xFFA8574F)),
+    'courier_cargo_services': CategoryMeta(Icons.inventory_2, Color(0xFFB4663E)),
+    'wedding': CategoryMeta(Icons.favorite, Color(0xFFA85F74)),
+    'middleman_manzimyor': CategoryMeta(Icons.volunteer_activism, Color(0xFF5E8A4F)),
+    'photography': CategoryMeta(Icons.camera_alt, Color(0xFFB07440)),
+    'tent': CategoryMeta(Icons.festival, Color(0xFF80628A)),
+    'catering': CategoryMeta(Icons.restaurant_menu, Color(0xFF936C46)),
+    'bakery': CategoryMeta(Icons.cake, Color(0xFFA67F34)),
+    'mehndi_artist': CategoryMeta(Icons.pan_tool, Color(0xFFA8574F)),
+    'makeup_artist': CategoryMeta(Icons.palette, Color(0xFFA85F74)),
+    'custom_gifting': CategoryMeta(Icons.card_giftcard, Color(0xFF6E8B6C)),
+    'tour_travels': CategoryMeta(Icons.public, Color(0xFF53739B)),
+    'hijama': CategoryMeta(Icons.water_drop, Color(0xFFA8574F)),
+    'advertisement_hoardings': CategoryMeta(Icons.campaign, Color(0xFFB07440)),
+    'hajj_umrah': CategoryMeta(Icons.flight_takeoff, Color(0xFF5E8A4F)),
+    'pet_care': CategoryMeta(Icons.pets, Color(0xFFA67F34)),
+    'cctv_security': CategoryMeta(Icons.videocam, Color(0xFF62737F)),
+    'solar_installer': CategoryMeta(Icons.solar_power, Color(0xFFA67F34)),
+    'scrap_dealer': CategoryMeta(Icons.recycling, Color(0xFF5E8A4F)),
+    'sales_marketing': CategoryMeta(Icons.work, Color(0xFF736C90)),
+    'musician': CategoryMeta(Icons.music_note, Color(0xFF80628A)),
+    'other': CategoryMeta(Icons.more_horiz, Color(0xFF7A8A7A)),
+    'instagram-shops': CategoryMeta(_instagram, Color(0xFFA85F74)),
   };
 
   /// Resolves the icon and color for a category.

@@ -26,7 +26,7 @@ class RoleSelectionScreen extends StatelessWidget {
     final cs         = theme.colorScheme;
     final isDark     = theme.brightness == Brightness.dark;
 
-    final cardBg = cs.surface.withOpacity(0.1);
+    final cardBg = cs.surface;
 
     final mutedText = isDark ? Colors.grey[400]! : Colors.grey[600]!;
 
@@ -59,7 +59,7 @@ class RoleSelectionScreen extends StatelessWidget {
                         ),
                         child: Icon(
                           Icons.location_on,
-                          color: cs.primary,
+                          color: cs.iconSoft,
                           size: 24,
                         ),
                       ),

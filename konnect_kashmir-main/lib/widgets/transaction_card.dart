@@ -115,14 +115,14 @@ class TransactionCard extends StatelessWidget {
             Text(_fmt(row['created_at']?.toString()),
                 style: TextStyle(
                     fontSize: AppText.caption,
-                    color: cs.onSurface.withValues(alpha: 0.55))),
+                    color: cs.mutedInk)),
             if (ref != null)
               Text(
                   '${context.l10n.txnReference(ref)}'
                   '${row['status'] != null ? '  ·  ${context.l10n.txnStatusIs(row['status'].toString())}' : ''}',
                   style: TextStyle(
                       fontSize: AppText.caption,
-                      color: cs.onSurface.withValues(alpha: 0.55))),
+                      color: cs.mutedInk)),
           ]),
         ),
         Text(

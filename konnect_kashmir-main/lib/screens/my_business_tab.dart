@@ -447,7 +447,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
       Expanded(
         child: Text(text,
             style: TextStyle(
-                color: cs.onSurface.withValues(alpha: 0.85),
+                color: cs.bodyInk,
                 fontSize: AppText.secondary,
                 height: 1.3)),
       ),
@@ -532,7 +532,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
                 shape: BoxShape.circle,
               ),
               child: Icon(Icons.storefront_rounded,
-                  size: 56, color: context.brand),
+                  size: 56, color: context.softBrand),
             ),
             const SizedBox(height: 28),
             Text(context.l10n.noBusinessYet,
@@ -547,7 +547,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
                 style: TextStyle(
                     fontSize: AppText.body,
                     height: 1.5,
-                    color: cs.onSurface.withValues(alpha: 0.6)),
+                    color: cs.mutedInk),
               ),
             ),
             const SizedBox(height: 32),
@@ -705,7 +705,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
     final shown = leads.take(_dashboardLeads).toList();
     final muted = TextStyle(
         fontSize: AppText.caption,
-        color: cs.onSurface.withValues(alpha: 0.7));
+        color: cs.mutedInk);
 
     Widget panel(List<Widget> children) => Container(
           width: double.infinity,
@@ -762,7 +762,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
       else if (leads.isEmpty)
         panel([
           Icon(Icons.people_outline_rounded,
-              size: 32, color: cs.onSurface.withValues(alpha: 0.5)),
+              size: 32, color: cs.iconFaint),
           const SizedBox(height: 8),
           Text(l.noLeadsYet,
               style: const TextStyle(
@@ -772,7 +772,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: AppText.secondary,
-                  color: cs.onSurface.withValues(alpha: 0.7))),
+                  color: cs.mutedInk)),
         ])
       else ...[
         if (_leadsUnassigned && _businesses.length > 1) ...[

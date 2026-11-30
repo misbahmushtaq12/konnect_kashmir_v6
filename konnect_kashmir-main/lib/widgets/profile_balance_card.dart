@@ -35,16 +35,12 @@ class ProfileBalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bigText = MediaQuery.textScalerOf(context).scale(10) > 13.5;
 
-    return ClipRRect(
+    return CardLift(
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.xl),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.primary, AppColors.primaryDark],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppGradients.feature),
         child: CustomPaint(
           painter: const _MountainsPainter(),
           child: Padding(
@@ -87,6 +83,7 @@ class ProfileBalanceCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

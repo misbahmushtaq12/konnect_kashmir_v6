@@ -85,13 +85,13 @@ class _DuasScreenState extends State<DuasScreen> {
                   style: TextStyle(
                       fontSize: AppText.body * _scale,
                       height: 1.5,
-                      color: cs.onSurface.withValues(alpha: 0.8))),
+                      color: cs.bodyInk)),
               const SizedBox(height: 8),
               Text(context.l10n.deenDuaSource(d.source),
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
                       fontSize: AppText.caption,
-                      color: cs.onSurface.withValues(alpha: 0.55))),
+                      color: cs.mutedInk)),
             ]),
           );
         },

@@ -74,7 +74,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                 ? ListView(children: [
                     const SizedBox(height: 120),
                     Icon(Icons.receipt_long_outlined,
-                        size: 56, color: cs.onSurface.withValues(alpha: 0.35)),
+                        size: 56, color: cs.iconFaint),
                     const SizedBox(height: 14),
                     Center(
                         child: Text(context.l10n.noTransactionsYet,
@@ -85,7 +85,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                       child: Text(
                           context.l10n.noTransactionsHint,
                           style: TextStyle(
-                              color: cs.onSurface.withValues(alpha: 0.6))),
+                              color: cs.mutedInk)),
                     ),
                   ])
                 : ListView.separated(

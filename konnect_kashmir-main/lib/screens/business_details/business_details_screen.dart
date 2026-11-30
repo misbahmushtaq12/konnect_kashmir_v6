@@ -376,7 +376,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
     }
 
     final cs = Theme.of(context).colorScheme;
-    final muted = cs.onSurface.withValues(alpha: 0.66);
+    final muted = cs.mutedInk;
     final slug = _text(v['service_type']);
     final meta = CategoryMeta.of(slug, name: slug);
     final category = _host.categoryLabel(context, slug);
@@ -513,7 +513,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
                       style: TextStyle(
                         fontSize: AppText.body,
                         height: 1.5,
-                        color: cs.onSurface.withValues(alpha: 0.85),
+                        color: cs.bodyInk,
                       ),
                     ),
                   ),
@@ -615,7 +615,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
   }
 
   Widget _icon(IconData i) =>
-      Icon(i, size: 20, color: context.brand);
+      Icon(i, size: 20, color: context.softBrand);
 
   Widget _contactCard(
     BuildContext context,
@@ -626,7 +626,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
     Uri? mapUri,
   ) {
     final cs = Theme.of(context).colorScheme;
-    final muted = cs.onSurface.withValues(alpha: 0.66);
+    final muted = cs.mutedInk;
     Widget row(Widget icon, String label, String value, {Widget? trailing}) =>
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -771,7 +771,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
         children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0)
-              Divider(height: 1, color: cs.onSurface.withValues(alpha: 0.07)),
+              Divider(height: 1, color: cs.cardLine),
             rows[i],
           ],
         ],
@@ -781,7 +781,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
 
   Widget _reviewsBlock(BuildContext context, bool unlocked) {
     final cs = Theme.of(context).colorScheme;
-    final muted = cs.onSurface.withValues(alpha: 0.66);
+    final muted = cs.mutedInk;
     final shown = _allReviews ? _reviews : _reviews.take(3).toList();
     final locale = Localizations.localeOf(context).toString();
     return Column(
@@ -976,7 +976,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
         border: Border(
-          top: BorderSide(color: cs.onSurface.withValues(alpha: 0.08)),
+          top: BorderSide(color: cs.cardLine),
         ),
       ),
       child: SafeArea(
@@ -1149,9 +1149,7 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.6);
+    final muted = Theme.of(context).colorScheme.mutedInk;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),

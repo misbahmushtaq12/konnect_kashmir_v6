@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'legal_chrome.dart';
 
@@ -15,9 +16,9 @@ class ContactScreen extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final strongText = cs.onSurface;
-    final subtleText = cs.onSurface.withOpacity(0.55);
+    final subtleText = cs.mutedInk;
     final teal = cs.primary;
-    final cardBorder = cs.onSurface.withOpacity(0.1);
+    final cardBorder = cs.cardLine;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.contactUs)),
@@ -113,7 +114,9 @@ class ContactScreen extends StatelessWidget {
     required Color surface,
   }) {
     final radius = BorderRadius.circular(AppRadius.lg);
-    return Material(
+    return CardLift(
+      borderRadius: radius,
+      child: Material(
       color: surface,
       borderRadius: radius,
       child: InkWell(
@@ -134,7 +137,9 @@ class ContactScreen extends StatelessWidget {
                   color: teal.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(icon, color: teal, size: 24),
+                child: Builder(
+                    builder: (context) =>
+                        Icon(icon, color: context.softBrand, size: 24)),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -160,10 +165,11 @@ class ContactScreen extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Icon(Icons.arrow_forward_ios_rounded,
-                  size: 16, color: strongText.withValues(alpha: 0.35)),
+                  size: 16, color: strongText.withValues(alpha: 0.4)),
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -177,10 +183,11 @@ class ContactScreen extends StatelessWidget {
   }) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: cardBorder, width: 1),
+        lift: Theme.of(context).colorScheme.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +202,7 @@ class ContactScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Icon(Icons.schedule_rounded,
-                    color: context.brand, size: 24),
+                    color: context.softBrand, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(

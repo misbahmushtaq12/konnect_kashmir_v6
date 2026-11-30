@@ -52,7 +52,7 @@ void main() {
       expect(byName.icon.fontFamily, 'FontAwesomeBrands');
       expect(byName.icon.fontPackage, 'font_awesome_flutter');
       expect(byName.icon.codePoint, 0xf16d);
-      expect(byName.color, const Color(0xFFE8508C));
+      expect(byName.color, const Color(0xFFA85F74));
     });
 
     test('every database icon name is understood, with no two kinds mixed up', () {
@@ -79,9 +79,9 @@ void main() {
     });
 
     test('colours do not change for the categories the app already had', () {
-      expect(CategoryMeta.of('electrician').color, const Color(0xFFF2B01E));
-      expect(CategoryMeta.of('plumber').color, const Color(0xFF29A3E0));
-      expect(CategoryMeta.of('other').color, const Color(0xFF8A9A98));
+      expect(CategoryMeta.of('electrician').color, const Color(0xFFA67F34));
+      expect(CategoryMeta.of('plumber').color, const Color(0xFF4F7896));
+      expect(CategoryMeta.of('other').color, const Color(0xFF7A8A7A));
     });
 
     test('a category the website has no icon for still gets the old fallbacks', () {

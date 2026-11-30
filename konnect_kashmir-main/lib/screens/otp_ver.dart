@@ -286,7 +286,7 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
                           context.l10n.verifyYourPhone,
                           style: TextStyle(
                             fontSize: AppText.body,
-                            color: cs.onSurface.withValues(alpha: 0.60),
+                            color: cs.mutedInk,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -295,19 +295,13 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
                         // Main Card
                         Container(
                           padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
+                          decoration: LiftedBoxDecoration(
                             color: isDark ? AppColors.darkSurface : cs.surface,
                             borderRadius: BorderRadius.circular(AppRadius.xl),
                             border: Border.all(
-                              color: cs.onSurface.withValues(alpha: 0.08),
+                              color: cs.cardLine,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 20,
-                                offset: const Offset(0, 10),
-                              )
-                            ],
+                            lift: cs.cardShadow,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,7 +314,7 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
                                       color: cs.primary.withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(AppRadius.sm),
                                     ),
-                                    child: Icon(Icons.verified_user_rounded, color: cs.primary, size: 20),
+                                    child: Icon(Icons.verified_user_rounded, color: cs.iconSoft, size: 20),
                                   ),
                                   const SizedBox(width: 14),
                                   Text(
@@ -337,7 +331,7 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
                                 '${context.l10n.otpCodeSentTo}\n+91 ${widget.phoneNumber}',
                                 style: TextStyle(
                                   fontSize: AppText.secondary,
-                                  color: cs.onSurface.withValues(alpha: 0.55),
+                                  color: cs.mutedInk,
                                   height: 1.4,
                                 ),
                               ),
@@ -393,9 +387,10 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
                                   borderRadius: BorderRadius.circular(AppRadius.md),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: cs.primary.withValues(alpha: 0.3),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 8),
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.2),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
                                     ),
                                   ],
                                 ),
@@ -441,7 +436,7 @@ class _OTPVerificationScreenState extends State<_OtpBody> {
                                     : Text(
                                         context.l10n.resendOtpIn(_resendTimer.toString()),
                                         style: TextStyle(
-                                            color: cs.onSurface.withValues(alpha: 0.4),
+                                            color: cs.mutedInk,
                                             fontSize: AppText.body),
                                       ),
                               ),

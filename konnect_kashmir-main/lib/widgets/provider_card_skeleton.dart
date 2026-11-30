@@ -28,7 +28,7 @@ class ProviderCardSkeleton extends StatelessWidget {
       decoration: BoxDecoration(
         color: providerCardColor(cs),
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
+        border: Border.all(color: cs.cardLine),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -58,7 +58,7 @@ class ProviderCardSkeleton extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Divider(
-                height: 1, color: cs.onSurface.withValues(alpha: 0.08)),
+                height: 1, color: cs.cardLine),
           ),
           const Row(children: [
             Column(

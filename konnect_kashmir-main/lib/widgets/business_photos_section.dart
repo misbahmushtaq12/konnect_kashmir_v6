@@ -27,7 +27,7 @@ class BusinessPhotosSection extends StatelessWidget {
   Widget _content(BuildContext context) {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final muted = cs.onSurface.withValues(alpha: 0.55);
+    final muted = cs.mutedInk;
     final items = controller.items;
 
     return Column(
@@ -37,7 +37,7 @@ class BusinessPhotosSection extends StatelessWidget {
           children: [
             Icon(
               Icons.photo_camera_outlined,
-              color: context.brand,
+              color: context.softBrand,
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -381,7 +381,7 @@ class _Thumb extends StatelessWidget {
       color: cs.onSurface.withValues(alpha: 0.08),
       child: Icon(
         Icons.broken_image_outlined,
-        color: cs.onSurface.withValues(alpha: 0.4),
+        color: cs.iconFaint,
       ),
     );
 
@@ -608,7 +608,7 @@ class _EmptyTile extends StatelessWidget {
             : Icon(
                 Icons.image_outlined,
                 size: 34,
-                color: cs.onSurface.withValues(alpha: 0.22),
+                color: cs.iconFaint,
               ),
       ),
     );

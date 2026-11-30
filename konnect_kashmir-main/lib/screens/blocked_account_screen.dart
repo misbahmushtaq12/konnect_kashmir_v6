@@ -104,7 +104,7 @@ class BlockedAccountScreen extends StatelessWidget {
                           style: TextStyle(
                               fontSize: AppText.body,
                               height: 1.4,
-                              color: cs.onSurface.withValues(alpha: 0.85))),
+                              color: cs.bodyInk)),
                     ),
                   ],
                   const SizedBox(height: 18),
@@ -113,7 +113,7 @@ class BlockedAccountScreen extends StatelessWidget {
                       style: TextStyle(
                           fontSize: AppText.secondary,
                           height: 1.4,
-                          color: cs.onSurface.withValues(alpha: 0.65))),
+                          color: cs.mutedInk)),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,

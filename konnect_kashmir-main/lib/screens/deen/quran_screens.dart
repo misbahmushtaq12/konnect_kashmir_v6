@@ -128,8 +128,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
                                         '${s.translation} · ${context.l10n.deenVerses(s.ayahs.toString())}',
                                         style: TextStyle(
                                             fontSize: AppText.caption,
-                                            color: cs.onSurface
-                                                .withValues(alpha: 0.6))),
+                                            color: cs.mutedInk)),
                                   ]),
                             ),
                             Text(s.arabic,
@@ -318,7 +317,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                                       fontSize: AppText.body * _scale,
                                       height: 1.5,
                                       color:
-                                          cs.onSurface.withValues(alpha: 0.8))),
+                                          cs.bodyInk)),
                             ]),
                       ),
                     );

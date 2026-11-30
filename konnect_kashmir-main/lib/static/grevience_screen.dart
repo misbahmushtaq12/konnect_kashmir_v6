@@ -107,11 +107,11 @@ class GrievanceScreen extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final strongText = cs.onSurface;
-    final subtleText = cs.onSurface.withOpacity(0.6);
-    final faintText = cs.onSurface.withOpacity(0.4);
-    final dividerColor = cs.onSurface.withOpacity(0.15);
+    final subtleText = cs.mutedInk;
+    final faintText = cs.mutedInk;
+    final dividerColor = cs.cardLine;
     final teal = cs.primary;
-    final borderColor = cs.onSurface.withOpacity(0.15);
+    final borderColor = cs.cardLine;
     final rowBg = cs.onSurface.withOpacity(isDark ? 0.08 : 0.04);
 
     return Scaffold(
@@ -203,7 +203,7 @@ class GrievanceScreen extends StatelessWidget {
                               const SizedBox(height: 20),
                               Row(
                                 children: [
-                                  Icon(Icons.email, color: teal),
+                                  Icon(Icons.email, color: cs.iconSoft),
                                   const SizedBox(width: 12),
                                   GestureDetector(
                                     onTap: () => _launchEmail(
@@ -222,7 +222,7 @@ class GrievanceScreen extends StatelessWidget {
                               const SizedBox(height: 20),
                               Row(
                                 children: [
-                                  Icon(Icons.phone, color: teal),
+                                  Icon(Icons.phone, color: cs.iconSoft),
                                   const SizedBox(width: 12),
                                   GestureDetector(
                                     onTap: () =>

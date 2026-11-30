@@ -86,7 +86,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   style: TextStyle(
                       fontSize: AppText.secondary,
                       fontWeight: FontWeight.w600,
-                      color: cs.onSurface.withValues(alpha: 0.7))),
+                      color: cs.mutedInk)),
               const SizedBox(height: 8),
               TextField(
                 controller: ctrl,
@@ -101,7 +101,7 @@ class _ProfileTabState extends State<ProfileTab> {
               Text(context.l10n.phoneLabel(auth.user?.phoneNumber ?? ''),
                   style: TextStyle(
                       fontSize: AppText.secondary,
-                      color: cs.onSurface.withValues(alpha: 0.7))),
+                      color: cs.mutedInk)),
               const SizedBox(height: 22),
               ElevatedButton(
                 onPressed: saving
@@ -153,7 +153,7 @@ class _ProfileTabState extends State<ProfileTab> {
   void _showLegal() {
     Widget item(IconData icon, String title, Widget screen, BuildContext ctx) =>
         ListTile(
-          leading: Icon(icon, color: context.brand),
+          leading: Icon(icon, color: context.softBrand),
           title: Text(title),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () {
@@ -360,17 +360,18 @@ class _ProfileTabState extends State<ProfileTab> {
   Widget _group(List<Widget> rows) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
+        border: Border.all(color: cs.cardLine),
+        lift: cs.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         for (var i = 0; i < rows.length; i++) ...[
           if (i > 0)
             Divider(
-                indent: 58, color: cs.onSurface.withValues(alpha: 0.07)),
+                indent: 58, color: cs.cardLine),
           rows[i],
         ]
       ]),
@@ -392,7 +393,7 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Icon(
               isDark ? Icons.nightlight_round : Icons.wb_sunny_rounded,
               key: ValueKey(isDark),
-              color: context.brand,
+              color: context.softBrand,
               size: 22,
             ),
           ),
@@ -406,7 +407,7 @@ class _ProfileTabState extends State<ProfileTab> {
           ),
           Text(isDark ? context.l10n.themeDark : context.l10n.themeLight,
               style: TextStyle(
-                  fontSize: AppText.secondary, color: cs.onSurface.withValues(alpha: 0.7))),
+                  fontSize: AppText.secondary, color: cs.mutedInk)),
           const SizedBox(width: 6),
           Builder(
             builder: (switchContext) => Switch(
@@ -433,7 +434,7 @@ class _ProfileTabState extends State<ProfileTab> {
         child: Padding(
           padding: const EdgeInsetsDirectional.only(start: 16, end: 12),
           child: Row(children: [
-            Icon(Icons.translate_rounded, color: context.brand, size: 22),
+            Icon(Icons.translate_rounded, color: context.softBrand, size: 22),
             const SizedBox(width: 16),
             Expanded(
               child: Text(context.l10n.language,
@@ -445,10 +446,10 @@ class _ProfileTabState extends State<ProfileTab> {
             Text(current,
                 style: TextStyle(
                     fontSize: AppText.secondary,
-                    color: cs.onSurface.withValues(alpha: 0.7))),
+                    color: cs.mutedInk)),
             const SizedBox(width: 4),
             Icon(Icons.chevron_right_rounded,
-                color: cs.onSurface.withValues(alpha: 0.35)),
+                color: cs.iconFaint),
           ]),
         ),
       ),
@@ -464,7 +465,7 @@ class _ProfileTabState extends State<ProfileTab> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(children: [
-          Icon(icon, color: color ?? context.brand, size: 22),
+          Icon(icon, color: color ?? context.softBrand, size: 22),
           const SizedBox(width: 16),
           Expanded(
             child: Text(label,
@@ -473,7 +474,7 @@ class _ProfileTabState extends State<ProfileTab> {
           ),
           if (chevron)
             Icon(Icons.chevron_right_rounded,
-                color: cs.onSurface.withValues(alpha: 0.35)),
+                color: cs.iconFaint),
         ]),
       ),
     );

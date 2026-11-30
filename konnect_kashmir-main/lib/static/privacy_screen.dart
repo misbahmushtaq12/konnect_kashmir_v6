@@ -19,7 +19,7 @@ class PrivacyScreen extends StatelessWidget {
     final cs = theme.colorScheme;
 
     final strongText = cs.onSurface;
-    final subtleText = cs.onSurface.withOpacity(0.7);
+    final subtleText = cs.mutedInk;
     final teal = cs.primary;
     final bulletColor = teal;
 

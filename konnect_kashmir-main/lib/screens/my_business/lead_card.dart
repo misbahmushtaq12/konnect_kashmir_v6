@@ -50,11 +50,12 @@ class LeadCard extends StatelessWidget {
       padding: roomy
           ? const EdgeInsets.fromLTRB(14, 15, 12, 15)
           : const EdgeInsets.fromLTRB(14, 12, 12, 12),
-      decoration: BoxDecoration(
+      decoration: LiftedBoxDecoration(
         color: AppColors.solid(cs),
         borderRadius:
             BorderRadius.circular(roomy ? AppRadius.lg : AppRadius.md),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.10)),
+        border: Border.all(color: cs.cardLine),
+        lift: cs.cardShadow,
       ),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -126,7 +127,7 @@ class LeadCard extends StatelessWidget {
   Widget _who(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final timeColor =
-        fresh ? context.brand : cs.onSurface.withValues(alpha: 0.7);
+        fresh ? context.brand : cs.mutedInk;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets/app_widgets.dart';
 import '../widgets/english_only.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
@@ -77,7 +78,7 @@ class LanguageScreen extends StatelessWidget {
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(Icons.translate_rounded,
-                                  color: context.brand, size: 28),
+                                  color: context.softBrand, size: 28),
                             ),
                             const SizedBox(height: 20),
                             Text(context.l10n.chooseLanguage,
@@ -87,7 +88,7 @@ class LanguageScreen extends StatelessWidget {
                             Text(context.l10n.chooseLanguageHint,
                                 style: tt.bodyMedium!.copyWith(
                                     height: 1.4,
-                                    color: cs.onSurface.withValues(alpha: 0.7))),
+                                    color: cs.mutedInk)),
                             const SizedBox(height: 28),
                             for (final lang in LocaleProvider.supported) ...[
                               _LanguageTile(
@@ -130,7 +131,7 @@ class LanguageScreen extends StatelessWidget {
 }
 
 /// One language, drawn like the Home service tiles: the app's card surface with a
-/// quiet border, and a [AppColors.primary] border + tint when it is the chosen one.
+/// soft border, and a forest border on pale sage when it is the chosen one.
 class _LanguageTile extends StatelessWidget {
   final String nativeName;
   final String englishName;
@@ -154,7 +155,8 @@ class _LanguageTile extends StatelessWidget {
         button: true,
         selected: selected,
         inMutuallyExclusiveGroup: true,
-        child: Material(
+        child: CardLift(
+          child: Material(
           color: cs.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           clipBehavior: Clip.antiAlias,
@@ -165,12 +167,12 @@ class _LanguageTile extends StatelessWidget {
               curve: Curves.easeOut,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                color: selected ? context.brand.withValues(alpha: 0.10) : null,
+                color: selected ? cs.selectedFill : null,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(
                   color: selected
-                      ? context.brand
-                      : cs.onSurface.withValues(alpha: 0.08),
+                      ? cs.selectedLine
+                      : cs.cardLine,
                   width: selected ? 1.5 : 1,
                 ),
               ),
@@ -186,7 +188,7 @@ class _LanguageTile extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(englishName,
                             style: tt.bodySmall!.copyWith(
-                                color: cs.onSurface.withValues(alpha: 0.7))),
+                                color: cs.mutedInk)),
                       ]),
                 ),
                 AnimatedSwitcher(
@@ -198,13 +200,14 @@ class _LanguageTile extends StatelessWidget {
                     key: ValueKey(selected),
                     color: selected
                         ? context.brand
-                        : cs.onSurface.withValues(alpha: 0.55),
+                        : cs.iconFaint,
                     size: 26,
                   ),
                 ),
               ]),
             ),
           ),
+        ),
         ),
       ),
     );

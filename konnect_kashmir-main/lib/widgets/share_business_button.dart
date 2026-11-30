@@ -72,7 +72,7 @@ class ShareBusinessButton extends StatelessWidget {
         // (On the white button over a photo it stays deep forest.)
         color: round
             ? (overImage ? AppColors.primary : context.brand)
-            : cs.onSurface.withValues(alpha: 0.62),
+            : cs.iconSoft,
       ),
     );
   }

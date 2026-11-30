@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Brand forest green, used to tint the small notification icon. -->
-    <color name="notification_color">#2F6A4C</color>
+    <color name="notification_color">#1F5A41</color>
     <!-- The app's page colour (warm ivory), shown while the app starts. -->
-    <color name="app_background">#F3F2EB</color>
+    <color name="app_background">#F5F1E6</color>
 </resources>

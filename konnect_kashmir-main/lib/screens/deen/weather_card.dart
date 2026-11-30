@@ -95,7 +95,7 @@ class WeatherCardBody extends StatelessWidget {
     final small = TextStyle(
         fontSize: AppText.caption,
         height: 1.25,
-        color: cs.onSurface.withValues(alpha: 0.65));
+        color: cs.mutedInk);
 
     return AppCard(
       onTap: onTap,
@@ -135,7 +135,7 @@ class WeatherCardBody extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(children: [
                     Icon(Icons.location_on_rounded,
-                        size: 13, color: context.brand),
+                        size: 13, color: context.softBrand),
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(place!,
@@ -172,7 +172,7 @@ class WeatherCardBody extends StatelessWidget {
     final label = TextStyle(
         fontSize: AppText.caption,
         height: 1.2,
-        color: cs.onSurface.withValues(alpha: 0.65));
+        color: cs.mutedInk);
     TextStyle value(double size) => TextStyle(
         fontSize: size,
         height: 1.25,
@@ -180,7 +180,7 @@ class WeatherCardBody extends StatelessWidget {
         color: cs.onSurface);
 
     Widget stat(IconData icon, String name, String reading) => Row(children: [
-          Icon(icon, size: 18, color: context.brand),
+          Icon(icon, size: 18, color: context.softBrand),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -222,7 +222,7 @@ class WeatherCardBody extends StatelessWidget {
           Divider(
               height: 10,
               thickness: 1,
-              color: cs.onSurface.withValues(alpha: 0.08)),
+              color: cs.cardLine),
           Row(children: [
             sun(l.weatherSunrise, w.sunriseMin!),
             const SizedBox(width: 6),

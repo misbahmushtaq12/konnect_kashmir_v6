@@ -120,13 +120,10 @@ class AddCreditSectionState extends State<AddCreditSection> {
             if (widget.showBalance) ...[
             Container(
               padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
+              decoration: LiftedBoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.xl),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.primary, AppColors.primaryDark],
-                ),
+                gradient: AppGradients.feature,
+                lift: cs.cardShadow,
               ),
               child: Row(children: [
                 const Icon(Icons.stars_rounded, color: Colors.white, size: 40),
@@ -166,7 +163,7 @@ class AddCreditSectionState extends State<AddCreditSection> {
             Text(context.l10n.creditUnlocksOne,
                 style: TextStyle(
                     fontSize: AppText.caption,
-                    color: cs.onSurface.withValues(alpha: 0.6))),
+                    color: cs.mutedInk)),
             const SizedBox(height: 22),
             Text(context.l10n.watchAndEarn,
                 style: TextStyle(fontSize: AppText.heading, fontWeight: FontWeight.w800)),
@@ -185,7 +182,7 @@ class AddCreditSectionState extends State<AddCreditSection> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.ondemand_video_outlined,
-                        size: 40, color: context.brand),
+                        size: 40, color: context.softBrand),
                   ),
                   const SizedBox(height: 16),
                   Text(context.l10n.noAdsNow,
@@ -194,7 +191,7 @@ class AddCreditSectionState extends State<AddCreditSection> {
                   const SizedBox(height: 4),
                   Text(context.l10n.noAdsHint,
                       style: TextStyle(
-                          color: cs.onSurface.withValues(alpha: 0.6))),
+                          color: cs.mutedInk)),
                 ]),
               )
             else
@@ -266,7 +263,7 @@ class AddCreditSectionState extends State<AddCreditSection> {
               Text(context.l10n.adRewardProgress(reward, watched, max),
                   style: TextStyle(
                       fontSize: AppText.caption,
-                      color: cs.onSurface.withValues(alpha: 0.6))),
+                      color: cs.mutedInk)),
             ]),
           ),
           const SizedBox(width: 8),
