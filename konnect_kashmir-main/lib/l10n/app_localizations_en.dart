@@ -1652,13 +1652,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepConnectHint => 'Contact directly';
 
   @override
-  String get bizAllLeads => 'All leads';
+  String get bizAllLeads => 'All Leads';
 
   @override
-  String get bizLast7Days => 'Last 7 days';
+  String get bizLast7Days => 'Last 7 Days';
 
   @override
   String get bizNotOpened => 'Not opened';
+
+  @override
+  String get bizNotOpenedStat => 'Not Opened';
 
   @override
   String get bizOpened => 'Opened';

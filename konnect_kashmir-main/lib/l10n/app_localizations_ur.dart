@@ -1665,6 +1665,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get bizNotOpened => 'نہ کھولی گئیں';
 
   @override
+  String get bizNotOpenedStat => 'نہ کھولی گئیں';
+
+  @override
   String get bizOpened => 'کھولی گئیں';
 
   @override

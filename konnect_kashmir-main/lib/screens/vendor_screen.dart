@@ -315,17 +315,18 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          _isEditing
-                              ? context.l10n.updateBusinessInfo
-                              : context.l10n.getBusinessListed,
-                          style: TextStyle(
-                            color: _onSurfaceMuted,
-                            fontSize: _rs(0.04, min: 13, max: 17),
+                        // (Editing needs no line under the title.)
+                        if (!_isEditing) ...[
+                          Text(
+                            context.l10n.getBusinessListed,
+                            style: TextStyle(
+                              color: _onSurfaceMuted,
+                              fontSize: _rs(0.04, min: 13, max: 17),
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
+                          const SizedBox(height: 16),
+                        ],
                         _buildCard(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

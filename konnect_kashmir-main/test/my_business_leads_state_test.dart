@@ -694,8 +694,8 @@ void main() {
 
     final share = find.byKey(const ValueKey('action-share'));
 
-    testWidgets('has Share and Edit on it; the buttons card and "Complete your '
-        'page" are gone', (tester) async {
+    testWidgets('has Edit on it and no Share; the buttons card and "Complete '
+        'your page" are gone', (tester) async {
       // (Nothing filled in: the case that used to ask the owner to complete it.)
       _server.businesses = [
         _business('b1', 'Alpha Bakery', description: null, address: null),
@@ -705,12 +705,30 @@ void main() {
       expect(find.descendant(of: top, matching: edit), findsOneWidget);
       expect(find.descendant(of: edit, matching: find.text('Edit')),
           findsOneWidget);
-      expect(find.descendant(of: top, matching: share), findsOneWidget);
-      expect(find.text('Share'), findsOneWidget);
-      // Share, then Edit, side by side.
-      expect(tester.getTopLeft(share).dy, tester.getTopLeft(edit).dy);
-      expect(tester.getTopRight(share).dx,
-          lessThan(tester.getTopLeft(edit).dx));
+      expect(share, findsNothing);
+      expect(find.text('Share'), findsNothing);
+      // The status on the left, Edit on the right, on one line.
+      expect(tester.getCenter(edit).dy,
+          moreOrLessEquals(tester.getCenter(find.text('Active')).dy,
+              epsilon: 8));
+      expect(tester.getTopLeft(edit).dx,
+          greaterThan(tester.getTopRight(find.text('Active')).dx));
+      // Each figure has its picture over it, its name under it.
+      for (final (key, icon, label) in [
+        ('stat-all', Icons.groups_outlined, 'All Leads'),
+        ('stat-recent', Icons.calendar_month_outlined, 'Last 7 Days'),
+        ('stat-not-opened', Icons.visibility_outlined, 'Not Opened'),
+      ]) {
+        final card = find.byKey(ValueKey(key));
+        final picture =
+            find.descendant(of: card, matching: find.byIcon(icon));
+        final name = find.descendant(of: card, matching: find.text(label));
+        expect(picture, findsOneWidget, reason: key);
+        expect(name, findsOneWidget, reason: key);
+        expect(tester.getBottomLeft(picture).dy,
+            lessThan(tester.getTopLeft(name).dy),
+            reason: key);
+      }
       for (final gone in [
         'Photos',
         'Preview',
@@ -732,8 +750,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a waiting business says it is not live; it can be edited but '
-        'not shared yet', (tester) async {
+    testWidgets('a waiting business says it is not live; it can still be '
+        'edited', (tester) async {
       _server.businesses = [
         _business('b1', 'Alpha Bakery', approved: false),
       ];
@@ -742,35 +760,6 @@ void main() {
       expect(find.textContaining('Not live yet'), findsOneWidget);
       expect(find.descendant(of: top, matching: edit), findsOneWidget);
       expect(share, findsNothing);
-    });
-
-    testWidgets("Share sends the shown business's own details to the phone's "
-        'share sheet', (tester) async {
-      const channel = MethodChannel('dev.fluttercommunity.plus/share');
-      final sent = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
-          (call) async {
-        sent.add(call);
-        return 'dev.fluttercommunity.plus/share/unavailable';
-      });
-      addTearDown(() => tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null));
-
-      _twoBusinesses();
-      await _open(tester);
-      await _tapKey(tester, 'business-chip-b2');
-      await _tapKey(tester, 'action-share');
-
-      expect(sent, hasLength(1));
-      final text = (sent.single.arguments as Map)['text'] as String;
-      expect(text, contains('Beta Tailors'));
-      expect(text, contains('Rajbagh'));
-      expect(text, contains('Lane 4, Rajbagh'));
-      expect(text, contains('9000000001'));
-      expect(text, contains('b2'), reason: 'its own link');
-      expect(text, isNot(contains('Alpha')));
-      expect(_server.reveals, isEmpty, reason: 'sharing costs nothing');
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Edit opens the form for the business being shown',
@@ -783,6 +772,9 @@ void main() {
       final form =
           tester.widget<ListBusinessScreen>(find.byType(ListBusinessScreen));
       expect(form.existingVendor!['id'], 'b2');
+      // The title alone: no line under it.
+      expect(find.text('Edit Business'), findsOneWidget);
+      expect(find.text('Update your business information'), findsNothing);
       await tester.tap(find.byType(BackButton));
       await _settle(tester);
       expect(find.text('Farooq'), findsOneWidget, reason: 'still on b2');
@@ -831,11 +823,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(tester.takeException(), isNull, reason: why);
       }
-      // The live business, whose card has both Share and Edit.
+      // The live business.
       position().jumpTo(0);
       await _settle(tester);
       await _tapKey(tester, 'business-chip-b2');
-      expect(find.byKey(const ValueKey('action-share')), findsOneWidget,
+      expect(find.byKey(const ValueKey('action-edit')), findsOneWidget,
           reason: why);
       expect(tester.takeException(), isNull, reason: why);
       // And the full list.

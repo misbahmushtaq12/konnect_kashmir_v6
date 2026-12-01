@@ -1658,6 +1658,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get bizNotOpened => 'नहीं खोली गईं';
 
   @override
+  String get bizNotOpenedStat => 'नहीं खोली गईं';
+
+  @override
   String get bizOpened => 'खोली गईं';
 
   @override

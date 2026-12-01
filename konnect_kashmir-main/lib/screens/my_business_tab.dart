@@ -10,9 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
-import '../services/business_share.dart';
 import '../services/live_sync.dart';
-import '../services/map_link.dart';
 import '../widgets/category_meta.dart';
 import '../widgets/app_header.dart';
 import '../widgets/app_snack.dart';
@@ -646,22 +644,6 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
         icon: CategoryMeta.of(slug).icon,
         live: live,
         verified: b['is_verified'] == true,
-        // Only once it is live: the page it points to shows approved
-        // businesses only. These are the owner's own details.
-        onShare: !live
-            ? null
-            : (button) => shareBusiness(
-                  button,
-                  BusinessShareData(
-                    id: id,
-                    name: name,
-                    category: category,
-                    locality: locality,
-                    address:
-                        MapLink.split((b['address'] ?? '').toString()).text,
-                    phone: (b['phone'] ?? '').toString(),
-                  ),
-                ),
         onEdit: () => _push(ListBusinessScreen(existingVendor: b)),
       ),
       // No figures at all when the leads could not be asked: a zero would be
@@ -671,6 +653,7 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
         StatRow(tiles: [
           StatTile(
             key: const ValueKey('stat-all'),
+            icon: Icons.groups_outlined,
             label: l.bizAllLeads,
             value: loading ? null : counts.total,
             onTap: loading ? null : () => open(LeadFilter.all),
@@ -678,12 +661,14 @@ class _MyBusinessTabState extends State<MyBusinessTab> {
           if (loading || counts.recent != null)
             StatTile(
               key: const ValueKey('stat-recent'),
+              icon: Icons.calendar_month_outlined,
               label: l.bizLast7Days,
               value: loading ? null : counts.recent,
             ),
           StatTile(
             key: const ValueKey('stat-not-opened'),
-            label: l.bizNotOpened,
+            icon: Icons.visibility_outlined,
+            label: l.bizNotOpenedStat,
             value: loading ? null : counts.notOpened,
             onTap: loading ? null : () => open(LeadFilter.notOpened),
           ),

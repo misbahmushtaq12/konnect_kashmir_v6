@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
-import '../../widgets/share_business_button.dart';
 
 /// The pieces of the My Business dashboard. They only draw what they are given.
 
@@ -134,10 +133,6 @@ class BusinessHero extends StatelessWidget {
   /// Edits the business's details; no button when null.
   final VoidCallback? onEdit;
 
-  /// Shares the business; no button when null. It is given the button's own
-  /// context (an iPad points its share sheet at it).
-  final void Function(BuildContext button)? onShare;
-
   const BusinessHero({
     super.key,
     required this.name,
@@ -146,7 +141,6 @@ class BusinessHero extends StatelessWidget {
     required this.live,
     required this.verified,
     this.onEdit,
-    this.onShare,
   });
 
   /// A button on the card's own colour.
@@ -236,8 +230,8 @@ class BusinessHero extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          // The status on the left, Share and Edit on the right (on their own
-          // line when they do not fit).
+          // The status on the left, Edit on the right (on its own line when
+          // the two do not fit).
           SizedBox(
             width: double.infinity,
             child: Wrap(
@@ -260,24 +254,13 @@ class BusinessHero extends StatelessWidget {
                               ? AppColors.primaryDark
                               : const Color(0xFF3D2800))),
                 ),
-                Wrap(spacing: 8, children: [
-                  if (onShare != null)
-                    Builder(
-                      builder: (button) => _button(
-                        key: const ValueKey('action-share'),
-                        icon: ShareBusinessButton.platformIcon,
-                        label: l.shareBusiness,
-                        onPressed: () => onShare!(button),
-                      ),
-                    ),
-                  if (onEdit != null)
-                    _button(
-                      key: const ValueKey('action-edit'),
-                      icon: Icons.edit_outlined,
-                      label: l.edit,
-                      onPressed: onEdit!,
-                    ),
-                ]),
+                if (onEdit != null)
+                  _button(
+                    key: const ValueKey('action-edit'),
+                    icon: Icons.edit_outlined,
+                    label: l.edit,
+                    onPressed: onEdit!,
+                  ),
               ],
             ),
           ),
@@ -296,18 +279,29 @@ class BusinessHero extends StatelessWidget {
 /// One figure over the leads. Tapping it opens the list.
 class StatTile {
   final Key key;
+  final IconData icon;
   final String label;
 
   /// Null draws a shimmer: the leads are on their way.
   final int? value;
   final VoidCallback? onTap;
   const StatTile(
-      {required this.key, required this.label, this.value, this.onTap});
+      {required this.key,
+      required this.icon,
+      required this.label,
+      this.value,
+      this.onTap});
 }
 
 class StatRow extends StatelessWidget {
   final List<StatTile> tiles;
   const StatRow({super.key, required this.tiles});
+
+  /// About how tall a card is at the normal text size.
+  static const double height = 108;
+
+  /// The space between two cards, with the thin line in its middle.
+  static const double gap = 13;
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +309,17 @@ class StatRow extends StatelessWidget {
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final (i, t) in tiles.indexed) ...[
-          if (i > 0) const SizedBox(width: 8),
+          if (i > 0)
+            SizedBox(
+              width: gap,
+              child: Center(
+                child: SizedBox(
+                  width: 1,
+                  height: 40,
+                  child: ColoredBox(color: cs.cardLine),
+                ),
+              ),
+            ),
           Expanded(
             key: t.key,
             child: DecoratedBox(
@@ -327,10 +331,12 @@ class StatRow extends StatelessWidget {
                   onTap: t.onTap,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 6, vertical: 12),
+                        horizontal: 6, vertical: 14),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        Icon(t.icon, size: 28, color: context.brand),
+                        const SizedBox(height: 6),
                         if (t.value == null)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 5),
@@ -352,10 +358,9 @@ class StatRow extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: AppText.caption,
+                                fontSize: AppText.secondary,
                                 height: 1.2,
-                                color:
-                                    cs.mutedInk)),
+                                color: cs.bodyInk)),
                       ],
                     ),
                   ),
@@ -382,11 +387,14 @@ class DashboardSkeleton extends StatelessWidget {
         Skeleton(height: 136, radius: AppRadius.xl),
         SizedBox(height: 10),
         Row(children: [
-          Expanded(child: Skeleton(height: 76, radius: AppRadius.lg)),
-          SizedBox(width: 8),
-          Expanded(child: Skeleton(height: 76, radius: AppRadius.lg)),
-          SizedBox(width: 8),
-          Expanded(child: Skeleton(height: 76, radius: AppRadius.lg)),
+          Expanded(
+              child: Skeleton(height: StatRow.height, radius: AppRadius.lg)),
+          SizedBox(width: StatRow.gap),
+          Expanded(
+              child: Skeleton(height: StatRow.height, radius: AppRadius.lg)),
+          SizedBox(width: StatRow.gap),
+          Expanded(
+              child: Skeleton(height: StatRow.height, radius: AppRadius.lg)),
         ]),
         SizedBox(height: 20),
         Skeleton(width: 130, height: 18, radius: 9),

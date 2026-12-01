@@ -2893,13 +2893,13 @@ abstract class AppLocalizations {
   /// No description provided for @bizAllLeads.
   ///
   /// In en, this message translates to:
-  /// **'All leads'**
+  /// **'All Leads'**
   String get bizAllLeads;
 
   /// No description provided for @bizLast7Days.
   ///
   /// In en, this message translates to:
-  /// **'Last 7 days'**
+  /// **'Last 7 Days'**
   String get bizLast7Days;
 
   /// No description provided for @bizNotOpened.
@@ -2907,6 +2907,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not opened'**
   String get bizNotOpened;
+
+  /// No description provided for @bizNotOpenedStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Opened'**
+  String get bizNotOpenedStat;
 
   /// No description provided for @bizOpened.
   ///
