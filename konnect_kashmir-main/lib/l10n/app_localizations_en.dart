@@ -237,6 +237,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldntOpenWhatsapp => 'Couldn\'t open WhatsApp';
 
   @override
+  String get sponsored => 'Sponsored';
+
+  @override
+  String get couldntOpenLink => 'Couldn\'t open the link';
+
+  @override
   String get salam => 'Aadab';
 
   @override

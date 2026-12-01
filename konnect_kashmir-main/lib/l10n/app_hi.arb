@@ -67,6 +67,8 @@
   "snackCouldntRefreshLeads": "लीड रिफ़्रेश नहीं हो सकीं। {detail}",
   "couldntLoadBusiness": "आपका व्यवसाय लोड नहीं हो सका",
   "couldntOpenWhatsapp": "व्हाट्सऐप नहीं खुल सका",
+  "sponsored": "प्रायोजित",
+  "couldntOpenLink": "लिंक नहीं खुल सका",
   "salam": "आदाब",
   "greeting": "आदाब, {name}",
   "heroLine1": "भरोसेमंद स्थानीय विशेषज्ञ,",

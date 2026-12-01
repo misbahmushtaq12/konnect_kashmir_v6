@@ -241,6 +241,12 @@ class AppLocalizationsUr extends AppLocalizations {
   String get couldntOpenWhatsapp => 'واٹس ایپ نہیں کھل سکا';
 
   @override
+  String get sponsored => 'اسپانسرڈ';
+
+  @override
+  String get couldntOpenLink => 'لنک نہیں کھل سکا';
+
+  @override
   String get salam => 'آداب';
 
   @override

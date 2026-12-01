@@ -239,6 +239,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get couldntOpenWhatsapp => 'व्हाट्सऐप नहीं खुल सका';
 
   @override
+  String get sponsored => 'प्रायोजित';
+
+  @override
+  String get couldntOpenLink => 'लिंक नहीं खुल सका';
+
+  @override
   String get salam => 'आदाब';
 
   @override

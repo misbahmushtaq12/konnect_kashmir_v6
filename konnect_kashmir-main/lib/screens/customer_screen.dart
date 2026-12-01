@@ -19,6 +19,8 @@ import '../services/app_links.dart';
 import 'business_details/business_details_host.dart';
 import 'business_details/business_details_screen.dart';
 import '../services/business_share.dart';
+import '../services/home_banner.dart';
+import '../services/home_banners_controller.dart';
 import '../services/category_catalog.dart';
 import '../services/category_groups.dart';
 import '../services/customer_location.dart';
@@ -34,6 +36,8 @@ import '../widgets/app_header.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/floating_nav_bar.dart';
+import '../widgets/home_banner_carousel.dart';
+import 'main_shell.dart';
 import '../widgets/provider_card_skeleton.dart';
 import '../widgets/share_business_button.dart';
 import '../widgets/category_grid_layout.dart';
@@ -105,8 +109,11 @@ class _HomeScreenState extends State<CustomerScreen>
     if (!oldWidget.isActive && widget.isActive) {
       _applyCustomerArea(Future<void>.value());
     }
-    // And an admin may have changed the services meanwhile.
-    if (!oldWidget.isActive && widget.isActive) _refreshServiceCategories();
+    // And an admin may have changed the services and banners meanwhile.
+    if (!oldWidget.isActive && widget.isActive) {
+      _refreshServiceCategories();
+      _refreshHomeBanners();
+    }
   }
 
   /// The same on coming back to the app.
@@ -114,6 +121,57 @@ class _HomeScreenState extends State<CustomerScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && widget.isActive) {
       _refreshServiceCategories();
+      _refreshHomeBanners();
+    }
+  }
+
+  // ── The admin's banners, on Home ─────────────────────────────────────────
+
+  late final HomeBannersController _homeBanners =
+      HomeBannersController(() => _api.getHomeBanners());
+
+  void _refreshHomeBanners() {
+    _homeBanners
+        .refresh()
+        .catchError((e) => debugPrint('loadHomeBanners: $e'));
+  }
+
+  /// What a tap on [banner] does; null when it leads nowhere the app can go (it
+  /// is then only a picture).
+  VoidCallback? _bannerTap(HomeBanner banner) {
+    switch (BannerDestination.of(banner)) {
+      case BannerWebsite(:final uri):
+        return () => _openBannerWebsite(uri);
+      case BannerBusiness(:final id):
+        return () => Navigator.of(context)
+            .push(businessDetailsRoute(host: this, vendorId: id));
+      case BannerService(:final key):
+        // Only a service the app has: by its slug, or its id.
+        for (final c in _serviceCategories) {
+          final slug = c['slug']?.toString();
+          if (slug == null || (slug != key && c['id']?.toString() != key)) {
+            continue;
+          }
+          return () => _openCategory(slug, c['name']?.toString() ?? slug);
+        }
+        return null;
+      case BannerPage(:final route):
+        return () => Navigator.of(context).pushNamed(route);
+      case BannerMyBusiness():
+        return () => MainShell.tabRequest.value = MainShell.tabMyBusiness;
+      case null:
+        return null;
+    }
+  }
+
+  /// In the phone's browser, never inside the app.
+  Future<void> _openBannerWebsite(Uri uri) async {
+    var opened = false;
+    try {
+      opened = await BannerWebsite.openInBrowser(uri);
+    } catch (_) {}
+    if (!opened && mounted) {
+      showAppSnack(context, context.l10n.couldntOpenLink, type: SnackType.info);
     }
   }
 
@@ -537,6 +595,7 @@ class _HomeScreenState extends State<CustomerScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _homeBanners.dispose();
     _search.dispose();
     _analyticsTimer?.cancel();
     _coveringRoute?.removeStatusListener(_onRouteCovered);
@@ -653,6 +712,8 @@ class _HomeScreenState extends State<CustomerScreen>
         (selectedDistrictId == null && !_areaOptOut)) {
       _applyCustomerArea(districtsReady); // in the background
     }
+    // Home's banners, on their own: nothing waits for them.
+    if (widget.category == null) _refreshHomeBanners();
     await Future.wait([
       if (widget.category == null)
         _loadStats().catchError((e) => debugPrint('loadStats: $e')),
@@ -2383,6 +2444,20 @@ class _HomeScreenState extends State<CustomerScreen>
           const SizedBox(height: 10),
           _buildDistrictChip(),
           if (!_searchActive && _searchController.text.isEmpty) ...[
+            ListenableBuilder(
+              listenable: _homeBanners,
+              builder: (_, __) => _homeBanners.banners.isEmpty
+                  // With no banner, no room is kept for one.
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: HomeBannerCarousel(
+                        banners: _homeBanners.banners,
+                        onTapFor: _bannerTap,
+                        onFailed: _homeBanners.drop,
+                      ),
+                    ),
+            ),
             const SizedBox(height: 14),
             _buildCategoriesGrid(),
           ],

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'home_banner.dart';
 import 'search_gate.dart';
 import 'shared_http.dart';
 
@@ -725,6 +726,22 @@ class ApiService {
       return _err('Category remove failed (${res.statusCode})');
     } catch (e) {
       return _err('Network error: $e');
+    }
+  }
+
+  /// The Home banners that are live now. Anyone may ask: only the app's public
+  /// key is sent, never the signed-in user's. Null when there was no good answer,
+  /// which is not the same as there being no banners (an empty list).
+  Future<List<HomeBanner>?> getHomeBanners() async {
+    try {
+      final res = await sharedHttp.get(
+          Uri.parse('$_baseUrl/functions/v1/home-ads'),
+          headers: {'apikey': _anonKey});
+      if (res.statusCode != 200) return null;
+      // (Decoded as UTF-8 whatever the answer's headers say: Hindi and Urdu.)
+      return HomeBanner.listFrom(jsonDecode(utf8.decode(res.bodyBytes)));
+    } catch (_) {
+      return null;
     }
   }
 

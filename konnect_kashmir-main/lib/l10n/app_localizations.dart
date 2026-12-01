@@ -502,6 +502,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open WhatsApp'**
   String get couldntOpenWhatsapp;
 
+  /// No description provided for @sponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored'**
+  String get sponsored;
+
+  /// No description provided for @couldntOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link'**
+  String get couldntOpenLink;
+
   /// No description provided for @salam.
   ///
   /// In en, this message translates to:
