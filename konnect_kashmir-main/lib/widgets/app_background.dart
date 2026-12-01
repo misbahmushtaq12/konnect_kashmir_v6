@@ -29,6 +29,25 @@ class AppBackground extends StatelessWidget {
   }
 }
 
+/// Fades the Chinar leaf of the app's background for one screen only: 0 leaves it
+/// as on the other screens, 1 would hide it.
+///
+/// It washes the page's own colour over the background. Where the page is plain
+/// that changes nothing, so only the leaf gets softer; [child] is drawn on top,
+/// untouched. Wrap the whole screen (not one column of it), so that no edge can
+/// show.
+class FadedLeaf extends StatelessWidget {
+  final double fade;
+  final Widget child;
+  const FadedLeaf({super.key, required this.fade, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: AppColors.baseBg(Theme.of(context)).withValues(alpha: fade),
+        child: child,
+      );
+}
+
 class _ChinarLeaf extends StatelessWidget {
   const _ChinarLeaf();
 

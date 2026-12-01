@@ -287,7 +287,7 @@ void main() {
         expect(tester.getSize(picture), box);
         expect(tester.widget<RawImage>(picture).fit, BoxFit.cover);
         expect(tester.widget<RawImage>(picture).alignment,
-            CategoryThumbnail.focus);
+            CategoryThumbnail.focusOf(mine));
       }
       expect(
           find.descendant(
@@ -295,6 +295,29 @@ void main() {
               matching: find.byType(ClipOval)),
           findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    test('where a trimmed photo is held: near the top unless it is listed, by '
+        'file name', () {
+      Alignment at(String url) => CategoryThumbnail.focusOf(url);
+      const folder = 'https://konnectkashmir.com/category-thumbnails';
+      expect(at('$folder/plumber.webp'), const Alignment(0, -0.8));
+      expect(at('$folder/pet_care.webp'), const Alignment(0, 0.5));
+      expect(at('$folder/pet_care.webp?v=2'), const Alignment(0, 0.5));
+      // A replaced photo (a new name) starts from the default again.
+      expect(at('$folder/pet_care-2.webp'), const Alignment(0, -0.8));
+      expect(at(''), const Alignment(0, -0.8));
+    });
+
+    test('every photo listed for its own position is one the catalog has', () {
+      final files = {
+        for (final c in CategoryCatalog.parse(_sample())!.categories)
+          Uri.parse('${c['image_url']}').pathSegments.last,
+      };
+      for (final entry in CategoryThumbnail.focusByFile.entries) {
+        expect(files, contains(entry.key));
+        expect(entry.value, inInclusiveRange(-1, 1), reason: entry.key);
+      }
     });
 
     testWidgets('with no address, the "Other" photo', (tester) async {

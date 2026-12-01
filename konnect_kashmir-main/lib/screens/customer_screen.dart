@@ -28,6 +28,7 @@ import '../providers/auth_provider.dart';
 import 'package:konnect_kashmir/screens/dashboard_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_background.dart';
 import '../widgets/app_chip.dart';
 import '../widgets/app_header.dart';
 import '../widgets/app_widgets.dart';
@@ -35,10 +36,15 @@ import '../widgets/error_retry.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/provider_card_skeleton.dart';
 import '../widgets/share_business_button.dart';
+import '../widgets/category_grid_layout.dart';
 import '../widgets/category_meta.dart';
 import '../widgets/category_thumbnail.dart';
 import 'ad_watch_dialog.dart';
 import 'provider_category.dart';
+
+/// How much the app's Chinar leaf is faded behind Home (see [FadedLeaf]): there
+/// it lies between photographs and their names.
+const double homeLeafFade = 0.55;
 
 class CustomerScreen extends StatefulWidget {
   /// One service's own list of providers (opened by tapping it on Home): its
@@ -2018,31 +2024,32 @@ class _HomeScreenState extends State<CustomerScreen>
     _loadVendors();
   }
 
-  Widget _buildCategoriesGrid() {
+  // (The cards are sized for the width the grid really has.)
+  Widget _buildCategoriesGrid() =>
+      LayoutBuilder(builder: (_, box) => _categoriesIn(box.maxWidth));
+
+  Widget _categoriesIn(double width) {
     final cs = Theme.of(context).colorScheme;
-    
+
     // Until the groups are known (from the server, or saved from the last visit)
     // there is a quiet placeholder: showing the services first and moving them
     // into their groups a moment later would make the page jump.
     if (_serviceCategories.isEmpty && !_categoriesGaveUp) {
+      final layout = _gridLayoutFor(width, const []);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(title: context.l10n.ourServices),
           const SizedBox(height: 18),
           GridView.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              mainAxisExtent: 88,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-            ),
+            gridDelegate: _gridDelegate(layout),
             // As tall as its tiles: it takes no padding from its surroundings.
             padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: 8,
-            itemBuilder: (_, __) => const Skeleton(height: 88, radius: 16),
+            itemCount: _collapsedRows * layout.columns,
+            itemBuilder: (_, __) =>
+                Skeleton(height: layout.cardHeight, radius: AppRadius.sm),
           ),
         ],
       );
@@ -2052,10 +2059,23 @@ class _HomeScreenState extends State<CustomerScreen>
     // plain list.
     final bool grouped = _serviceCategories.isNotEmpty;
 
+    // Sized for the names of all the services, not only those on screen, so
+    // that "Show all" does not change the size of the cards.
+    final List<dynamic> all =
+        grouped ? _serviceCategories : CategoryMeta.allCategories;
+    final layout = _gridLayoutFor(width, [
+      for (final c in all)
+        categoryName(
+            context,
+            (c['slug'] ?? c['id'])?.toString(),
+            c['name']?.toString() ?? 'Service',
+            data: c as Map),
+    ]);
+
     // The services in their groups (Featured, Home & Repair, Health &
-    // Education...). Collapsed, only the first few are shown; "Show all" opens
+    // Education...). Collapsed, only the first rows are shown; "Show all" opens
     // every group. Featured is always shown, whatever is collapsed.
-    final limit = _showAllCategories ? null : _collapsedServiceTiles;
+    final limit = _showAllCategories ? null : _collapsedRows * layout.columns;
     final catalog = _catalog;
     final sections = catalog == null
         ? _sectionsOfPlainList(grouped, limit)
@@ -2074,14 +2094,16 @@ class _HomeScreenState extends State<CustomerScreen>
           onAction: () =>
               setState(() => _showAllCategories = !_showAllCategories),
         ),
-        const SizedBox(height: 2),
         // Every section is its heading and its tiles, nothing else: its height
         // follows the number of rows it has. Sections are the same distance
         // apart, and the heading the same distance from its tiles, in all of them.
         for (final (i, g) in sections.indexed) ...[
           Padding(
             padding: EdgeInsets.fromLTRB(
-                2, !grouped ? 8 : (i == 0 ? 16 : _sectionGap), 2, _headingGap),
+                2,
+                !grouped ? 8 : (i == 0 ? _firstSectionGap : _sectionGap),
+                2,
+                _headingGap),
             child: !grouped
                 ? const SizedBox.shrink()
                 : Text(
@@ -2094,12 +2116,7 @@ class _HomeScreenState extends State<CustomerScreen>
             ),
           ),
           GridView.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              mainAxisExtent: 88,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-            ),
+            gridDelegate: _gridDelegate(layout),
             // As tall as its rows: it takes no padding from its surroundings.
             padding: EdgeInsets.zero,
             shrinkWrap: true,
@@ -2150,13 +2167,73 @@ class _HomeScreenState extends State<CustomerScreen>
     ];
   }
 
-  /// How many services the collapsed Home view shows (before "Show all").
-  static const int _collapsedServiceTiles = 7;
+  /// How many rows of services the collapsed Home view shows (before "Show
+  /// all"): whole rows, however many columns there are.
+  static const int _collapsedRows = 2;
+
+  Object? _gridLayoutKey;
+  CategoryGridLayout? _gridLayout;
+
+  /// After a hot reload the grid is measured afresh: its rules may have changed.
+  @override
+  void reassemble() {
+    super.reassemble();
+    _gridLayoutKey = null;
+  }
+
+  /// The grid's layout for [width] and [names]. Worked out again only when
+  /// something it depends on has changed (measuring every name takes a moment).
+  CategoryGridLayout _gridLayoutFor(double width, List<String> names) {
+    // The names' style as it is really drawn: what a card's text inherits, and
+    // the phone's bold text setting.
+    final theme = Theme.of(context);
+    var style = (theme.textTheme.bodyMedium ?? const TextStyle())
+        .merge(_serviceNameStyle(theme.colorScheme));
+    if (MediaQuery.boldTextOf(context)) {
+      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final scaler = MediaQuery.textScalerOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final key = (width, style, scaler, locale, names.join('\n'));
+    if (key != _gridLayoutKey) {
+      _gridLayoutKey = key;
+      _gridLayout = CategoryGridLayout.fit(
+        width: width,
+        names: names,
+        style: style,
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+        locale: locale,
+        textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+      );
+    }
+    return _gridLayout!;
+  }
+
+  SliverGridDelegate _gridDelegate(CategoryGridLayout layout) =>
+      SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: layout.columns,
+        mainAxisExtent: layout.cardHeight,
+        mainAxisSpacing: CategoryGridLayout.spacing,
+        crossAxisSpacing: CategoryGridLayout.spacing,
+      );
+
+  /// How a service's name is written on its card.
+  TextStyle _serviceNameStyle(ColorScheme cs) => TextStyle(
+      fontSize: AppText.caption,
+      fontWeight: FontWeight.w600,
+      height: 1.15,
+      color: cs.bodyInk);
 
   /// The space between one group of services and the next (from its last row of
   /// tiles to the next group's name), and between a group's name and its tiles.
-  static const double _sectionGap = 24;
-  static const double _headingGap = 8;
+  static const double _sectionGap = 22;
+  static const double _headingGap = 10;
+
+  /// Above the first group's name: less by the room the "Our services" row has
+  /// under its title (its button is taller than the title), so that the space
+  /// seen above every group's name is the same.
+  static const double _firstSectionGap = _sectionGap - 5;
 
   Widget _serviceTile(Map<String, dynamic> c) {
     final cs = Theme.of(context).colorScheme;
@@ -2172,30 +2249,30 @@ class _HomeScreenState extends State<CustomerScreen>
       child: MergeSemantics(
         // Clips the photo to the card's own rounded corners.
         child: Material(
-          color: cs.surface,
+          // The card's usual shade, but solid: the page's large leaf never
+          // shows through behind a name.
+          color: Color.alphaBlend(
+              cs.surface, AppColors.baseBg(Theme.of(context))),
           borderRadius: BorderRadius.circular(AppRadius.sm),
           clipBehavior: Clip.antiAlias,
           child: Stack(fit: StackFit.expand, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // The photo: the card's full width, from its top edge to the name.
-              SizedBox(
-                height: _photoHeight(context),
+              // The photo: the card's full width, from its top edge.
+              AspectRatio(
+                aspectRatio: 1 / CategoryGridLayout.photoHeightPerWidth,
                 child: CategoryThumbnail(imageUrl: c['image_url']?.toString()),
               ),
+              // The name, all of it, in the middle of the strip under the photo.
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 4, vertical: _namePadding),
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: AppText.caption,
-                        fontWeight: FontWeight.w600,
-                        height: 1.15,
-                        color: cs.bodyInk),
+                      horizontal: CategoryGridLayout.nameSidePadding),
+                  child: Center(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: _serviceNameStyle(cs),
+                    ),
                   ),
                 ),
               ),
@@ -2221,18 +2298,6 @@ class _HomeScreenState extends State<CustomerScreen>
         ),
       ),
     );
-  }
-
-  /// The space above and below a service's name.
-  static const double _namePadding = 4;
-
-  /// The height of a card's photo, the same on every card: what is left of the
-  /// card above a two-line name, so the card keeps its size (52 at the usual text
-  /// size). With larger text it gives way to the name, down to 26.
-  double _photoHeight(BuildContext context) {
-    final name =
-        2 * MediaQuery.textScalerOf(context).scale(AppText.caption) * 1.15;
-    return (88 - name - 2 * _namePadding).floorToDouble().clamp(26.0, 60.0);
   }
 
   Widget _buildHomeHero(AuthProvider auth) {
@@ -2537,7 +2602,7 @@ class _HomeScreenState extends State<CustomerScreen>
     if (widget.category != null) return _buildCategoryScreen(auth, hPad);
     final isHomeTab = _isHomeTab;
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
@@ -2582,6 +2647,8 @@ class _HomeScreenState extends State<CustomerScreen>
         ]),
       ),
     );
+    // On Home the photographs are the picture: the page's leaf steps back.
+    return isHomeTab ? FadedLeaf(fade: homeLeafFade, child: page) : page;
   }
 
   /// One service's own list: Back and its name at the top and a search that

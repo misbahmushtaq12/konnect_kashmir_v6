@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konnect_kashmir/l10n/category_names.dart';
@@ -15,6 +16,7 @@ import 'package:konnect_kashmir/screens/main_shell.dart';
 import 'package:konnect_kashmir/services/category_groups.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
+import 'package:konnect_kashmir/widgets/app_background.dart';
 import 'package:konnect_kashmir/widgets/app_widgets.dart';
 import 'package:konnect_kashmir/widgets/floating_nav_bar.dart';
 import 'package:provider/provider.dart';
@@ -67,9 +69,23 @@ class _Section {
   int get rowCount => tiles.map((r) => r.top.round()).toSet().length;
 }
 
+/// How many cards the grid puts in a row here, and how tall each is (both
+/// follow the screen, the names and the text size).
+({int columns, double cardHeight}) _grid(WidgetTester tester) {
+  final delegate = tester
+      .widget<GridView>(find.byType(GridView).first)
+      .gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+  return (
+    columns: delegate.crossAxisCount,
+    cardHeight: delegate.mainAxisExtent!,
+  );
+}
+
 void main() {
-  const cardHeight = 88.0; // the tile
   const rowGap = 8.0;
+  // Above a group's name, and between the name and its tiles.
+  const sectionGap = 22.0;
+  const headingGap = 10.0;
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -177,10 +193,15 @@ void main() {
   void expectCompact(WidgetTester tester, List<int> tiles, {String? why}) {
     final s = sections(tester, tiles);
     expect(s.length, greaterThan(2));
+    final (:columns, :cardHeight) = _grid(tester);
     for (var i = 0; i < s.length; i++) {
       final sec = s[i];
+      // Every card is the same size.
+      for (final card in sec.tiles) {
+        expect(card.height, closeTo(cardHeight, 0.01), reason: sec.title);
+      }
       // Its grid is as tall as its rows need, no more.
-      final rows = (sec.tiles.length / 4).ceil();
+      final rows = (sec.tiles.length / columns).ceil();
       expect(sec.rowCount, rows, reason: '${sec.title}: rows');
       expect(
         sec.bottom - sec.top,
@@ -190,15 +211,15 @@ void main() {
       // Heading to its tiles: the same small step for every section.
       expect(
         sec.top - sec.heading.bottom,
-        closeTo(8, 0.6),
+        closeTo(headingGap, 0.6),
         reason: '${sec.title}: heading to tiles $why',
       );
-      // Section to section: 24-32 logical pixels, whatever the rows.
+      // Section to section: the same, whatever the rows.
       if (i + 1 < s.length) {
         final gap = s[i + 1].heading.top - sec.bottom;
         expect(
           gap,
-          inInclusiveRange(24, 32),
+          closeTo(sectionGap, 0.6),
           reason: '${sec.title} -> ${s[i + 1].title}: blank space $why',
         );
       }
@@ -229,8 +250,10 @@ void main() {
       expectCompact(tester, one);
     });
 
-    testWidgets('a full row (4) and one more (5)', (tester) async {
-      const edge = [4, 5, 8, 9, 12, 13];
+    testWidgets('full rows, and one more than full', (tester) async {
+      await home(tester, _rows(const [1, 1, 1, 1, 1, 1]));
+      final n = _grid(tester).columns;
+      final edge = [n, n + 1, 2 * n, 2 * n + 1, 3 * n, 3 * n + 1];
       await home(tester, _rows(edge));
       expectCompact(tester, edge);
     });
@@ -243,10 +266,46 @@ void main() {
       for (var i = 0; i + 1 < s.length; i++) {
         expect(
           s[i + 1].heading.top - s[i].bottom,
-          inInclusiveRange(24, 32),
+          closeTo(sectionGap, 0.6),
           reason: '${s[i].title} -> ${s[i + 1].title}',
         );
       }
+    });
+
+    testWidgets('the space seen above the first group\'s name matches the '
+        'others', (tester) async {
+      // A real font: with the test font's wide letters the button no longer
+      // fits beside the title.
+      await tester.runAsync(() async {
+        final dir = '${Platform.environment['FLUTTER_ROOT']}'
+            '/bin/cache/artifacts/material_fonts';
+        final loader = FontLoader('Roboto');
+        for (final f in ['Regular', 'Medium', 'Bold']) {
+          loader.addFont(File('$dir/Roboto-$f.ttf')
+              .readAsBytes()
+              .then((b) => ByteData.view(b.buffer)));
+        }
+        await loader.load();
+      });
+      await home(tester, _rows(mixed));
+      final s = sections(tester, mixed);
+      final title = tester.getRect(find.text('Our services'));
+      expect(s.first.heading.top - title.bottom, closeTo(sectionGap, 2.5));
+    });
+
+    testWidgets('the leaf is fainter behind Home, and only there', (
+      tester,
+    ) async {
+      await home(tester, _rows(mixed));
+      final faded = find.descendant(
+        of: find.byType(CustomerScreen),
+        matching: find.byType(FadedLeaf),
+      );
+      expect(tester.widget<FadedLeaf>(faded).fade, homeLeafFade);
+      expect(homeLeafFade, inExclusiveRange(0.3, 1));
+      // Edge to edge: the whole tab, under the floating bar too.
+      expect(tester.getRect(faded), tester.getRect(find.byType(CustomerScreen)));
+      expect(find.byType(FadedLeaf), findsOneWidget);
     });
 
     testWidgets('the real category list: every service is there, every section '
@@ -277,14 +336,15 @@ void main() {
             .widgetList<GridView>(find.byType(GridView))
             .map((w) => tester.getRect(find.byWidget(w)))
             .firstWhere((r) => r.top > top.bottom - 0.5);
-        expect(grid.top - top.bottom, closeTo(8, 0.6), reason: title);
+        expect(grid.top - top.bottom, closeTo(headingGap, 0.6), reason: title);
         final n = tester
             .widgetList<InkWell>(tiles)
             .map((w) => tester.getRect(find.byWidget(w)))
             .where((r) => r.top >= grid.top - 0.5 && r.bottom <= grid.bottom + 0.5)
             .length;
         shown += n;
-        final rows = (n / 4).ceil();
+        final (:columns, :cardHeight) = _grid(tester);
+        final rows = (n / columns).ceil();
         expect(
           grid.height,
           closeTo(rows * cardHeight + (rows - 1) * rowGap, 0.6),
@@ -293,7 +353,7 @@ void main() {
         if (previous != null) {
           expect(
             top.top - previous.bottom,
-            inInclusiveRange(24, 32),
+            closeTo(sectionGap, 0.6),
             reason: '$previousTitle -> $title',
           );
         }
@@ -329,7 +389,7 @@ void main() {
           final gap = next.heading.top - s[i].bottom;
           expect(
             gap,
-            inInclusiveRange(24, 32),
+            closeTo(sectionGap, 0.6),
             reason: '${locale.languageCode} x$scale inset $inset: section $i',
           );
         }
@@ -402,6 +462,7 @@ void main() {
         scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
       }
       await tester.pump();
+      final cardHeight = _grid(tester).cardHeight;
       final visible = find.descendant(
         of: find.byType(CustomerScreen),
         matching: find.byType(InkWell),
@@ -411,7 +472,8 @@ void main() {
         if (r.top < capsule.top && r.bottom > capsule.top) {
           // a tile (or anything tappable) cut by the capsule's top edge can
           // only be one that is simply scrolled behind it, never the last
-          expect(r.height, isNot(88), reason: 'a tile is hidden by the bar');
+          expect(r.height, isNot(closeTo(cardHeight, 0.01)),
+              reason: 'a tile is hidden by the bar');
         }
       }
     });

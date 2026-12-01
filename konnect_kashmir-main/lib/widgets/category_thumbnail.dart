@@ -13,8 +13,9 @@ class CategoryImages {
 }
 
 /// The photo of a service category (`service_categories.image_url`). It fills
-/// the box it is given, edge to edge: scaled to cover it and cropped, never
-/// stretched. Its shape is whatever that box is clipped to.
+/// the box it is given, edge to edge: scaled to cover it, never stretched, and
+/// held where its subject is (see [focusOf]) where the box trims it. Its corners
+/// are whatever the box is clipped to.
 ///
 /// A category with no photo, or one whose photo cannot be loaded, shows the
 /// "Other" photo; if that cannot be had either (no internet, nothing kept), a
@@ -27,9 +28,50 @@ class CategoryThumbnail extends StatelessWidget {
   static const String fallbackUrl =
       'https://konnectkashmir.com/category-thumbnails/other.webp';
 
-  /// Which part of a photo is kept when the box is wider than the photo: more of
-  /// the upper part than of the lower, because that is where the faces are.
-  static const Alignment focus = Alignment(0, -0.8);
+  /// Where a photo is held when its box is wider than it is tall and trims it at
+  /// the top and bottom: -1 keeps the very top, 1 the very bottom. Most photos
+  /// are of someone at work, with a head or a hat close to the top, so by
+  /// default nearly all of the trim comes off the bottom.
+  static const double _keepTop = -0.8;
+
+  /// The photos with something that matters lower down, by file name (all of
+  /// them were looked at, 1 Dec 2026). A new photo has a new name, and so starts
+  /// from the default.
+  static const Map<String, double> focusByFile = {
+    // Something close to both edges: trimmed a little at the top as well.
+    'borewell.webp': -0.5,
+    'copperware.webp': -0.5,
+    'hajj_umrah.webp': -0.5,
+    'heating-hamams.webp': -0.5,
+    'laptop_mobile_repair.webp': -0.5,
+    'laundry.webp': -0.5,
+    'other.webp': -0.5,
+    'paper_machie.webp': -0.5,
+    // Things set out over the whole picture: trimmed evenly.
+    'Furniture-and-Fixture.webp': 0,
+    'bakery.webp': 0,
+    'books_stationary.webp': 0,
+    'building_material.webp': 0,
+    'car_bike.webp': 0,
+    'car_rental.webp': 0,
+    'custom_gifting.webp': 0,
+    'dry_fruits.webp': 0,
+    'electronics_hardware.webp': 0,
+    'grocery.webp': 0,
+    'saffron.webp': 0,
+    'training_fitness.webp': 0,
+    // The subject reaches the bottom, with room above it.
+    'professional_instructor.webp': 0.3,
+    'kidswear.webp': 0.4,
+    'food_beverages.webp': 0.4,
+    'milk_dairy.webp': 0.5,
+    'pet_care.webp': 0.5,
+    'sales_marketing.webp': 0.6,
+  };
+
+  /// Where the photo at [url] is held.
+  static Alignment focusOf(String url) =>
+      Alignment(0, focusByFile[url.split('?').first.split('/').last] ?? _keepTop);
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +93,7 @@ class CategoryThumbnail extends StatelessWidget {
             width: box.maxWidth,
             height: box.maxHeight,
             fit: BoxFit.cover,
-            alignment: focus,
+            alignment: focusOf(url),
             // The tile's name says what it is.
             excludeFromSemantics: true,
             frameBuilder: (_, child, frame, atOnce) =>

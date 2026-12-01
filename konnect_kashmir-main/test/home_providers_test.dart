@@ -550,13 +550,14 @@ void main() {
     Size photoSize(WidgetTester tester, String slug) =>
         tester.getSize(photoOf(slug));
 
-    /// The photo is the card's whole top: no gap above it or at its sides, and
-    /// the name under it, inside the card.
+    /// The photo is the card's whole top: no gap above it or at its sides, a
+    /// little shorter than it is wide, and the name under it, inside the card.
     void expectFillsTheTop(WidgetTester tester, String slug) {
       final card = tester.getRect(_tile(slug).first);
       final picture = tester.getRect(photoOf(slug));
       expect(picture.topLeft, card.topLeft, reason: slug);
       expect(picture.topRight, card.topRight, reason: slug);
+      expect(picture.height, closeTo(picture.width * 0.88, 0.01), reason: slug);
       final name = tester.getRect(find.descendant(
           of: _tile(slug).first, matching: find.byType(Text)));
       expect(name.top, greaterThanOrEqualTo(picture.bottom), reason: slug);
@@ -565,6 +566,8 @@ void main() {
 
     testWidgets('Home draws it: its groups, names and order, each service with '
         'its photo in place of the icon', (tester) async {
+      // (A real font: the cards are sized from the width of the names.)
+      await tester.runAsync(_loadRoboto);
       final backend = _Backend(const [])..catalog = catalog();
       await _pumpHome(tester, backend, size: const Size(390, 2000));
 
@@ -587,8 +590,10 @@ void main() {
             findsNothing,
             reason: slug);
       }
-      expect(tester.getSize(_tile('plumber')).height, 88);
-      final sizes = <Size>{};
+      // 390 wide: three to a row.
+      expect(tester.getSize(_tile('plumber')).width,
+          closeTo((390 - 32 - 2 * 8) / 3, 0.01));
+      final cards = <Size>{}, photos = <Size>{};
       for (final slug in [
         'instagram-shops',
         'plumber',
@@ -596,18 +601,14 @@ void main() {
         'pet-groomer',
       ]) {
         expectFillsTheTop(tester, slug);
-        sizes.add(photoSize(tester, slug));
+        cards.add(tester.getSize(_tile(slug).first));
+        photos.add(photoSize(tester, slug));
       }
-      expect(sizes, {Size(tester.getSize(_tile('plumber')).width, 52)},
-          reason: 'the same on every card');
-      // The name has its two full lines under the photo.
-      expect(
-          tester
-              .getSize(find.descendant(
-                  of: _tile('instagram-shops').first,
-                  matching: find.byType(Text)))
-              .height,
-          greaterThanOrEqualTo(27));
+      expect(cards.length, 1, reason: 'every card is the same size');
+      expect(photos.length, 1, reason: 'and every photo');
+      // A strip for two lines of the name, and a little room, under the photo.
+      expect(cards.single.height - photos.single.height,
+          inInclusiveRange(27.6 + 16, 46));
       expect(
           find.descendant(
               of: _tile('plumber'), matching: find.byType(ClipOval)),
@@ -617,7 +618,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('collapsed, it shows the first seven besides Featured',
+    testWidgets('collapsed, it shows two whole rows besides Featured',
         (tester) async {
       final backend = _Backend(const [])
         ..catalog = catalog(more: [
@@ -625,8 +626,9 @@ void main() {
         ]);
       await _pumpHome(tester, backend, size: const Size(390, 2000));
 
-      expect(_tile('extra-5'), findsOneWidget);
-      expect(_tile('extra-6'), findsNothing);
+      // Three to a row here: plumber, carpenter and the first four of these.
+      expect(_tile('extra-4'), findsOneWidget);
+      expect(_tile('extra-5'), findsNothing);
       expect(find.text('Pet Care'), findsNothing);
       expect(find.text('Featured'), findsOneWidget);
 
@@ -657,7 +659,7 @@ void main() {
       await tester.ensureVisible(_tile('plumber'));
       await _settle(tester);
       expect(tester.getSemantics(find.text('Plumber')),
-          containsSemantics(label: 'Plumber', hasTapAction: true));
+          isSemantics(label: 'Plumber', hasTapAction: true));
 
       await tester.tapAt(tester.getCenter(photoOf('plumber')));
       await _settle(tester);
@@ -791,34 +793,6 @@ void main() {
       expect(find.text('Home & Repair'), findsNothing);
       expect(find.text('Pet Care'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('with larger text the photo gives way to the name, and the full '
-        'sample catalog fits small and wide screens', (tester) async {
-      await tester.runAsync(_loadRoboto);
-      final sample = jsonDecode(
-          File('test/fixtures/service_category_catalog_sample.json')
-              .readAsStringSync()) as Map<String, dynamic>;
-      final sizes = <double, double>{};
-      for (final scale in [1.0, 1.3, 2.0]) {
-        // (At twice the text size the "Our services" heading and its button
-        // need a little more than 320, whatever the tiles hold.)
-        final narrow = scale == 2.0 ? 360.0 : 320.0;
-        for (final size in [Size(narrow, 4000), const Size(800, 4000)]) {
-          for (final lang in ['en', 'hi', 'ur']) {
-            await _pumpHome(tester, _Backend(const [])..catalog = sample,
-                size: size,
-                textScale: scale,
-                locale: Locale(lang),
-                theme: lang == 'ur' ? AppTheme.dark : null);
-            expect(tester.takeException(), isNull,
-                reason: '$lang ${size.width} x$scale');
-          }
-        }
-        expectFillsTheTop(tester, 'electrician');
-        sizes[scale] = photoSize(tester, 'electrician').height;
-      }
-      expect(sizes, {1.0: 52, 1.3: 44, 2.0: 26});
     });
   });
 
@@ -1030,7 +1004,9 @@ void main() {
       await _pumpHome(tester, backend, shell: true);
       await tester.tap(find.text('Show all'));
       await _settle(tester);
-      await tester.ensureVisible(_tile('s30'));
+      // (In the middle of the screen: at the top, the pinned search is over it.)
+      await Scrollable.ensureVisible(tester.element(_tile('s30')),
+          alignment: 0.5);
       await _settle(tester);
       final at = _position(tester).pixels;
       expect(at, greaterThan(300));

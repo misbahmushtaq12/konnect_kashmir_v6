@@ -358,7 +358,7 @@ void main() {
 
     testWidgets(
       'the groups are on screen at once, from the last visit: Featured '
-      'first, then Home & Repair, collapsed to the first seven',
+      'first, then Home & Repair, collapsed to its first two rows',
       (tester) async {
         saved(_live());
         await home(tester);
@@ -372,8 +372,13 @@ void main() {
           y(tester, 'Instagram Shops'),
           lessThan(y(tester, 'Home & Repair')),
         );
-        // the first seven of the group, in the admin's order
-        for (final name in [
+        // two whole rows of the group, in the admin's order (how many that is
+        // depends on how many cards fit across)
+        final columns = (tester
+                .widget<GridView>(find.byType(GridView).first)
+                .gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+            .crossAxisCount;
+        const inOrder = [
           'Home Services',
           'Electrician',
           'Plumber',
@@ -381,13 +386,20 @@ void main() {
           'Painter',
           'Mason (Dasil)',
           'Labour / Helper',
-        ]) {
+          'Gardener',
+          'Cleaning',
+          'Laptop / Mobile Repair',
+          'Appliance Repair',
+          'Laundry',
+        ];
+        expect(2 * columns, lessThan(inOrder.length));
+        for (final name in inOrder.take(2 * columns)) {
           expect(find.text(name), findsOneWidget, reason: name);
         }
         expect(
-          find.text('Gardener'),
+          find.text(inOrder[2 * columns]),
           findsNothing,
-          reason: 'the eighth is behind Show all',
+          reason: 'the next one is behind Show all',
         );
         expect(find.text('Health & Education'), findsNothing);
         expect(tester.takeException(), isNull);

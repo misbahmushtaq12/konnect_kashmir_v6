@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../widgets/app_background.dart';
 import 'weather_service.dart' show WeatherKind;
 
 /// The illustrations of the Deen screen, drawn in code: no image to load, sharp
@@ -20,22 +21,14 @@ bool _isDark(BuildContext context) =>
 const double deenLeafFade = 0.3;
 
 /// Behind a Deen screen: fades the Chinar leaf of the app's background a little,
-/// for this screen only.
-///
-/// It washes the page's own colour over the background. Where the page is plain
-/// that changes nothing, so only the leaf gets softer; the screen is drawn on
-/// top, untouched. Wrap the whole screen (not one column of it), so that no edge
-/// can show.
+/// for this screen only (see [FadedLeaf]).
 class DeenBackdrop extends StatelessWidget {
   final Widget child;
   const DeenBackdrop({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: AppColors.baseBg(Theme.of(context))
-            .withValues(alpha: deenLeafFade),
-        child: child,
-      );
+  Widget build(BuildContext context) =>
+      FadedLeaf(fade: deenLeafFade, child: child);
 }
 
 // -- The mosque beside the greeting ------------------------------------------
