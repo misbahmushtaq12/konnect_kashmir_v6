@@ -41,6 +41,9 @@ class CatalogGroup {
 }
 
 class CategoryCatalog {
+  /// The name the last catalog is saved under on the phone (as [raw]).
+  static const String savedKey = 'service_catalog_cache';
+
   /// In the backend's order. None is empty.
   final List<CatalogGroup> groups;
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/app_analytics.dart';
+import '../services/notifications/notification_link_opener.dart';
 
 import '../theme/app_theme.dart';
 import '../l10n/l10n.dart';
@@ -54,6 +55,8 @@ class _MainShellState extends State<MainShell> {
     MainShell.tabRequest.addListener(_onTabRequest);
     _onTabRequest();
     AppAnalytics.instance.tab(_tabNames[_index]);
+    // A notification's link that was waiting for this screen.
+    NotificationLinkOpener.instance.mainScreenShown();
   }
 
   void _onTabRequest() {

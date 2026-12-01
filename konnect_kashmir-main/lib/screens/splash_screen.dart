@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
+import '../services/notifications/notification_link_opener.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_background.dart';
 import 'language_screen.dart';
@@ -64,9 +65,12 @@ class _SplashScreenState extends State<SplashScreen>
         ? app()
         : AppBackground(
             child: LanguageScreen(
-              onContinue: () => nav.pushReplacement(
-                MaterialPageRoute(builder: (_) => app()),
-              ),
+              onContinue: () {
+                nav.pushReplacement(
+                  MaterialPageRoute(builder: (_) => app()),
+                );
+                NotificationLinkOpener.instance.appIsReady();
+              },
             ),
           );
 
@@ -78,6 +82,9 @@ class _SplashScreenState extends State<SplashScreen>
             FadeTransition(opacity: a, child: child),
       ),
     );
+    // A tapped notification's link may be opened from here on (not over the
+    // language picker, which is replaced when it is left).
+    if (loggedIn || chosen) NotificationLinkOpener.instance.appIsReady();
   }
 
   @override

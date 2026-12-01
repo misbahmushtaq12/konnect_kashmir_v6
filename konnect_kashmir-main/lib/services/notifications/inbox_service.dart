@@ -40,6 +40,9 @@ class AppNotification {
   final bool isRead;
   final DateTime? createdAt;
 
+  /// Where a tap on it leads (`link_url`), if the server gave it a link.
+  final String? linkUrl;
+
   const AppNotification({
     required this.id,
     this.vendorId,
@@ -48,6 +51,7 @@ class AppNotification {
     required this.body,
     this.isRead = false,
     this.createdAt,
+    this.linkUrl,
   });
 
   InboxKind get kind => InboxKind.parse(type);
@@ -60,6 +64,10 @@ class AppNotification {
     body: '${row['body'] ?? ''}'.trim(),
     isRead: row['is_read'] == true,
     createdAt: DateTime.tryParse('${row['created_at'] ?? ''}'),
+    linkUrl: switch (row['link_url']) {
+      final String link when link.trim().isNotEmpty => link.trim(),
+      _ => null,
+    },
   );
 
   AppNotification asRead() => AppNotification(
@@ -70,6 +78,7 @@ class AppNotification {
     body: body,
     isRead: true,
     createdAt: createdAt,
+    linkUrl: linkUrl,
   );
 }
 
@@ -126,7 +135,8 @@ class SupabaseInboxBackend implements InboxBackend {
     final res = await _client
         .get(
           _rest({
-            'select': 'id,user_id,vendor_id,type,title,body,is_read,created_at',
+            'select':
+                'id,user_id,vendor_id,type,title,body,is_read,created_at,link_url',
             'user_id': 'eq.$userId',
             'order': 'created_at.desc',
             'limit': '$limit',

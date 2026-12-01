@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../services/notifications/inbox_service.dart';
+import '../services/notifications/notification_link_opener.dart';
+import '../services/notifications/notification_links.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/error_retry.dart';
@@ -29,6 +31,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void _tap(AppNotification n) {
     final inbox = context.read<InboxController>();
     inbox.markRead(n);
+    // A message with a link goes where the link says, as its push would.
+    final target = LinkTarget.of(n.linkUrl);
+    if (target != null) {
+      NotificationLinkOpener.instance.open(target);
+      return;
+    }
     // A message about a photo is about the owner's business: take them there.
     if (n.kind.isPhoto && MainShell.isShowing) {
       Navigator.of(context).popUntil((r) => r.isFirst);

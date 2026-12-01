@@ -329,6 +329,7 @@ void main() {
       expect(r.url.queryParameters['order'], 'created_at.desc');
       expect(r.url.queryParameters['limit'], '50');
       expect(r.url.queryParameters['select'], contains('is_read'));
+      expect(r.url.queryParameters['select'], contains('link_url'));
       expect(r.headers['Authorization'], 'Bearer user-token');
     });
 

@@ -484,7 +484,7 @@ class _HomeScreenState extends State<CustomerScreen>
   /// The last catalog, or the last plain list, the server gave (only the newer
   /// of the two is kept). It is on the phone so the groups (and Featured) are on
   /// screen at once; the live answer replaces it.
-  static const String _catalogCacheKey = 'service_catalog_cache';
+  static const String _catalogCacheKey = CategoryCatalog.savedKey;
   static const String _categoriesCacheKey = 'service_categories_cache';
 
   String? selectedDistrictId;

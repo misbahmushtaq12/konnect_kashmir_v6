@@ -11,6 +11,8 @@ import 'shared_http.dart';
 import '../providers/auth_provider.dart';
 import '../screens/main_shell.dart';
 import 'backend_config.dart';
+import 'notifications/notification_link_opener.dart';
+import 'notifications/notification_links.dart';
 
 /// Opens screens from a tapped notification.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -37,9 +39,17 @@ Future<void> _showLocal(RemoteMessage m) async {
         largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       ),
     ),
-    payload: jsonEncode(m.data),
+    // (The push's own id goes along, so that a tap on this copy and one on the
+    // push itself are known to be the same.)
+    payload: jsonEncode({
+      ...m.data,
+      if (m.messageId != null) kPushMessageIdKey: m.messageId,
+    }),
   );
 }
+
+/// Where a notification the app shows itself keeps the push's id.
+const String kPushMessageIdKey = 'push_message_id';
 
 /// Starts Firebase. Android reads android/app/google-services.json by itself.
 /// iOS gets the same project's public client settings here (taken from
@@ -106,11 +116,21 @@ class NotificationService {
   bool _available = false;
   String? _token;
   String? _registeredFor;
+  HandledTaps _taps = HandledTaps();
+
+  /// Sets up what a tap needs, without Firebase (tests; [start] does it too).
+  @visibleForTesting
+  void useForTaps(AuthProvider auth) {
+    _auth = auth;
+    _taps = HandledTaps();
+    NotificationLinkOpener.instance.signedIn = () => auth.isAuthenticated;
+  }
 
   Future<void> start(AuthProvider auth) async {
     if (_started) return;
     _started = true;
     _auth = auth;
+    NotificationLinkOpener.instance.signedIn = () => auth.isAuthenticated;
     try {
       await ensureFirebaseStarted();
       _available = true;
@@ -120,15 +140,20 @@ class NotificationService {
     }
 
     FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
-    localNotificationTapHandler = (payload) {
-      Map<String, dynamic> data = {};
-      try {
-        final d = jsonDecode(payload ?? '{}');
-        if (d is Map<String, dynamic>) data = d;
-      } catch (_) {}
-      _open(data);
-    };
+    // Taps while the app is running, in front or behind.
+    localNotificationTapHandler = (payload) => handleLocalTap(payload);
     await ensureLocalNotifications();
+    // A tap on a notification the app showed itself while it was closed is not
+    // reported to the handler above: it is asked for.
+    try {
+      final launch = await localNotifications.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) {
+        await handleLocalTap(launch?.notificationResponse?.payload,
+            openedTheApp: true);
+      }
+    } catch (e) {
+      debugPrint('[Push] launch details not read: $e');
+    }
 
     await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
         alert: true, badge: true, sound: true);
@@ -142,16 +167,18 @@ class NotificationService {
       }
       _showLocal(m);
     });
-    FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m.data));
+    FirebaseMessaging.onMessageOpenedApp.listen(handlePushTap);
     FirebaseMessaging.instance.onTokenRefresh.listen((t) {
       _token = t;
       _registeredFor = null;
       _register();
     });
 
+    // The push whose tap started the app.
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _open(initial.data));
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => handlePushTap(initial));
     }
 
     auth.onBeforeLogout = _unregister;
@@ -267,6 +294,42 @@ class NotificationService {
           .timeout(const Duration(seconds: 5));
     } catch (_) {}
     _registeredFor = null;
+  }
+
+  /// A push was tapped (the app in the background, or closed until now).
+  Future<void> handlePushTap(RemoteMessage m) =>
+      _tapped(m.data, id: m.messageId);
+
+  /// A notification the app showed itself was tapped. With [openedTheApp] the
+  /// tap started the app; one with no link then does nothing more than that.
+  Future<void> handleLocalTap(String? payload,
+      {bool openedTheApp = false}) async {
+    Map<String, dynamic> data = {};
+    try {
+      final d = jsonDecode(payload ?? '{}');
+      if (d is Map<String, dynamic>) data = d;
+    } catch (_) {}
+    if (openedTheApp && notificationLinkIn(data) == null) return;
+    await _tapped(data,
+        id: data[kPushMessageIdKey]?.toString(),
+        // (A prayer alarm has no push id; its payload names its own moment.)
+        otherwise: 'local:$payload');
+  }
+
+  /// Each tap is followed once: to its link, or with no usable link to the
+  /// screen its type is about.
+  Future<void> _tapped(Map<String, dynamic> data,
+      {String? id, String? otherwise}) async {
+    final key = id != null ? 'push:$id' : otherwise;
+    final first = await _taps.claim(key ?? 'data:${jsonEncode(data)}',
+        remember: key != null);
+    if (!first) return;
+    final target = LinkTarget.of(notificationLinkIn(data));
+    if (target != null) {
+      NotificationLinkOpener.instance.open(target);
+      return;
+    }
+    _open(data);
   }
 
   /// Opens the screen the notification is about.
