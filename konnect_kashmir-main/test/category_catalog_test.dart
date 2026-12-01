@@ -11,6 +11,7 @@ import 'package:konnect_kashmir/l10n/category_names.dart';
 import 'package:konnect_kashmir/l10n/l10n.dart';
 import 'package:konnect_kashmir/services/category_catalog.dart';
 import 'package:konnect_kashmir/services/category_groups.dart';
+import 'package:konnect_kashmir/widgets/category_grid_layout.dart';
 import 'package:konnect_kashmir/widgets/category_thumbnail.dart';
 
 import 'support/fake_photo_images.dart';
@@ -301,12 +302,40 @@ void main() {
         'file name', () {
       Alignment at(String url) => CategoryThumbnail.focusOf(url);
       const folder = 'https://konnectkashmir.com/category-thumbnails';
-      expect(at('$folder/plumber.webp'), const Alignment(0, -0.8));
-      expect(at('$folder/pet_care.webp'), const Alignment(0, 0.5));
-      expect(at('$folder/pet_care.webp?v=2'), const Alignment(0, 0.5));
+      expect(at('$folder/carpenter.webp'), const Alignment(0, -0.8));
+      expect(at('$folder/milk_dairy.webp'), const Alignment(0, 0.5));
+      expect(at('$folder/milk_dairy.webp?v=2'), const Alignment(0, 0.5));
       // A replaced photo (a new name) starts from the default again.
-      expect(at('$folder/pet_care-2.webp'), const Alignment(0, -0.8));
+      expect(at('$folder/milk_dairy-2.webp'), const Alignment(0, -0.8));
       expect(at(''), const Alignment(0, -0.8));
+    });
+
+    test('a head or hat at the very top of a photo is not trimmed into', () {
+      // How much of a photo's height is trimmed off its top, in percent.
+      double trimmedAtTop(String slug) =>
+          (1 - CategoryGridLayout.photoHeightPerWidth) *
+          (CategoryThumbnail.focusOf('$slug.webp').y + 1) /
+          2 *
+          100;
+      // The head, hat or helmet touches the top edge of these.
+      for (final slug in [
+        'physiotherapist',
+        'plumber',
+        'electrician',
+        'car_detailing',
+        'catering',
+        'gardener',
+        'designer',
+        'woodworks_joinery',
+        'web_mobile',
+        'makeup_artist',
+      ]) {
+        expect(trimmedAtTop(slug), 0, reason: slug);
+      }
+      // A little below it: only that little may go.
+      expect(trimmedAtTop('pet_care'), lessThanOrEqualTo(1.25));
+      expect(trimmedAtTop('paper_machie'), lessThanOrEqualTo(1.25));
+      expect(trimmedAtTop('professional_instructor'), lessThanOrEqualTo(3.25));
     });
 
     test('every photo listed for its own position is one the catalog has', () {

@@ -200,6 +200,15 @@ void main() {
       for (final card in sec.tiles) {
         expect(card.height, closeTo(cardHeight, 0.01), reason: sec.title);
       }
+      // Its name starts at its cards' edge, in line with "Our services".
+      final edge =
+          sec.tiles.map((r) => r.left).reduce((a, b) => a < b ? a : b);
+      expect(sec.heading.left, closeTo(edge, 0.1), reason: sec.title);
+      expect(
+        tester.getTopLeft(find.text('Our services')).dx,
+        closeTo(edge, 0.1),
+        reason: sec.title,
+      );
       // Its grid is as tall as its rows need, no more.
       final rows = (sec.tiles.length / columns).ceil();
       expect(sec.rowCount, rows, reason: '${sec.title}: rows');

@@ -221,6 +221,10 @@ bool _brokeAWord(List<String> lines) {
       reason: '$why: every service has its card');
 
   final sizes = <String>{};
+  final photoSizes = <String>{};
+  final nameStrips = <String>{};
+  // The heights of the cards in each row (a row is the cards with one top).
+  final rows = <String, List<double>>{};
   final lefts = <int>{};
   var mostLines = 0;
   late Size size;
@@ -251,6 +255,10 @@ bool _brokeAWord(List<String> lines) {
     expect(photo.top, closeTo(at.top, 0.01), reason: what);
     expect(photo.right, closeTo(at.right, 0.01), reason: what);
     expect(photo.height, closeTo(photo.width * 0.88, 0.01), reason: what);
+    photoSizes.add(
+        '${photo.width.toStringAsFixed(2)}x${photo.height.toStringAsFixed(2)}');
+    nameStrips.add((at.bottom - photo.bottom).toStringAsFixed(2));
+    (rows[at.top.toStringAsFixed(1)] ??= []).add(at.height);
 
     // The name: all of it, under the photo, inside the card.
     final paragraph = tester.renderObject<RenderParagraph>(
@@ -260,6 +268,12 @@ bool _brokeAWord(List<String> lines) {
     expect(name.bottom, lessThanOrEqualTo(at.bottom - 4), reason: what);
     expect(name.left, greaterThanOrEqualTo(at.left + 1.99), reason: what);
     expect(name.right, lessThanOrEqualTo(at.right - 1.99), reason: what);
+    // In the middle of the strip, up and down and across, on one line or two.
+    expect(name.top - photo.bottom, closeTo(at.bottom - name.bottom, 1),
+        reason: '$what: not centred up and down');
+    expect(name.center.dx, closeTo(at.center.dx, 0.5),
+        reason: '$what: not centred across');
+    expect(paragraph.textAlign, TextAlign.center, reason: what);
     expect(paragraph.maxLines, isNull, reason: '$what: no line limit');
     expect(paragraph.size.height + 0.01,
         greaterThanOrEqualTo(paragraph.getMinIntrinsicHeight(name.width)),
@@ -271,6 +285,15 @@ bool _brokeAWord(List<String> lines) {
     if (drawn > mostLines) mostLines = drawn;
   }
   expect(sizes.length, 1, reason: '$why: every card the same size: $sizes');
+  expect(photoSizes.length, 1,
+      reason: '$why: every photo the same size: $photoSizes');
+  expect(nameStrips.length, 1,
+      reason: '$why: every name strip the same height: $nameStrips');
+  for (final row in rows.entries) {
+    expect(row.value.toSet().length, 1,
+        reason: '$why: row at ${row.key} is uneven: ${row.value}');
+    expect(row.value.length, lessThanOrEqualTo(lefts.length), reason: why);
+  }
   return (columns: lefts.length, card: size, mostLines: mostLines);
 }
 

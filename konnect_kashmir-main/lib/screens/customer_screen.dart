@@ -2098,11 +2098,12 @@ class _HomeScreenState extends State<CustomerScreen>
         // follows the number of rows it has. Sections are the same distance
         // apart, and the heading the same distance from its tiles, in all of them.
         for (final (i, g) in sections.indexed) ...[
+          // (Flush with the cards' edge and the "Our services" title.)
           Padding(
             padding: EdgeInsets.fromLTRB(
-                2,
+                0,
                 !grouped ? 8 : (i == 0 ? _firstSectionGap : _sectionGap),
-                2,
+                0,
                 _headingGap),
             child: !grouped
                 ? const SizedBox.shrink()

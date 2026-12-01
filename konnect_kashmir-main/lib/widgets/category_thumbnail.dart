@@ -34,19 +34,27 @@ class CategoryThumbnail extends StatelessWidget {
   /// default nearly all of the trim comes off the bottom.
   static const double _keepTop = -0.8;
 
-  /// The photos with something that matters lower down, by file name (all of
-  /// them were looked at, 1 Dec 2026). A new photo has a new name, and so starts
+  /// The photos held elsewhere, by file name (all of them were looked at, 1 Dec
+  /// 2026, their top edges enlarged). A new photo has a new name, and so starts
   /// from the default.
   static const Map<String, double> focusByFile = {
-    // Something close to both edges: trimmed a little at the top as well.
+    // A head, hat or helmet right at the top edge: nothing is trimmed there.
+    'car_detailing.webp': -1,
+    'catering.webp': -1,
+    'designer.webp': -1,
+    'electrician.webp': -1,
+    'gardener.webp': -1,
+    'makeup_artist.webp': -1,
+    'physiotherapist.webp': -1,
+    'plumber.webp': -1,
+    'web_mobile.webp': -1,
+    'woodworks_joinery.webp': -1,
+    // Something close to both edges: trimmed a little more at the top.
     'borewell.webp': -0.5,
-    'copperware.webp': -0.5,
-    'hajj_umrah.webp': -0.5,
     'heating-hamams.webp': -0.5,
-    'laptop_mobile_repair.webp': -0.5,
     'laundry.webp': -0.5,
-    'other.webp': -0.5,
-    'paper_machie.webp': -0.5,
+    'other.webp': -0.6,
+    'professional_instructor.webp': -0.5,
     // Things set out over the whole picture: trimmed evenly.
     'Furniture-and-Fixture.webp': 0,
     'bakery.webp': 0,
@@ -61,11 +69,9 @@ class CategoryThumbnail extends StatelessWidget {
     'saffron.webp': 0,
     'training_fitness.webp': 0,
     // The subject reaches the bottom, with room above it.
-    'professional_instructor.webp': 0.3,
-    'kidswear.webp': 0.4,
+    'kidswear.webp': 0.2,
     'food_beverages.webp': 0.4,
     'milk_dairy.webp': 0.5,
-    'pet_care.webp': 0.5,
     'sales_marketing.webp': 0.6,
   };
 
