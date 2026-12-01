@@ -728,6 +728,23 @@ class ApiService {
     }
   }
 
+  /// The service catalog as the backend builds it: the groups in order, each
+  /// with its categories (names in three languages, photo, listing count). One
+  /// read-only call, signed in or not. Null when it could not be had.
+  Future<Map<String, dynamic>?> getServiceCategoryCatalog() async {
+    try {
+      final res = await sharedHttp.post(
+          Uri.parse('$_baseUrl/rest/v1/rpc/get_service_category_catalog'),
+          headers: _headers,
+          body: '{}');
+      if (res.statusCode != 200) return null;
+      final data = jsonDecode(res.body);
+      return data is Map ? Map<String, dynamic>.from(data) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<Map<String, dynamic>>> getServiceCategories() async {
     try {
       final uri = Uri.parse('$_baseUrl/rest/v1/service_categories').replace(

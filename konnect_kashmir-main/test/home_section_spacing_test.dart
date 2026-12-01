@@ -159,12 +159,12 @@ void main() {
       final heading = tester.getRect(find.text(title).at(0));
       final rects = <Rect>[];
       for (final n in names) {
-        // the tile itself: the Material around the label
+        // the tile itself: the card around the label
         final label = find.text(n);
         final tile = find
             .ancestor(
               of: which == 0 ? label.first : label.last,
-              matching: find.byType(InkWell),
+              matching: find.byType(CardLift),
             )
             .first;
         rects.add(tester.getRect(tile));

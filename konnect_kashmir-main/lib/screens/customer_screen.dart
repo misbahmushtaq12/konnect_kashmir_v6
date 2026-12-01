@@ -19,6 +19,7 @@ import '../services/app_links.dart';
 import 'business_details/business_details_host.dart';
 import 'business_details/business_details_screen.dart';
 import '../services/business_share.dart';
+import '../services/category_catalog.dart';
 import '../services/category_groups.dart';
 import '../services/customer_location.dart';
 import '../services/map_link.dart';
@@ -35,6 +36,7 @@ import '../widgets/floating_nav_bar.dart';
 import '../widgets/provider_card_skeleton.dart';
 import '../widgets/share_business_button.dart';
 import '../widgets/category_meta.dart';
+import '../widgets/category_thumbnail.dart';
 import 'ad_watch_dialog.dart';
 import 'provider_category.dart';
 
@@ -79,7 +81,7 @@ class CustomerScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<CustomerScreen>
-    with SingleTickerProviderStateMixin
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver
     implements BusinessDetailsHost {
   bool _showAllCategories = false;
 
@@ -96,6 +98,16 @@ class _HomeScreenState extends State<CustomerScreen>
     // Back on Home: if the customer has moved to another district, follow them.
     if (!oldWidget.isActive && widget.isActive) {
       _applyCustomerArea(Future<void>.value());
+    }
+    // And an admin may have changed the services meanwhile.
+    if (!oldWidget.isActive && widget.isActive) _refreshServiceCategories();
+  }
+
+  /// The same on coming back to the app.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.isActive) {
+      _refreshServiceCategories();
     }
   }
 
@@ -397,8 +409,18 @@ class _HomeScreenState extends State<CustomerScreen>
   /// earlier visit): the built-in list is shown, without groups.
   bool _categoriesGaveUp = false;
 
-  /// The last category list the server gave, kept on the phone so the groups
-  /// (and Featured) are on screen at once; the live list replaces it.
+  /// The backend's catalog of services: its groups, in order, each with its
+  /// categories. Null until it has come, and when only the plain category list
+  /// could be had (the app's own groups are used then).
+  CategoryCatalog? _catalog;
+
+  /// The load of the categories that is under way, if one is.
+  Future<void>? _categoriesLoad;
+
+  /// The last catalog, or the last plain list, the server gave (only the newer
+  /// of the two is kept). It is on the phone so the groups (and Featured) are on
+  /// screen at once; the live answer replaces it.
+  static const String _catalogCacheKey = 'service_catalog_cache';
   static const String _categoriesCacheKey = 'service_categories_cache';
 
   String? selectedDistrictId;
@@ -468,8 +490,10 @@ class _HomeScreenState extends State<CustomerScreen>
     _favoritesOnly = widget.initialFavoritesOnly;
     _searchFocus.addListener(_onSearchFocusChange);
     _scrollController.addListener(_onScrollTick);
-    // A link to a business is Home's to open, which stays underneath.
+    // A link to a business is Home's to open, which stays underneath. Noticing
+    // that the app is back in front is Home's too: it lists the services.
     if (category == null) {
+      WidgetsBinding.instance.addObserver(this);
       AppLinks.businessRequest.addListener(_onBusinessRequest);
       _onBusinessRequest();
     }
@@ -506,6 +530,7 @@ class _HomeScreenState extends State<CustomerScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     _analyticsTimer?.cancel();
     _coveringRoute?.removeStatusListener(_onRouteCovered);
@@ -722,12 +747,20 @@ class _HomeScreenState extends State<CustomerScreen>
     }
   }
 
-  /// The category list of the last visit (see [_categoriesCacheKey]).
+  /// The catalog (or the plain list) of the last visit.
   Future<void> _restoreCachedCategories() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted || _serviceCategories.isNotEmpty) return;
+      final saved = prefs.getString(_catalogCacheKey);
+      final catalog =
+          saved == null ? null : CategoryCatalog.parse(jsonDecode(saved));
+      if (catalog != null) {
+        _showCatalog(catalog);
+        return;
+      }
       final raw = prefs.getString(_categoriesCacheKey);
-      if (raw == null || !mounted || _serviceCategories.isNotEmpty) return;
+      if (raw == null) return;
       final list = jsonDecode(raw);
       if (list is! List || list.isEmpty) return;
       setState(() {
@@ -740,20 +773,61 @@ class _HomeScreenState extends State<CustomerScreen>
     } catch (_) {}
   }
 
-  Future<void> _saveCachedCategories(List<Map<String, dynamic>> data) async {
+  void _showCatalog(CategoryCatalog catalog) => setState(() {
+        _catalog = catalog;
+        _serviceCategories = catalog.categories;
+        _categoriesGaveUp = false;
+      });
+
+  /// Keeps [data] on the phone under [key], in place of what is under [instead].
+  Future<void> _saveCachedCategories(String key, Object data,
+      {required String instead}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_categoriesCacheKey, jsonEncode(data));
+      await prefs.setString(key, jsonEncode(data));
+      await prefs.remove(instead);
     } catch (_) {}
   }
 
-  Future<void> _loadServiceCategories() async {
+  /// Asks for the services. One request at a time: asking again while one is
+  /// under way (a pull just after coming back) waits for that one.
+  Future<void> _loadServiceCategories() => _categoriesLoad ??=
+      _fetchServiceCategories().whenComplete(() => _categoriesLoad = null);
+
+  /// A quiet look for newer services: what is on screen stays until they come.
+  void _refreshServiceCategories() {
+    _loadServiceCategories()
+        .catchError((e) => debugPrint('loadServiceCategories: $e'));
+  }
+
+  Future<void> _fetchServiceCategories() async {
     try {
-      // Not waited for for ever: after a few seconds without an answer the page
-      // shows the built-in list instead of the placeholder.
-      final data = await _api
-          .getServiceCategories()
-          .timeout(const Duration(seconds: 6), onTimeout: () => []);
+      // The backend's catalog: groups, names and photos in one call. Not waited
+      // for for ever: after a few seconds without an answer the page shows the
+      // built-in list instead of the placeholder.
+      var tooSlow = false;
+      final answer = await _api.getServiceCategoryCatalog().timeout(
+        const Duration(seconds: 6),
+        onTimeout: () {
+          tooSlow = true;
+          return null;
+        },
+      );
+      if (!mounted) return;
+      final catalog = CategoryCatalog.parse(answer);
+      if (catalog != null) {
+        _showCatalog(catalog);
+        _saveCachedCategories(_catalogCacheKey, catalog.raw,
+            instead: _categoriesCacheKey);
+        return;
+      }
+      // No catalog (an error, or a backend without it): the plain category list,
+      // which the app groups itself. (Not after a time-out: no second wait.)
+      final data = tooSlow
+          ? <Map<String, dynamic>>[]
+          : await _api
+              .getServiceCategories()
+              .timeout(const Duration(seconds: 6), onTimeout: () => []);
       if (!mounted) return;
       if (data.isEmpty) {
         // Nothing came back (no internet): keep the list on screen, if any.
@@ -761,10 +835,12 @@ class _HomeScreenState extends State<CustomerScreen>
         return;
       }
       setState(() {
+        _catalog = null;
         _serviceCategories = List<Map<String, dynamic>>.from(data);
         _categoriesGaveUp = false;
       });
-      _saveCachedCategories(_serviceCategories);
+      _saveCachedCategories(_categoriesCacheKey, _serviceCategories,
+          instead: _catalogCacheKey);
     } catch (_) {
       if (!mounted || _serviceCategories.isNotEmpty) return;
       setState(() => _serviceCategories = [
@@ -1682,16 +1758,20 @@ class _HomeScreenState extends State<CustomerScreen>
     if (_phoneRequested.add(id)) _resolveUnlockedPhone(id);
   }
 
+  /// The loaded category with this slug, if there is one.
+  Map<String, dynamic>? _categoryRow(String slug) {
+    for (final s in _serviceCategories) {
+      if ((s['slug']?.toString() ?? s['id']?.toString()) == slug) return s;
+    }
+    return null;
+  }
+
   @override
-  String categoryLabel(BuildContext context, String slug) => categoryName(
-      context,
-      slug,
-      _serviceCategories
-              .firstWhere(
-                  (s) => (s['slug']?.toString() ?? s['id']?.toString()) == slug,
-                  orElse: () => <String, dynamic>{'name': slug})['name']
-              ?.toString() ??
-          slug);
+  String categoryLabel(BuildContext context, String slug) {
+    final row = _categoryRow(slug);
+    return categoryName(context, slug, row?['name']?.toString() ?? slug,
+        data: row);
+  }
   @override
   Future<void> unlock(Map<String, dynamic> vendor) => _revealContact(vendor);
   @override
@@ -1971,37 +2051,19 @@ class _HomeScreenState extends State<CustomerScreen>
     // No groups are known (offline, nothing saved): the built-in list, as one
     // plain list.
     final bool grouped = _serviceCategories.isNotEmpty;
-    final List<dynamic> sourceList = grouped
-        ? _serviceCategories
-        : CategoryMeta.allCategories;
 
-    final cats = <Map<String, dynamic>>[
-      for (final (i, e) in sourceList.indexed)
-        {
-          'slug': e['slug']?.toString() ?? e['id']?.toString() ?? '',
-          'name': e['name']?.toString() ?? 'Service',
-          'icon': e['icon']?.toString() ?? e['icon_name']?.toString(),
-          'color': e['color']?.toString() ?? e['color_hex']?.toString(),
-          // Pinned by an admin (e.g. Instagram Shops): shown first, under Featured.
-          'pinned': e['is_pinned'] == true,
-          // The admin's choices, from the database (the same as the website's).
-          'group_key': e['group_key']?.toString(),
-          // (The built-in list has no order of its own: it keeps the order it is in.)
-          'order': grouped ? ((e['display_order'] as num?)?.toInt() ?? 0) : i,
-        }
-    ];
-
-    // The services in the website's groups (Featured, Home & Repair, Health &
+    // The services in their groups (Featured, Home & Repair, Health &
     // Education...). Collapsed, only the first few are shown; "Show all" opens
     // every group. Featured is always shown, whatever is collapsed.
-    final groups = CategoryGroups.group<Map<String, dynamic>>(
-      cats,
-      groupKeyOf: (c) => c['group_key'] as String?,
-      pinned: (c) => c['pinned'] == true,
-      orderOf: (c) => c['order'] as int,
-      nameOf: (c) => c['name'].toString(),
-      limit: _showAllCategories ? null : _collapsedServiceTiles,
-    );
+    final limit = _showAllCategories ? null : _collapsedServiceTiles;
+    final catalog = _catalog;
+    final sections = catalog == null
+        ? _sectionsOfPlainList(grouped, limit)
+        : [
+            // The backend's own groups, names and order.
+            for (final g in catalog.shown(limit: limit))
+              (title: catalogGroupName(context, g), items: g.categories),
+          ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2016,14 +2078,14 @@ class _HomeScreenState extends State<CustomerScreen>
         // Every section is its heading and its tiles, nothing else: its height
         // follows the number of rows it has. Sections are the same distance
         // apart, and the heading the same distance from its tiles, in all of them.
-        for (final (i, g) in groups.indexed) ...[
+        for (final (i, g) in sections.indexed) ...[
           Padding(
             padding: EdgeInsets.fromLTRB(
                 2, !grouped ? 8 : (i == 0 ? 16 : _sectionGap), 2, _headingGap),
             child: !grouped
                 ? const SizedBox.shrink()
                 : Text(
-              categoryGroupName(context, g.group),
+              g.title,
               style: TextStyle(
                 fontSize: AppText.body,
                 fontWeight: FontWeight.w700,
@@ -2050,6 +2112,44 @@ class _HomeScreenState extends State<CustomerScreen>
     );
   }
 
+  /// The groups when the backend's catalog is not at hand: the app's own, filled
+  /// from the plain category list, or from the built-in one when not [grouped].
+  List<({String title, List<Map<String, dynamic>> items})> _sectionsOfPlainList(
+      bool grouped, int? limit) {
+    final List<dynamic> sourceList = grouped
+        ? _serviceCategories
+        : CategoryMeta.allCategories;
+
+    final cats = <Map<String, dynamic>>[
+      for (final (i, e) in sourceList.indexed)
+        {
+          'slug': e['slug']?.toString() ?? e['id']?.toString() ?? '',
+          'name': e['name']?.toString() ?? 'Service',
+          'name_hi': e['name_hi']?.toString(),
+          'name_ur': e['name_ur']?.toString(),
+          'image_url': e['image_url']?.toString(),
+          // Pinned by an admin (e.g. Instagram Shops): shown first, under Featured.
+          'pinned': e['is_pinned'] == true,
+          // The admin's choices, from the database (the same as the website's).
+          'group_key': e['group_key']?.toString(),
+          // (The built-in list has no order of its own: it keeps the order it is in.)
+          'order': grouped ? ((e['display_order'] as num?)?.toInt() ?? 0) : i,
+        }
+    ];
+
+    return [
+      for (final g in CategoryGroups.group<Map<String, dynamic>>(
+        cats,
+        groupKeyOf: (c) => c['group_key'] as String?,
+        pinned: (c) => c['pinned'] == true,
+        orderOf: (c) => c['order'] as int,
+        nameOf: (c) => c['name'].toString(),
+        limit: limit,
+      ))
+        (title: categoryGroupName(context, g.group), items: g.items),
+    ];
+  }
+
   /// How many services the collapsed Home view shows (before "Show all").
   static const int _collapsedServiceTiles = 7;
 
@@ -2062,51 +2162,77 @@ class _HomeScreenState extends State<CustomerScreen>
     final cs = Theme.of(context).colorScheme;
     final slug = c['slug']?.toString();
     final name = c['name']?.toString() ?? 'Service';
-    final iconName = c['icon']?.toString() ?? c['icon_name']?.toString();
-    final colorHex = c['color']?.toString() ?? c['color_hex']?.toString();
-    final meta = CategoryMeta.of(slug, name: name, iconName: iconName, colorHex: colorHex);
 
-    final label = categoryName(context, slug, name);
+    final label = categoryName(context, slug, name, data: c);
 
     return CardLift(
       key: ValueKey('service-$slug'),
       borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Material(
-      color: cs.surface,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        // Opens that service's providers, by its id.
-        onTap: slug == null || slug.isEmpty
-            ? null
-            : () => _openCategory(slug, name),
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: cs.cardLine),
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
-          child: Column(children: [
-            Icon(meta.icon, color: meta.inkOn(cs.brightness), size: 26),
-            const SizedBox(height: 6),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: AppText.caption,
-                    fontWeight: FontWeight.w600,
-                    height: 1.15,
-                    color: cs.bodyInk),
+      // The photo and the name are read out as one thing to tap.
+      child: MergeSemantics(
+        // Clips the photo to the card's own rounded corners.
+        child: Material(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(fit: StackFit.expand, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // The photo: the card's full width, from its top edge to the name.
+              SizedBox(
+                height: _photoHeight(context),
+                child: CategoryThumbnail(imageUrl: c['image_url']?.toString()),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 4, vertical: _namePadding),
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: AppText.caption,
+                        fontWeight: FontWeight.w600,
+                        height: 1.15,
+                        color: cs.bodyInk),
+                  ),
+                ),
+              ),
+            ]),
+            // Over the photo, so that a press shows on it too, and so does the
+            // card's outline (which then takes no room from the photo).
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                // Opens that service's providers, by its id.
+                onTap: slug == null || slug.isEmpty
+                    ? null
+                    : () => _openCategory(slug, name),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: cs.cardLine),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                ),
               ),
             ),
           ]),
         ),
       ),
-    ),
     );
+  }
+
+  /// The space above and below a service's name.
+  static const double _namePadding = 4;
+
+  /// The height of a card's photo, the same on every card: what is left of the
+  /// card above a two-line name, so the card keeps its size (52 at the usual text
+  /// size). With larger text it gives way to the name, down to 26.
+  double _photoHeight(BuildContext context) {
+    final name =
+        2 * MediaQuery.textScalerOf(context).scale(AppText.caption) * 1.15;
+    return (88 - name - 2 * _namePadding).floorToDouble().clamp(26.0, 60.0);
   }
 
   Widget _buildHomeHero(AuthProvider auth) {
@@ -2779,8 +2905,9 @@ class _HomeScreenState extends State<CustomerScreen>
   }
 
   /// A service's name in the current app language.
-  String _categoryLabel(String slug) =>
-      categoryName(context, slug, _categoryDataName(slug));
+  String _categoryLabel(String slug) => categoryName(
+      context, slug, _categoryDataName(slug),
+      data: _categoryRow(slug));
 
   /// What narrows the "Find services" list, each with a cross to take it away.
   Widget _buildActiveFilters() {
@@ -3018,17 +3145,7 @@ class _HomeScreenState extends State<CustomerScreen>
     final localityDisplay = vendor['localities'] is Map
         ? vendor['localities']['name']?.toString() ?? ''
         : vendor['locality']?.toString() ?? '';
-    final String serviceTypeDisplay = categoryName(
-        context,
-        slug,
-        _serviceCategories.isNotEmpty
-        ? _serviceCategories
-                .firstWhere(
-                    (s) => (s['slug']?.toString() ?? s['id']?.toString()) == slug,
-                    orElse: () => <String, dynamic>{'name': slug})['name']
-                ?.toString() ??
-            slug
-        : slug);
+    final String serviceTypeDisplay = categoryLabel(context, slug);
 
     final logoUrl = vendor['logo_url']?.toString();
     final isRevealed = revealedVendors[vendorId] == true;

@@ -16,6 +16,7 @@ import 'package:konnect_kashmir/screens/provider_category.dart';
 import 'package:konnect_kashmir/services/customer_location.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
+import 'package:konnect_kashmir/widgets/category_thumbnail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -144,8 +145,27 @@ class _Backend {
   /// Answer with the snapshot of the live database's services instead.
   bool live = false;
 
+  /// What the catalog function answers. Null: there is none (an error), so the
+  /// plain category list below is what the app gets.
+  Map<String, dynamic>? catalog;
+
+  /// How often the catalog, and the plain list, were asked for.
+  int catalogAsked = 0, tableAsked = 0;
+
+  /// The plain list does not answer either.
+  bool noServices = false;
+
   _Reply respond(Uri uri) {
+    if (uri.path.endsWith('/rest/v1/rpc/get_service_category_catalog')) {
+      catalogAsked++;
+      return catalog == null
+          ? (status: 404, body: '{}')
+          : (status: 200, body: jsonEncode(catalog));
+    }
     if (uri.path.endsWith('/service_categories')) {
+      // (Home's counters ask this table too, for ids only.)
+      if (uri.queryParameters.containsKey('order')) tableAsked++;
+      if (noServices) return (status: 500, body: '{}');
       if (live) {
         return (
           status: 200,
@@ -240,6 +260,7 @@ Future<void> _pumpHome(
   double textScale = 1,
   bool shell = false,
   ProviderCategory? category,
+  ValueNotifier<bool>? active,
 }) async {
   _current = backend;
   if (!_installed) {
@@ -278,7 +299,14 @@ Future<void> _pumpHome(
           ).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: shell ? const MainShell() : CustomerScreen(category: category),
+        home: shell
+            ? const MainShell()
+            : active == null
+                ? CustomerScreen(category: category)
+                : ValueListenableBuilder<bool>(
+                    valueListenable: active,
+                    builder: (_, on, __) => CustomerScreen(isActive: on),
+                  ),
       ),
     ),
   );
@@ -461,6 +489,336 @@ void main() {
       expect(backend.asked.last.containsKey('service_type'), isFalse);
       expect(find.text('Pipe Masters'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the service catalog', () {
+    String photo(String slug) => 'https://example.test/$slug.webp';
+
+    Map<String, dynamic> service(String slug, String name,
+            {bool pinned = false, String? hindi}) =>
+        {
+          'slug': slug,
+          'name': name,
+          'name_en': name,
+          'name_hi': hindi ?? name,
+          'name_ur': name,
+          'is_pinned': pinned,
+          'image_url': photo(slug),
+        };
+
+    Map<String, dynamic> group(
+            String id, String name, List<Map<String, dynamic>> categories,
+            {String kind = 'regular'}) =>
+        {
+          'id': id,
+          'name_en': name,
+          'name_hi': name,
+          'name_ur': name,
+          'kind': kind,
+          'categories': categories,
+        };
+
+    /// A pinned service, and a group the app has never heard of.
+    Map<String, dynamic> catalog({List<Map<String, dynamic>> more = const []}) {
+      final shops = service('instagram-shops', 'Instagram Shops', pinned: true);
+      return {
+        'groups': [
+          group('featured', 'Featured', [shops], kind: 'featured'),
+          group('home_repair', 'Home & Repair', [
+            // (In the order sent, which is not the order of the names.)
+            service('plumber', 'Plumber'),
+            service('carpenter', 'Carpenter'),
+            ...more,
+          ]),
+          group('pet_care', 'Pet Care', [
+            service('pet-groomer', 'Pet Groomer', hindi: 'पालतू सेवा'),
+            shops,
+          ]),
+        ],
+      };
+    }
+
+    String? shownPhoto(WidgetTester tester, String slug) => tester
+        .widget<CategoryThumbnail>(find.descendant(
+            of: _tile(slug).first, matching: find.byType(CategoryThumbnail)))
+        .imageUrl;
+
+    Finder photoOf(String slug) => find.descendant(
+        of: _tile(slug).first, matching: find.byType(CategoryThumbnail));
+
+    Size photoSize(WidgetTester tester, String slug) =>
+        tester.getSize(photoOf(slug));
+
+    /// The photo is the card's whole top: no gap above it or at its sides, and
+    /// the name under it, inside the card.
+    void expectFillsTheTop(WidgetTester tester, String slug) {
+      final card = tester.getRect(_tile(slug).first);
+      final picture = tester.getRect(photoOf(slug));
+      expect(picture.topLeft, card.topLeft, reason: slug);
+      expect(picture.topRight, card.topRight, reason: slug);
+      final name = tester.getRect(find.descendant(
+          of: _tile(slug).first, matching: find.byType(Text)));
+      expect(name.top, greaterThanOrEqualTo(picture.bottom), reason: slug);
+      expect(name.bottom, lessThanOrEqualTo(card.bottom), reason: slug);
+    }
+
+    testWidgets('Home draws it: its groups, names and order, each service with '
+        'its photo in place of the icon', (tester) async {
+      final backend = _Backend(const [])..catalog = catalog();
+      await _pumpHome(tester, backend, size: const Size(390, 2000));
+
+      final headings = ['Featured', 'Home & Repair', 'Pet Care'];
+      for (final h in headings) {
+        expect(find.text(h), findsOneWidget, reason: h);
+      }
+      final tops = [for (final h in headings) tester.getTopLeft(find.text(h)).dy];
+      expect(tops, [...tops]..sort());
+      expect(tester.getTopLeft(_tile('plumber')).dx,
+          lessThan(tester.getTopLeft(_tile('carpenter')).dx));
+      // Pinned: first under Featured, and still in its own group.
+      expect(_tile('instagram-shops'), findsNWidgets(2));
+
+      for (final slug in ['instagram-shops', 'plumber', 'pet-groomer']) {
+        expect(shownPhoto(tester, slug), photo(slug));
+        expect(
+            find.descendant(
+                of: _tile(slug).first, matching: find.byType(Icon)),
+            findsNothing,
+            reason: slug);
+      }
+      expect(tester.getSize(_tile('plumber')).height, 88);
+      final sizes = <Size>{};
+      for (final slug in [
+        'instagram-shops',
+        'plumber',
+        'carpenter',
+        'pet-groomer',
+      ]) {
+        expectFillsTheTop(tester, slug);
+        sizes.add(photoSize(tester, slug));
+      }
+      expect(sizes, {Size(tester.getSize(_tile('plumber')).width, 52)},
+          reason: 'the same on every card');
+      // The name has its two full lines under the photo.
+      expect(
+          tester
+              .getSize(find.descendant(
+                  of: _tile('instagram-shops').first,
+                  matching: find.byType(Text)))
+              .height,
+          greaterThanOrEqualTo(27));
+      expect(
+          find.descendant(
+              of: _tile('plumber'), matching: find.byType(ClipOval)),
+          findsNothing);
+      expect(backend.catalogAsked, 1);
+      expect(backend.tableAsked, 0, reason: 'one call brings everything');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('collapsed, it shows the first seven besides Featured',
+        (tester) async {
+      final backend = _Backend(const [])
+        ..catalog = catalog(more: [
+          for (var i = 1; i <= 9; i++) service('extra-$i', 'Extra $i'),
+        ]);
+      await _pumpHome(tester, backend, size: const Size(390, 2000));
+
+      expect(_tile('extra-5'), findsOneWidget);
+      expect(_tile('extra-6'), findsNothing);
+      expect(find.text('Pet Care'), findsNothing);
+      expect(find.text('Featured'), findsOneWidget);
+
+      await tester.tap(find.text('Show all'));
+      await _settle(tester);
+      expect(_tile('extra-9'), findsOneWidget);
+      expect(find.text('Pet Care'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a service from it opens its own list, asked for by its id, '
+        'under its name', (tester) async {
+      final backend = _Backend(const [])..catalog = catalog();
+      await _pumpHome(tester, backend, shell: true);
+      await _open(tester, 'plumber');
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Plumber')),
+          findsOneWidget);
+      expect(backend.asked.map((q) => q['service_type']).toSet(),
+          {'eq.plumber'});
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a press on the photo opens it too, and a screen reader gets '
+        'one thing to tap, by name', (tester) async {
+      final handle = tester.ensureSemantics();
+      final backend = _Backend(const [])..catalog = catalog();
+      await _pumpHome(tester, backend, shell: true);
+      await tester.ensureVisible(_tile('plumber'));
+      await _settle(tester);
+      expect(tester.getSemantics(find.text('Plumber')),
+          containsSemantics(label: 'Plumber', hasTapAction: true));
+
+      await tester.tapAt(tester.getCenter(photoOf('plumber')));
+      await _settle(tester);
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(backend.asked.map((q) => q['service_type']).toSet(),
+          {'eq.plumber'});
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
+
+    testWidgets('without it, the plain category list is shown, with the photos '
+        'its rows have', (tester) async {
+      final backend = _Backend(const [])..live = true;
+      await _pumpHome(tester, backend, size: const Size(390, 2000));
+      expect(backend.catalogAsked, 1);
+      expect(backend.tableAsked, 1);
+      expect(find.text('Our services'), findsOneWidget);
+      // (That list was saved before photos existed: the "Other" photo shows.)
+      expect(
+          tester
+              .widgetList<CategoryThumbnail>(find.byType(CategoryThumbnail))
+              .every((t) => t.imageUrl == null),
+          isTrue);
+      expect(find.byType(CategoryThumbnail), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the last one is kept on the phone and shown when nothing '
+        'answers', (tester) async {
+      await _pumpHome(tester, _Backend(const [])..catalog = catalog(),
+          size: const Size(390, 2000));
+      final prefs = await SharedPreferences.getInstance();
+      expect(jsonDecode(prefs.getString('service_catalog_cache')!), catalog());
+      expect(prefs.getString('service_categories_cache'), isNull);
+
+      final offline = _Backend(const [])..noServices = true;
+      await _pumpHome(tester, offline, size: const Size(390, 2000));
+      expect(offline.catalogAsked, 1);
+      expect(find.text('Pet Care'), findsOneWidget);
+      expect(shownPhoto(tester, 'plumber'), photo('plumber'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('it is asked for again on coming back to the app',
+        (tester) async {
+      final backend = _Backend(const [])..catalog = catalog();
+      await _pumpHome(tester, backend, size: const Size(390, 2000));
+      expect(_tile('mason'), findsNothing);
+
+      backend.catalog = catalog(more: [service('mason', 'Mason')]);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await _settle(tester);
+      expect(backend.catalogAsked, 2);
+      expect(_tile('mason'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on coming back to the Home tab', (tester) async {
+      final backend = _Backend(const [])..catalog = catalog();
+      final active = ValueNotifier(true);
+      addTearDown(active.dispose);
+      await _pumpHome(tester, backend,
+          size: const Size(390, 2000), active: active);
+
+      backend.catalog = catalog(more: [service('mason', 'Mason')]);
+      active.value = false;
+      await _settle(tester);
+      expect(backend.catalogAsked, 1, reason: 'not while Home is out of sight');
+      active.value = true;
+      await _settle(tester);
+      expect(backend.catalogAsked, 2);
+      expect(_tile('mason'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('and on pulling the page down', (tester) async {
+      final backend = _Backend(const [])..catalog = catalog();
+      await _pumpHome(tester, backend);
+
+      backend.catalog = catalog(more: [service('mason', 'Mason')]);
+      await tester.fling(find.text('Our services'), const Offset(0, 400), 1200);
+      await _settle(tester);
+      await _settle(tester);
+      expect(backend.catalogAsked, 2);
+      expect(_tile('mason'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a refresh that brings nothing leaves the services on screen',
+        (tester) async {
+      final backend = _Backend(const [])..catalog = catalog();
+      final active = ValueNotifier(true);
+      addTearDown(active.dispose);
+      await _pumpHome(tester, backend,
+          size: const Size(390, 2000), active: active);
+
+      backend
+        ..catalog = null
+        ..noServices = true;
+      active.value = false;
+      await _settle(tester);
+      active.value = true;
+      await _settle(tester);
+      expect(find.text('Pet Care'), findsOneWidget);
+      expect(shownPhoto(tester, 'carpenter'), photo('carpenter'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('in Hindi: its translation where it has a real one, else the '
+        'app\'s own', (tester) async {
+      final backend = _Backend(const [])..catalog = catalog();
+      await _pumpHome(tester, backend,
+          size: const Size(390, 2000), locale: const Locale('hi'));
+      String label(String slug) => tester
+          .widget<Text>(find.descendant(
+              of: _tile(slug).first, matching: find.byType(Text)))
+          .data!;
+      expect(label('pet-groomer'), 'पालतू सेवा');
+      // The backend sent "Plumber" as its Hindi name.
+      expect(label('plumber'), matches(RegExp(r'[ऀ-ॿ]')));
+      // And "Home & Repair" as the group's.
+      expect(find.text('Home & Repair'), findsNothing);
+      expect(find.text('Pet Care'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with larger text the photo gives way to the name, and the full '
+        'sample catalog fits small and wide screens', (tester) async {
+      await tester.runAsync(_loadRoboto);
+      final sample = jsonDecode(
+          File('test/fixtures/service_category_catalog_sample.json')
+              .readAsStringSync()) as Map<String, dynamic>;
+      final sizes = <double, double>{};
+      for (final scale in [1.0, 1.3, 2.0]) {
+        // (At twice the text size the "Our services" heading and its button
+        // need a little more than 320, whatever the tiles hold.)
+        final narrow = scale == 2.0 ? 360.0 : 320.0;
+        for (final size in [Size(narrow, 4000), const Size(800, 4000)]) {
+          for (final lang in ['en', 'hi', 'ur']) {
+            await _pumpHome(tester, _Backend(const [])..catalog = sample,
+                size: size,
+                textScale: scale,
+                locale: Locale(lang),
+                theme: lang == 'ur' ? AppTheme.dark : null);
+            expect(tester.takeException(), isNull,
+                reason: '$lang ${size.width} x$scale');
+          }
+        }
+        expectFillsTheTop(tester, 'electrician');
+        sizes[scale] = photoSize(tester, 'electrician').height;
+      }
+      expect(sizes, {1.0: 52, 1.3: 44, 2.0: 26});
     });
   });
 

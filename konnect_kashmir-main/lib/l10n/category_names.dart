@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../services/category_catalog.dart';
 import '../services/category_groups.dart';
 
 /// Hindi / Urdu names for the service categories, keyed by slug: [hindi, urdu].
@@ -109,10 +110,44 @@ String categoryGroupName(BuildContext context, CategoryGroup group) {
   return code == 'hi' ? names[0] : names[1];
 }
 
-/// Category name in the current app language (English = the data's own name).
-String categoryName(BuildContext context, String? slug, String fallback) {
+/// The name of a group of the backend's catalog in the current app language:
+/// the backend's, or the app's own where the backend has no translation.
+String catalogGroupName(BuildContext context, CatalogGroup group) {
+  final code = Localizations.localeOf(context).languageCode;
+  if (code == 'en') return group.nameEn;
+  final sent = _translation(
+      {'name_en': group.nameEn, 'name_hi': group.nameHi, 'name_ur': group.nameUr},
+      code);
+  if (sent != null) return sent;
+  final known = group.isFeatured
+      ? CategoryGroup.featured
+      : CategoryGroup.fromKey(group.id);
+  // (An unknown key reads as "Other": only the app's name for this very group.)
+  return group.isFeatured || known.key == group.id
+      ? categoryGroupName(context, known)
+      : group.nameEn;
+}
+
+/// The backend's own Hindi or Urdu name in [data], or null where it has none
+/// (it then repeats the English one).
+String? _translation(Map<dynamic, dynamic>? data, String code) {
+  if (data == null || (code != 'hi' && code != 'ur')) return null;
+  final sent = data['name_$code']?.toString().trim();
+  if (sent == null || sent.isEmpty) return null;
+  final english = (data['name_en'] ?? data['name'])?.toString().trim();
+  return sent == english ? null : sent;
+}
+
+/// Category name in the current app language. English is the data's own name
+/// ([fallback]). In Hindi or Urdu: the backend's translation when [data] (the
+/// category as the catalog sent it) has a real one, else the app's own, else
+/// the English name.
+String categoryName(BuildContext context, String? slug, String fallback,
+    {Map<dynamic, dynamic>? data}) {
   final code = Localizations.localeOf(context).languageCode;
   if (code == 'en') return fallback;
+  final sent = _translation(data, code);
+  if (sent != null) return sent;
   final names = _categoryNames[slug];
   if (names == null) return fallback;
   return code == 'hi' ? names[0] : names[1];
