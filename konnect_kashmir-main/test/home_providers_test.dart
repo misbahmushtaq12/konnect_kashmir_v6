@@ -28,7 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 typedef _Reply = ({int status, String body});
 
 class _FakeOverrides extends HttpOverrides {
-  final _Reply Function(Uri uri) respond;
+  final _Reply Function(Uri uri, String body) respond;
   _FakeOverrides(this.respond);
   @override
   HttpClient createHttpClient(SecurityContext? context) => _FakeClient(respond);
@@ -36,10 +36,10 @@ class _FakeOverrides extends HttpOverrides {
 
 class _FakeClient implements HttpClient {
   _FakeClient(this.respond);
-  final _Reply Function(Uri uri) respond;
+  final _Reply Function(Uri uri, String body) respond;
   @override
   Future<HttpClientRequest> openUrl(String method, Uri url) async =>
-      _FakeRequest(respond(url));
+      _FakeRequest(url, respond);
   @override
   void close({bool force = false}) {}
   @override
@@ -47,16 +47,20 @@ class _FakeClient implements HttpClient {
 }
 
 class _FakeRequest implements HttpClientRequest {
-  _FakeRequest(this.reply);
-  final _Reply reply;
+  _FakeRequest(this.url, this.respond);
+  final Uri url;
+  final _Reply Function(Uri uri, String body) respond;
+  final List<int> _body = [];
   @override
   HttpHeaders get headers => _FakeHeaders(const {});
   @override
-  void add(List<int> data) {}
+  void add(List<int> data) => _body.addAll(data);
   @override
-  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
+  Future<void> addStream(Stream<List<int>> stream) =>
+      stream.forEach(_body.addAll);
   @override
-  Future<HttpClientResponse> close() async => _FakeResponse(reply);
+  Future<HttpClientResponse> close() async =>
+      _FakeResponse(respond(url, utf8.decode(_body)));
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
@@ -137,6 +141,9 @@ class _Backend {
   _Backend(this.list);
   final List<Map<String, dynamic>> list;
   final List<Map<String, String>> asked = [];
+
+  /// What the ranked search (rpc/search_vendors) was sent.
+  final List<Map<String, dynamic>> searched = [];
   bool fails = false;
 
   /// How many services there are: Carpenter, then Plumber, then made-up ones.
@@ -155,7 +162,56 @@ class _Backend {
   /// The plain list does not answer either.
   bool noServices = false;
 
-  _Reply respond(Uri uri) {
+  _Reply respond(Uri uri, [String body = '']) {
+    if (uri.path.endsWith('/rest/v1/rpc/search_vendors')) {
+      final p = Map<String, dynamic>.from(jsonDecode(body) as Map);
+      searched.add(p);
+      if (fails) return (status: 500, body: '{}');
+      final words = '${p['p_query']}'.toLowerCase();
+      bool says(Map<String, dynamic> v, String key) =>
+          '${v[key]}'.toLowerCase().contains(words);
+      // (The real function matches more and ranks it; here: the name, then
+      // the description.)
+      final found = [
+        for (final v in list)
+          if ((p['p_service_type'] == null ||
+                  p['p_service_type'] == v['service_type']) &&
+              (p['p_locality_id'] == null ||
+                  p['p_locality_id'] == v['locality_id']) &&
+              (p['p_verified_only'] != true || v['is_verified'] == true) &&
+              (says(v, 'business_name') || says(v, 'description')))
+            v,
+      ];
+      final ranked = [
+        for (final v in found) if (says(v, 'business_name')) v,
+        for (final v in found) if (!says(v, 'business_name')) v,
+      ];
+      final offset = (p['p_offset'] as int?) ?? 0;
+      final limit = (p['p_limit'] as int?) ?? 20;
+      return (
+        status: 200,
+        body: jsonEncode({
+          'items': [
+            for (final v in ranked.skip(offset).take(limit))
+              {
+                'id': v['id'],
+                'business_name': v['business_name'],
+                'service_type': v['service_type'],
+                'locality_id': v['locality_id'],
+                'locality_name': (v['localities'] as Map)['name'],
+                'phone': null,
+                'description': v['description'],
+                'is_approved': true,
+                'is_verified': v['is_verified'],
+                'created_at': v['created_at'],
+              },
+          ],
+          'total_count': ranked.length,
+          'limit': limit,
+          'offset': offset,
+        }),
+      );
+    }
     if (uri.path.endsWith('/rest/v1/rpc/get_service_category_catalog')) {
       catalogAsked++;
       return catalog == null
@@ -213,6 +269,19 @@ class _Backend {
     }
     if (!uri.path.endsWith('/vendors_public')) return (status: 404, body: '{}');
     final q = uri.queryParameters;
+    // The full rows of the businesses a search found (the database answers in
+    // no order of its own).
+    final inIds = q['id'] ?? '';
+    if (!q.containsKey('offset') && inIds.startsWith('in.(')) {
+      final ids = inIds.substring(4, inIds.length - 1).split(',');
+      return (
+        status: 200,
+        body: jsonEncode([
+          for (final v in list.reversed)
+            if (ids.contains(v['id'])) v,
+        ]),
+      );
+    }
     // Only the lists count here: Home also asks this table how many
     // businesses there are.
     if (!q.containsKey('offset')) return (status: 200, body: '[]');
@@ -264,7 +333,8 @@ Future<void> _pumpHome(
 }) async {
   _current = backend;
   if (!_installed) {
-    HttpOverrides.global = _FakeOverrides((uri) => _current.respond(uri));
+    HttpOverrides.global =
+        _FakeOverrides((uri, body) => _current.respond(uri, body));
     _installed = true;
   }
   await tester.pumpWidget(const SizedBox.shrink());
@@ -463,8 +533,9 @@ void main() {
       expect(backend.asked, isEmpty, reason: 'nothing typed or chosen yet');
 
       await _type(tester, 'Pipe');
-      expect(backend.asked.last.containsKey('service_type'), isFalse);
-      expect(backend.asked.last['business_name'], 'ilike.%Pipe%');
+      expect(backend.searched.last['p_query'], 'Pipe');
+      expect(backend.searched.last.containsKey('p_service_type'), isFalse);
+      expect(backend.asked, isEmpty, reason: 'the search is the backend\'s own');
       expect(find.text('Pipe Masters'), findsOneWidget);
       expect(find.text('Noor Wood Works'), findsNothing);
 
@@ -473,6 +544,28 @@ void main() {
       await _settle(tester);
       expect(find.text('Pipe Masters'), findsNothing);
       expect(find.text('Getting started is easy'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('search also finds a provider by what its description says, '
+        'and lists the name matches first', (tester) async {
+      final backend = _Backend([
+        _vendor(1, name: 'Aqua Services')
+          ..['description'] = 'Taps, pipes and tanks.',
+        _vendor(2, name: 'Noor Wood Works'),
+        _vendor(3, name: 'Tap House'),
+      ]);
+      await _pumpHome(tester, backend);
+      await tester.tap(find.byType(TextField));
+      await _settle(tester);
+
+      await _type(tester, 'tap');
+      expect(find.text('Noor Wood Works'), findsNothing);
+      // Aqua Services is only found through its description, and Tap House has
+      // the word in its name: that one first, though it is later in the list.
+      expect(find.text('Aqua Services'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Tap House')).dy,
+          lessThan(tester.getTopLeft(find.text('Aqua Services')).dy));
       expect(tester.takeException(), isNull);
     });
 
@@ -879,9 +972,15 @@ void main() {
       await _open(tester, 'carpenter');
 
       await _type(tester, 'Wood');
-      expect(backend.asked.last['business_name'], 'ilike.%Wood%');
+      expect(backend.searched.last['p_query'], 'Wood');
+      expect(backend.searched.last['p_service_type'], 'carpenter');
       expect(find.text('Noor Wood Works'), findsOneWidget);
-      expect(find.text('Wani Furniture'), findsNothing);
+      // Its description ("Fine woodwork.") says it too: found, and after the
+      // one with the word in its name. The plumber is not in this service.
+      expect(find.text('Wani Furniture'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Noor Wood Works')).dy,
+          lessThan(tester.getTopLeft(find.text('Wani Furniture')).dy));
+      expect(find.text('Pipe Masters'), findsNothing);
       await _type(tester, 'Wo');
       expect(find.text('Enter at least 3 characters to search'), findsOneWidget);
       await _type(tester, '');
@@ -905,6 +1004,8 @@ void main() {
       // Whatever was changed, no request ever left the service.
       expect(backend.asked.map((q) => q['service_type']).toSet(),
           {'eq.carpenter'});
+      expect(backend.searched.map((p) => p['p_service_type']).toSet(),
+          {'carpenter'});
       expect(find.text('Pipe Masters'), findsNothing);
       expect(tester.takeException(), isNull);
     });

@@ -8,8 +8,9 @@ import 'dart:async';
 ///    sent again;
 ///  * typing is debounced, and a newer query replaces a pending one.
 ///
-/// The database side is unchanged: the search itself is a case-insensitive
-/// `ilike` on the provider name (see `ApiService.getVendors`).
+/// The search itself is the backend's ranked `search_vendors` (name, description,
+/// services, categories, area). Only the saved list is still filtered by a
+/// case-insensitive `ilike` on the provider name (see `ApiService.getVendors`).
 class SearchGate {
   SearchGate({
     required this.onSearch,

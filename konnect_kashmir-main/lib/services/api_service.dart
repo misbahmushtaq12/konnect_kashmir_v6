@@ -499,15 +499,25 @@ class ApiService {
       // A district filter is done by the database in the same request (joined to
       // the localities table), not by first fetching the district's locality ids.
       final byDistrict = localityId == null && districtId != null;
+      // A text search is the backend's own (`search_vendors`): best match first,
+      // over the name, description, services, categories and area. It cannot be
+      // narrowed to a list of ids, so the saved list keeps the name filter below.
+      // The chosen sort does not apply to it: the ranking is the order.
+      if (search.trim().isNotEmpty && ids == null) {
+        return await _searchVendors(
+          query: search,
+          serviceSlug: effectiveService,
+          // (A chosen locality is in its district already.)
+          districtId: localityId == null ? districtId : null,
+          localityId: localityId,
+          verifiedOnly: verifiedOnly,
+          limit: limit,
+          offset: offset,
+          onTotal: onTotal,
+        );
+      }
       final params = <String, String>{
-        'select': 'id,business_name,service_type,locality_id,'
-            '${byDistrict ? 'localities!inner(name,district_id)' : 'localities(name)'},'
-            'description,is_verified,logo_url,created_at,'
-            'min_price,max_price,experience_years,'
-            'provides_home_service,accepts_online_payment,'
-            // What the details screen shows, so opening a card needs no wait:
-            'gallery_urls,working_hours,services_offered,other_service_description,'
-            'phone,address',
+        'select': _vendorSelect(byDistrict: byDistrict),
         'is_approved': 'eq.true',
         'limit': '$limit',
         'offset': '$offset',
@@ -545,6 +555,111 @@ class ApiService {
       return [];
     }
   }
+
+  /// What a provider card and its details screen show, so a card is complete the
+  /// moment it is on screen. [byDistrict] joins the localities table, to filter
+  /// on the district.
+  static String _vendorSelect({bool byDistrict = false}) =>
+      'id,business_name,service_type,locality_id,'
+      '${byDistrict ? 'localities!inner(name,district_id)' : 'localities(name)'},'
+      'description,is_verified,logo_url,created_at,'
+      'min_price,max_price,experience_years,'
+      'provides_home_service,accepts_online_payment,'
+      // What the details screen shows, so opening a card needs no wait:
+      'gallery_urls,working_hours,services_offered,other_service_description,'
+      'phone,address';
+
+  /// One page of the backend's ranked search. It answers with a short row for
+  /// each business (no photo, prices or address), so the full rows of the page
+  /// are asked for by id and put in the backend's order: cards and details look
+  /// as they do in every other list. Throws when the search could not be asked.
+  Future<List<Map<String, dynamic>>> _searchVendors({
+    required String query,
+    String? serviceSlug,
+    String? districtId,
+    String? localityId,
+    required bool verifiedOnly,
+    required int limit,
+    required int offset,
+    void Function(int total)? onTotal,
+  }) async {
+    final res = await sharedHttp
+        .post(
+          Uri.parse('$_baseUrl/rest/v1/rpc/search_vendors'),
+          headers: _headers,
+          body: jsonEncode({
+            'p_query': query.trim(),
+            if (serviceSlug != null) 'p_service_type': serviceSlug,
+            if (localityId != null) 'p_locality_id': localityId,
+            if (districtId != null) 'p_district_id': districtId,
+            if (verifiedOnly) 'p_verified_only': true,
+            'p_limit': limit,
+            'p_offset': offset,
+          }),
+        )
+        .timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200) {
+      throw Exception('Search failed (${res.statusCode})');
+    }
+    final data = jsonDecode(utf8.decode(res.bodyBytes));
+    if (data is! Map || data['items'] is! List) {
+      throw Exception('Unexpected search answer');
+    }
+    final found = [
+      for (final r in data['items'] as List)
+        if (r is Map && r['id'] != null) Map<String, dynamic>.from(r),
+    ];
+    final total = data['total_count'];
+    onTotal?.call(total is num ? total.toInt() : found.length);
+    if (found.isEmpty) return [];
+    final full = await _vendorsById([for (final r in found) '${r['id']}']);
+    // Without the full row (it could not be asked, or the business is gone since)
+    // the short row still makes a card.
+    return [for (final r in found) full?['${r['id']}'] ?? _cardOfSearchRow(r)];
+  }
+
+  /// The full rows (the columns the lists have) of [ids], by id; null when they
+  /// could not be had.
+  Future<Map<String, Map<String, dynamic>>?> _vendorsById(
+      List<String> ids) async {
+    try {
+      final uri =
+          Uri.parse('$_baseUrl/rest/v1/vendors_public').replace(queryParameters: {
+        'select': _vendorSelect(),
+        'is_approved': 'eq.true',
+        'id': 'in.(${ids.join(',')})',
+        'limit': '${ids.length}',
+      });
+      final res = await sharedHttp
+          .get(uri, headers: _headers)
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) return null;
+      final rows = jsonDecode(utf8.decode(res.bodyBytes));
+      if (rows is! List) return null;
+      return {
+        for (final r in rows)
+          if (r is Map && r['id'] != null)
+            '${r['id']}': Map<String, dynamic>.from(r),
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A row of the search as a card of the lists, with what it has. (The phone is
+  /// never in a search: it is opened with credits.)
+  static Map<String, dynamic> _cardOfSearchRow(Map<String, dynamic> r) => {
+        'id': r['id'],
+        'business_name': r['business_name'],
+        'service_type': r['service_type'],
+        'locality_id': r['locality_id'],
+        'localities':
+            r['locality_name'] == null ? null : {'name': r['locality_name']},
+        'description': r['description'],
+        'is_verified': r['is_verified'] == true,
+        'created_at': r['created_at'],
+        'phone': null,
+      };
 
   // Locality ids rarely change; cache per district so repeat filters skip a request.
   static final Map<String, List<String>> _districtLocalityIds = {};
