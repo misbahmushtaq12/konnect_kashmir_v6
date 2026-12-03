@@ -311,7 +311,8 @@ void main() {
         matching: find.byType(FadedLeaf),
       );
       expect(tester.widget<FadedLeaf>(faded).fade, homeLeafFade);
-      expect(homeLeafFade, inExclusiveRange(0.3, 1));
+      // Softer than elsewhere, but plainly there (see leaf_strength_test).
+      expect(homeLeafFade, inExclusiveRange(0, 0.5));
       // Edge to edge: the whole tab, under the floating bar too.
       expect(tester.getRect(faded), tester.getRect(find.byType(CustomerScreen)));
       expect(find.byType(FadedLeaf), findsOneWidget);

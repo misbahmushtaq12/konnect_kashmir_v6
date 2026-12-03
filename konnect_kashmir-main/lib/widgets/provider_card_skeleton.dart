@@ -1,13 +1,29 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/provider_list_colors.dart';
 import 'app_widgets.dart';
 
-/// The fill of a provider card: a slightly lighter teal on the dark teal page.
-Color providerCardColor(ColorScheme cs) => cs.brightness == Brightness.dark
-    ? Color.alphaBlend(
-        cs.primary.withValues(alpha: 0.07), AppColors.darkSurface)
-    : cs.surface;
+/// How every provider card looks, in every list: the mint gradient (the same on
+/// each card), rounded corners and a thin border, with a soft lift under it
+/// unless [lifted] is false.
+BoxDecoration providerCardDecoration(ColorScheme cs, {bool lifted = true}) {
+  final colors = ProviderListColors.of(cs);
+  final radius = BorderRadius.circular(AppRadius.lg);
+  final line = Border.all(color: colors.cardBorder);
+  return lifted
+      ? LiftedBoxDecoration(
+          gradient: colors.cardGradient,
+          borderRadius: radius,
+          border: line,
+          lift: cs.cardShadow,
+        )
+      : BoxDecoration(
+          gradient: colors.cardGradient,
+          borderRadius: radius,
+          border: line,
+        );
+}
 
 /// A provider card on its way: the same card with shimmering shapes where the
 /// logo, name, details, number and button will be.
@@ -25,11 +41,7 @@ class ProviderCardSkeleton extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: providerCardColor(cs),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: cs.cardLine),
-      ),
+      decoration: providerCardDecoration(cs, lifted: false),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

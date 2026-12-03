@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/provider_list_colors.dart';
 
-enum ChipTone { neutral, primary, success, warning, danger, info }
+/// [mint] is the provider listing's chip: soft mint with dark green words.
+enum ChipTone { neutral, primary, success, warning, danger, info, mint }
 
 /// The one small pill used for tags and status labels everywhere ("Active",
 /// "3 Leads", "Home visit", "Pending"...). Tone picks the colour from [AppColors].
@@ -50,6 +52,10 @@ class AppChip extends StatelessWidget {
       case ChipTone.info:
         fg = AppColors.info;
         bg = AppColors.info.withValues(alpha: 0.15);
+      case ChipTone.mint:
+        final colors = ProviderListColors.of(cs);
+        fg = colors.chipInk;
+        bg = colors.chipFill;
     }
 
     return Container(

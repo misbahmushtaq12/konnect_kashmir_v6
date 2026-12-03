@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// How much of its full green the Chinar leaf is drawn with, by theme. Light: a
+/// leaf that is plainly there but still lets small grey words read where they
+/// cross it (the contrast tests hold it to that). Dark: stronger, as the dark
+/// page needs.
+const double leafOpacityLight = 0.14;
+const double leafOpacityDark = 0.30;
+
 /// App-wide background: solid brand color + a static, subtle Chinar leaf.
 ///
 /// Applied once to every page route through [AppTheme] (see
@@ -69,7 +76,8 @@ class _ChinarLeaf extends StatelessWidget {
             // The picture's own shape, filled with the theme's green.
             color: AppColors.primary,
             colorBlendMode: BlendMode.srcIn,
-            opacity: AlwaysStoppedAnimation<double>(isDark ? 0.30 : 0.08),
+            opacity: AlwaysStoppedAnimation<double>(
+                isDark ? leafOpacityDark : leafOpacityLight),
           ),
         ),
       ),

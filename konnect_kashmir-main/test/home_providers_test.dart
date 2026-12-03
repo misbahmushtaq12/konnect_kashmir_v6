@@ -16,7 +16,9 @@ import 'package:konnect_kashmir/screens/provider_category.dart';
 import 'package:konnect_kashmir/services/customer_location.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
+import 'package:konnect_kashmir/theme/provider_list_colors.dart';
 import 'package:konnect_kashmir/widgets/category_thumbnail.dart';
+import 'package:konnect_kashmir/widgets/provider_card_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -320,9 +322,19 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// A balance that is known, and no live updates from the server.
+class _QuietSync extends LiveSync {
+  _QuietSync(super.auth);
+  @override
+  int? get credits => 14;
+  @override
+  Future<int?> refreshCredits({bool force = false}) async => 14;
+}
+
 Future<void> _pumpHome(
   WidgetTester tester,
   _Backend backend, {
+  bool signedIn = false,
   Size size = const Size(390, 844),
   Locale locale = const Locale('en'),
   ThemeData? theme,
@@ -343,6 +355,9 @@ Future<void> _pumpHome(
   addTearDown(tester.view.reset);
 
   final auth = AuthProvider();
+  if (signedIn) {
+    await auth.setSession('token', 'user-1', phone: '9999999999', role: 'user');
+  }
   final lang = await tester.runAsync(LocaleProvider.load);
   final themes = await tester.runAsync(ThemeProvider.load);
   await tester.pumpWidget(
@@ -351,7 +366,8 @@ Future<void> _pumpHome(
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider<LocaleProvider>.value(value: lang!),
         ChangeNotifierProvider<ThemeProvider>.value(value: themes!),
-        ChangeNotifierProvider<LiveSync>.value(value: LiveSync(auth)),
+        ChangeNotifierProvider<LiveSync>.value(
+            value: signedIn ? _QuietSync(AuthProvider()) : LiveSync(auth)),
       ],
       child: MaterialApp(
         theme: theme ?? AppTheme.light,
@@ -1195,6 +1211,218 @@ void main() {
           expect(tester.takeException(), isNull,
               reason: '$size x$scale $lang, ${list.length} listed');
         }
+      }
+    });
+  });
+
+  group('the provider cards: mint, and all the same', () {
+    const warmWhite = Color(0xFFFFFDF7);
+    const mintSoft = Color(0xFFE8F6E9);
+    const mintFresh = Color(0xFFC9EDCF);
+    const forest = Color(0xFF145B40);
+    const line = Color(0xFFD5E7D7);
+    const carpenter = ProviderCategory(slug: 'carpenter', name: 'Carpenter');
+
+    Map<String, dynamic> full(int i, String name, {bool verified = false}) =>
+        _vendor(i, name: name, verified: verified)
+          ..['provides_home_service'] = true
+          ..['accepts_online_payment'] = true;
+
+    /// The cards of the list: the boxes with a gradient (the search box has none).
+    Finder cards() => find.byWidgetPredicate((w) =>
+        w is Container &&
+        w.decoration is LiftedBoxDecoration &&
+        (w.decoration as LiftedBoxDecoration).gradient != null);
+
+    BoxDecoration decoOf(Element e) =>
+        (e.widget as Container).decoration! as BoxDecoration;
+
+    Color? textColor(WidgetTester tester, Finder text) =>
+        tester.widget<Text>(text.first).style?.color;
+
+    /// The fill of the nearest box round [inner].
+    Color? fillAround(Finder inner) {
+      final box = find.ancestor(of: inner, matching: find.byType(Container));
+      for (final e in box.evaluate()) {
+        final d = (e.widget as Container).decoration;
+        if (d is BoxDecoration && d.color != null) return d.color;
+      }
+      return null;
+    }
+
+    Future<void> list(WidgetTester tester,
+        {List<Map<String, dynamic>>? vendors,
+        bool signedIn = false,
+        ThemeData? theme}) async {
+      await _pumpHome(
+        tester,
+        _Backend(vendors ??
+            [
+              full(1, 'Noor Wood Works', verified: true),
+              full(2, 'Wani Furniture'),
+              full(3, 'Pipe Masters'),
+            ]),
+        size: const Size(390, 2400),
+        signedIn: signedIn,
+        theme: theme,
+        category: carpenter,
+      );
+    }
+
+    testWidgets('every card has the same warm white, soft mint, fresh mint '
+        'gradient, from top left to bottom right', (tester) async {
+      await list(tester);
+      final found = cards().evaluate().toList();
+      expect(found, hasLength(3));
+      final first = decoOf(found.first) as LiftedBoxDecoration;
+      for (final e in found) {
+        final d = decoOf(e) as LiftedBoxDecoration;
+        final g = d.gradient! as LinearGradient;
+        expect(g.colors, const [warmWhite, mintSoft, mintFresh]);
+        expect(g.stops, const [0.0, 0.5, 1.0]);
+        expect(g.begin, Alignment.topLeft);
+        expect(g.end, Alignment.bottomRight);
+        expect(d.color, isNull, reason: 'the colour comes from the gradient');
+        // Rounded, a thin light border, a soft shadow.
+        expect(d.borderRadius, BorderRadius.circular(22));
+        expect(d.border, Border.all(color: line));
+        expect(d.lift, isNotEmpty);
+        // The very same as the first one: nothing differs card to card.
+        expect(d, first);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the chips are soft mint with dark green words; the place has '
+        'a green pin and a darker name', (tester) async {
+      await list(tester);
+      final card = cards().first;
+      for (final chip in ['Home visit', 'Online pay']) {
+        final words = find.descendant(of: card, matching: find.text(chip));
+        expect(fillAround(words), const Color(0xFFD8EEDB), reason: chip);
+        expect(textColor(tester, words), forest, reason: chip);
+      }
+      final pin = tester.widget<Icon>(find.descendant(
+          of: card, matching: find.byIcon(Icons.location_on_outlined)));
+      expect(pin.color, forest);
+      expect(textColor(tester, find.descendant(of: card, matching: find.text('Noorbagh'))),
+          const Color(0xFF426B56));
+      expect(textColor(tester, find.descendant(of: card, matching: find.text('Carpenter'))),
+          const Color(0xFF607568));
+      expect(textColor(tester, find.descendant(of: card, matching: find.text('Contact'))),
+          const Color(0xFF607568));
+      expect(textColor(tester, find.descendant(of: card, matching: find.text('See more'))),
+          forest);
+    });
+
+    testWidgets('Unlock Contact is deep forest green with white words, and '
+        'keeps its size', (tester) async {
+      await list(tester, signedIn: true);
+      final button = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Unlock Contact').first);
+      expect(button.style!.backgroundColor!.resolve({}),
+          const Color(0xFF086344));
+      expect(button.style!.foregroundColor!.resolve({}), Colors.white);
+      // The button's own (compact) size and rounding, as before.
+      expect(button.style!.minimumSize!.resolve({}), const Size(0, 40));
+      expect(button.style!.shape!.resolve({}),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)));
+      expect(find.byIcon(Icons.lock_outline_rounded), findsWidgets);
+    });
+
+    testWidgets('the search box is warm white; the district and locality '
+        'filters are mint; All is solid forest, the others light',
+        (tester) async {
+      await list(tester);
+      final search = find.byWidgetPredicate((w) =>
+          w is Container &&
+          w.decoration is LiftedBoxDecoration &&
+          (w.decoration as LiftedBoxDecoration).gradient == null &&
+          (w.decoration as LiftedBoxDecoration).color == warmWhite);
+      expect(search, findsOneWidget);
+      expect((tester.widget<Container>(search).decoration! as BoxDecoration).border,
+          Border.all(color: line));
+
+      for (final label in ['All districts', 'All localities']) {
+        final words = find.text(label).first;
+        expect(fillAround(words), mintSoft, reason: label);
+        expect(textColor(tester, find.text(label)), forest, reason: label);
+      }
+
+      Material quick(String id) => tester.widget<Material>(find
+          .ancestor(
+              of: find.byKey(ValueKey('provider-filter-$id')),
+              matching: find.byType(Material))
+          .first);
+      expect(quick('all').color, forest);
+      expect(textColor(tester, find.text('All')), Colors.white);
+      expect(quick('verified').color, warmWhite);
+      expect(quick('experienced').color, warmWhite);
+      final border = tester
+          .widget<Container>(find.descendant(
+              of: find.byKey(const ValueKey('provider-filter-verified')),
+              matching: find.byType(Container)))
+          .decoration! as BoxDecoration;
+      expect(border.border, Border.all(color: line));
+    });
+
+    testWidgets('a card on its way has the same look', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: ProviderCardSkeleton()),
+      ));
+      final d = tester
+          .widget<Container>(find
+              .descendant(
+                  of: find.byType(ProviderCardSkeleton),
+                  matching: find.byType(Container))
+              .first)
+          .decoration! as BoxDecoration;
+      expect(d.gradient, ProviderListColors.lightCardGradient);
+      expect(d.border, Border.all(color: line));
+      expect(d.borderRadius, BorderRadius.circular(22));
+    });
+
+    testWidgets('the dark theme keeps its forest greens: no mint, the same '
+        'gradient on every card', (tester) async {
+      await list(tester, signedIn: true, theme: AppTheme.dark);
+      final found = cards().evaluate().toList();
+      expect(found, hasLength(3));
+      final first = (decoOf(found.first).gradient! as LinearGradient);
+      for (final e in found) {
+        final g = decoOf(e).gradient! as LinearGradient;
+        expect(g, first);
+        for (final c in g.colors) {
+          // Dark and green, nothing like the light theme's mint.
+          expect(c.computeLuminance(), lessThan(0.06));
+          expect(c.g, greaterThan(c.r));
+        }
+      }
+      final button = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Unlock Contact').first);
+      expect(button.style!.backgroundColor!.resolve({}), AppColors.primary);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('they hold at a small screen with large text, and in every '
+        'language', (tester) async {
+      for (final (size, lang, scale) in [
+        (const Size(320, 640), 'en', 1.0),
+        (const Size(320, 640), 'hi', 1.6),
+        (const Size(360, 780), 'ur', 1.3),
+        (const Size(900, 1200), 'en', 1.0),
+      ]) {
+        await _pumpHome(
+          tester,
+          _Backend([full(1, 'Noor Wood Works Of Kashmir And Beyond')]),
+          size: size,
+          textScale: scale,
+          locale: Locale(lang),
+          signedIn: true,
+          category: carpenter,
+        );
+        expect(tester.takeException(), isNull, reason: '$size $lang x$scale');
+        expect(cards(), findsOneWidget);
       }
     });
   });

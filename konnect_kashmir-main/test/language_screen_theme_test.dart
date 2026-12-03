@@ -113,11 +113,13 @@ double _contrast(Color a, Color b) {
 }
 
 /// The page colour with the Chinar leaf at its strongest on top of it (dark: the
-/// leaf lightens the page by up to 18%, light: darkens it by up to 8%). Anything
-/// that passes against this passes wherever the leaf is.
+/// leaf lightens the page by up to 18%, light: the leaf's own green, as strong as
+/// the background draws it). Anything that passes against this passes wherever
+/// the leaf is.
 Color _worstPage(Brightness b) => b == Brightness.dark
     ? Color.alphaBlend(Colors.white.withValues(alpha: 0.18), AppColors.darkBg)
-    : Color.alphaBlend(Colors.black.withValues(alpha: 0.08), AppColors.lightBg);
+    : Color.alphaBlend(
+        AppColors.primary.withValues(alpha: leafOpacityLight), AppColors.lightBg);
 
 /// What a Text really paints with (theme + its own style), on top of [bg].
 Color _textOn(WidgetTester tester, Finder text, Color bg) {

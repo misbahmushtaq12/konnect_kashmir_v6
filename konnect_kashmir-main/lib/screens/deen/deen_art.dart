@@ -18,7 +18,7 @@ bool _isDark(BuildContext context) =>
 /// How much the app's Chinar leaf is faded on the Deen screens, where it lies
 /// behind see-through cards and passages to read: 0 is as on the other screens,
 /// 1 would hide it.
-const double deenLeafFade = 0.3;
+const double deenLeafFade = 0.2;
 
 /// Behind a Deen screen: fades the Chinar leaf of the app's background a little,
 /// for this screen only (see [FadedLeaf]).

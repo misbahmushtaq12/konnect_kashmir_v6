@@ -16,6 +16,7 @@ import 'package:konnect_kashmir/screens/deen/deen_tab.dart';
 import 'package:konnect_kashmir/screens/deen/weather_service.dart';
 import 'package:konnect_kashmir/services/live_sync.dart';
 import 'package:konnect_kashmir/theme/app_theme.dart';
+import 'package:konnect_kashmir/widgets/app_background.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -225,7 +226,9 @@ void main() {
       // The leaf at its strongest, as the background draws it.
       final leaf = Color.alphaBlend(
           AppColors.primary.withValues(
-              alpha: theme.brightness == Brightness.dark ? 0.30 : 0.08),
+              alpha: theme.brightness == Brightness.dark
+                  ? leafOpacityDark
+                  : leafOpacityLight),
           page);
       final wash = page.withValues(alpha: deenLeafFade);
       // (To within far less than one of the 255 steps a screen can show.)

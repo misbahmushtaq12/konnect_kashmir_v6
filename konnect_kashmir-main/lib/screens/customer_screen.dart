@@ -30,6 +30,7 @@ import '../providers/auth_provider.dart';
 import 'package:konnect_kashmir/screens/dashboard_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../theme/provider_list_colors.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_chip.dart';
 import '../widgets/app_header.dart';
@@ -47,8 +48,9 @@ import 'ad_watch_dialog.dart';
 import 'provider_category.dart';
 
 /// How much the app's Chinar leaf is faded behind Home (see [FadedLeaf]): there
-/// it lies between photographs and their names.
-const double homeLeafFade = 0.55;
+/// it lies between photographs and their names, so it is drawn a little softer
+/// than on the other screens, but still plainly there.
+const double homeLeafFade = 0.2;
 
 class CustomerScreen extends StatefulWidget {
   /// One service's own list of providers (opened by tapping it on Home): its
@@ -290,13 +292,12 @@ class _HomeScreenState extends State<CustomerScreen>
 
   Widget _buildStickyBar(double hPad) {
     final cs = Theme.of(context).colorScheme;
-    final solid = AppColors.solid(cs);
+    final colors = ProviderListColors.of(cs);
     final query = _searchController.text.trim();
-    final border = Border.all(color: cs.cardLine);
+    final border = Border.all(color: colors.cardBorder);
 
     // Compact filter chip that fills its half of the row.
     Widget chip(IconData icon, String label, bool active, VoidCallback onTap) {
-      final fg = active ? context.brand : cs.onSurface;
       return Expanded(
         child: InkWell(
           onTap: onTap,
@@ -305,23 +306,24 @@ class _HomeScreenState extends State<CustomerScreen>
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: active ? context.brand.withValues(alpha: 0.14) : solid,
+              color: colors.filterFill(active),
               borderRadius: BorderRadius.circular(999),
-              border: active ? Border.all(color: context.brand) : border,
+              border: Border.all(color: colors.filterLine(active)),
             ),
             child: Row(children: [
-              Icon(icon, size: 17, color: active ? context.brand : cs.iconSoft),
+              Icon(icon, size: 17, color: colors.filterIcon(active)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: AppText.secondary, fontWeight: FontWeight.w600, color: fg)),
+                        fontSize: AppText.secondary,
+                        fontWeight: FontWeight.w600,
+                        color: colors.filterText(active))),
               ),
               Icon(Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                  color: active ? context.brand : cs.iconSoft),
+                  size: 18, color: colors.filterIcon(active)),
             ]),
           ),
         ),
@@ -359,7 +361,7 @@ class _HomeScreenState extends State<CustomerScreen>
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                          color: solid,
+                          color: colors.searchFill,
                           borderRadius: BorderRadius.circular(999),
                           border: border),
                       child: Row(children: [
@@ -1858,6 +1860,7 @@ class _HomeScreenState extends State<CustomerScreen>
   /// [hint]: what the empty box says; the usual search words when null.
   Widget _searchPill({String? hint}) {
     final cs = Theme.of(context).colorScheme;
+    final colors = ProviderListColors.of(cs);
     const none = InputBorder.none;
     final hasText = _searchController.text.isNotEmpty;
 
@@ -1865,9 +1868,9 @@ class _HomeScreenState extends State<CustomerScreen>
       height: 48,
       padding: EdgeInsets.fromLTRB(18, 0, hasText ? 7 : 18, 0),
       decoration: LiftedBoxDecoration(
-        color: cs.surface,
+        color: colors.searchFill,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: cs.cardLine),
+        border: Border.all(color: colors.cardBorder),
         lift: cs.cardShadow,
       ),
       child: Row(children: [
@@ -1928,7 +1931,7 @@ class _HomeScreenState extends State<CustomerScreen>
 
   Widget _filterChip(
       IconData icon, String label, bool active, VoidCallback onTap) {
-    final cs = Theme.of(context).colorScheme;
+    final colors = ProviderListColors.of(Theme.of(context).colorScheme);
     return Align(
       alignment: Alignment.centerLeft,
       widthFactor: 1,
@@ -1938,31 +1941,21 @@ class _HomeScreenState extends State<CustomerScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: active ? context.brand.withValues(alpha: 0.12) : null,
+            color: colors.filterFill(active),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-                color: active
-                    ? context.brand
-                    : cs.cardLine),
+            border: Border.all(color: colors.filterLine(active)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon,
-                size: 18,
-                color: active
-                    ? context.brand
-                    : cs.iconSoft),
+            Icon(icon, size: 18, color: colors.filterIcon(active)),
             const SizedBox(width: 8),
             Text(label,
                 style: TextStyle(
                     fontSize: AppText.body,
                     fontWeight: FontWeight.w600,
-                    color: active ? context.brand : cs.onSurface)),
+                    color: colors.filterText(active))),
             const SizedBox(width: 4),
             Icon(Icons.keyboard_arrow_down_rounded,
-                size: 20,
-                color: active
-                    ? context.brand
-                    : cs.iconSoft),
+                size: 20, color: colors.filterIcon(active)),
           ]),
         ),
       ),
@@ -2490,6 +2483,7 @@ class _HomeScreenState extends State<CustomerScreen>
 
   Widget _buildQuickFilters() {
     final cs = Theme.of(context).colorScheme;
+    final colors = ProviderListColors.of(cs);
 
     Widget chip(String id, String label, bool selected, VoidCallback onTap) {
       final radius = BorderRadius.circular(999);
@@ -2499,7 +2493,7 @@ class _HomeScreenState extends State<CustomerScreen>
           button: true,
           selected: selected,
           child: Material(
-            color: selected ? AppColors.primary : cs.surface,
+            color: colors.quickFill(selected),
             borderRadius: radius,
             child: InkWell(
               key: ValueKey('provider-filter-$id'),
@@ -2511,10 +2505,7 @@ class _HomeScreenState extends State<CustomerScreen>
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: radius,
-                  border: Border.all(
-                      color: selected
-                          ? AppColors.primary
-                          : cs.cardLine),
+                  border: Border.all(color: colors.quickLine(selected)),
                 ),
                 child: Text(label,
                     style: TextStyle(
@@ -3319,7 +3310,7 @@ class _HomeScreenState extends State<CustomerScreen>
               fontWeight: FontWeight.w800)),
     );
     Widget tag(IconData icon, String text) =>
-        AppChip(text, icon: icon, compact: true);
+        AppChip(text, icon: icon, compact: true, tone: ChipTone.mint);
     final tags = <Widget>[
       if (price != null) tag(Icons.currency_rupee_rounded, price.substring(1)),
       if (exp != null && exp > 0)
@@ -3374,8 +3365,8 @@ class _HomeScreenState extends State<CustomerScreen>
       phone: isRevealed ? phone : '',
     );
 
-    final muted = cs.mutedInk;
-    final cardColor = providerCardColor(cs);
+    final colors = ProviderListColors.of(cs);
+    final muted = colors.secondaryInk;
 
     return GestureDetector(
       // The whole card opens the business. Its buttons (call, WhatsApp, share,
@@ -3385,12 +3376,8 @@ class _HomeScreenState extends State<CustomerScreen>
       child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: LiftedBoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: cs.cardLine),
-        lift: cs.cardShadow,
-      ),
+      // The same mint gradient on every card (see providerCardDecoration).
+      decoration: providerCardDecoration(cs),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Header: avatar, name, then service, place and "See more" along one
         // line. What does not fit moves to the next line, so nothing is cut off.
@@ -3455,13 +3442,13 @@ class _HomeScreenState extends State<CustomerScreen>
                         if (localityDisplay.isNotEmpty)
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.location_on_outlined,
-                                size: 14, color: muted),
+                                size: 14, color: colors.pin),
                             const SizedBox(width: 3),
                             Flexible(
                               child: Text(localityDisplay,
                                   style: TextStyle(
                                       fontSize: AppText.secondary,
-                                      color: muted)),
+                                      color: colors.locationInk)),
                             ),
                           ]),
                         // Part of the header, so it opens the details like the rest of it.
@@ -3470,7 +3457,7 @@ class _HomeScreenState extends State<CustomerScreen>
                           child: Text(context.l10n.seeMore,
                               style: TextStyle(
                                   fontSize: AppText.secondary,
-                                  color: context.brand,
+                                  color: colors.seeMore,
                                   fontWeight: FontWeight.w700)),
                         ),
                       ],
@@ -3555,7 +3542,10 @@ class _HomeScreenState extends State<CustomerScreen>
     // that an ad unlocks it.
     return ElevatedButton.icon(
       onPressed: () => _revealContact(vendor),
-      style: AppButtons.compact(AppButtons.primary),
+      // Deep forest green, white words (the size and shape are the button's).
+      style: AppButtons.compact(AppButtons.withBg(
+          AppButtons.primary,
+          ProviderListColors.of(Theme.of(context).colorScheme).unlockFill)),
       icon: const Icon(Icons.lock_outline_rounded, size: 18),
       label: Text(hasCredit ? context.l10n.unlockContact : context.l10n.watchAdToUnlock,
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppText.secondary)),
