@@ -1293,8 +1293,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the chips are soft mint with dark green words; the place has '
-        'a green pin and a darker name', (tester) async {
+    testWidgets('the chips are soft mint with dark green words', (tester) async {
       await list(tester);
       final card = cards().first;
       for (final chip in ['Home visit', 'Online pay']) {
@@ -1302,17 +1301,58 @@ void main() {
         expect(fillAround(words), const Color(0xFFD8EEDB), reason: chip);
         expect(textColor(tester, words), forest, reason: chip);
       }
-      final pin = tester.widget<Icon>(find.descendant(
-          of: card, matching: find.byIcon(Icons.location_on_outlined)));
-      expect(pin.color, forest);
-      expect(textColor(tester, find.descendant(of: card, matching: find.text('Noorbagh'))),
-          const Color(0xFF426B56));
-      expect(textColor(tester, find.descendant(of: card, matching: find.text('Carpenter'))),
+    });
+
+    testWidgets('the category stands out in semi-bold emerald; the place is '
+        'softer; "See more" stays deep forest', (tester) async {
+      const emerald = Color(0xFF287A55);
+      await list(tester);
+      final card = cards().first;
+      Finder inCard(Finder f) => find.descendant(of: card, matching: f);
+
+      final name = inCard(find.text('Carpenter'));
+      expect(textColor(tester, name), emerald);
+      expect(tester.widget<Text>(name).style!.fontWeight, FontWeight.w600);
+      expect(tester.widget<Text>(name).style!.fontSize, AppText.secondary);
+      // No pill, badge or box of its own behind it: the nearest box with a
+      // colour of its own would be one.
+      expect(fillAround(name), isNull);
+
+      // The place: the same text size, softer, not bold.
+      final pin = tester.widget<Icon>(
+          inCard(find.byIcon(Icons.location_on_outlined)));
+      final place = inCard(find.text('Noorbagh'));
+      expect(pin.color, const Color(0xFF668575));
+      expect(pin.size, 14);
+      expect(textColor(tester, place), const Color(0xFF526D5E));
+      expect(tester.widget<Text>(place).style!.fontWeight, isNull);
+      expect(tester.widget<Text>(place).style!.fontSize, AppText.secondary);
+
+      expect(textColor(tester, inCard(find.text('Contact'))),
           const Color(0xFF607568));
-      expect(textColor(tester, find.descendant(of: card, matching: find.text('Contact'))),
-          const Color(0xFF607568));
-      expect(textColor(tester, find.descendant(of: card, matching: find.text('See more'))),
-          forest);
+      expect(textColor(tester, inCard(find.text('See more'))), forest);
+    });
+
+    testWidgets('every card, and every service, gets the category styled the '
+        'same way', (tester) async {
+      await _pumpHome(
+        tester,
+        _Backend([
+          _vendor(1, name: 'A', service: 'plumber'),
+          _vendor(2, name: 'B', service: 'plumber'),
+        ])
+          ..services = 3, // (so that the server names Plumber)
+        size: const Size(390, 2400),
+        category: const ProviderCategory(slug: 'plumber', name: 'Plumber'),
+      );
+      expect(cards(), findsNWidgets(2));
+      for (var i = 0; i < 2; i++) {
+        final card = cards().at(i);
+        final name =
+            find.descendant(of: card, matching: find.text('Plumber'));
+        expect(textColor(tester, name), const Color(0xFF287A55));
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Unlock Contact is deep forest green with white words, and '

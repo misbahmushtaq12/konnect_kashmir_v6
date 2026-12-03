@@ -35,10 +35,16 @@ class ProviderListColors {
   /// The small chips on a card (Home visit, Online pay...).
   static const Color chipMint = Color(0xFFD8EEDB);
 
-  /// The locality's name.
-  static const Color locationGreen = Color(0xFF426B56);
+  /// The category's name on a card: what stands out of its line.
+  static const Color emerald = Color(0xFF287A55);
 
-  /// The category and the "Contact" label.
+  /// The pin beside the locality: softer than the category.
+  static const Color pinGreyGreen = Color(0xFF668575);
+
+  /// The locality's name.
+  static const Color locationGreen = Color(0xFF526D5E);
+
+  /// The "Contact" label.
   static const Color secondaryGrey = Color(0xFF607568);
 
   /// The thin line round a card and an unselected filter.
@@ -79,8 +85,10 @@ class ProviderListColors {
       _dark ? AppColors.primaryLight.withValues(alpha: 0.14) : chipMint;
   Color get chipInk => _dark ? AppColors.primaryLight : forest;
 
+  Color get category => _dark ? AppColors.secondaryLight : emerald;
+
   /// The pin beside the locality, and the locality's name.
-  Color get pin => _dark ? _cs.iconSoft : forest;
+  Color get pin => _dark ? _cs.iconSoft : pinGreyGreen;
   Color get locationInk => _dark ? _cs.bodyInk : locationGreen;
 
   Color get secondaryInk => _dark ? _cs.mutedInk : secondaryGrey;

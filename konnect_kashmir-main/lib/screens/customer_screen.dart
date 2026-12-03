@@ -3435,10 +3435,14 @@ class _HomeScreenState extends State<CustomerScreen>
                       runSpacing: 2,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        // The category stands out from the place: semi-bold
+                        // emerald, with no box or badge of its own.
                         if (serviceTypeDisplay.isNotEmpty)
                           Text(serviceTypeDisplay,
                               style: TextStyle(
-                                  fontSize: AppText.secondary, color: muted)),
+                                  fontSize: AppText.secondary,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.category)),
                         if (localityDisplay.isNotEmpty)
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.location_on_outlined,
