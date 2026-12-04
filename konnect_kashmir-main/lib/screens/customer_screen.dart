@@ -3446,6 +3446,9 @@ class _HomeScreenState extends State<CustomerScreen>
                               labelColor: cs.brightness == Brightness.dark
                                   ? cs.onSurface
                                   : Colors.black,
+                              iconColor: cs.brightness == Brightness.dark
+                                  ? cs.onSurface
+                                  : ProviderListColors.forest,
                             ),
                           ),
                         ],
@@ -3522,6 +3525,7 @@ class _HomeScreenState extends State<CustomerScreen>
     required String locality,
     required ProviderListColors colors,
     required Color labelColor,
+    required Color iconColor,
   }) {
     final hasCategory = category.isNotEmpty;
     final hasLocality = locality.isNotEmpty;
@@ -3534,7 +3538,7 @@ class _HomeScreenState extends State<CustomerScreen>
       ),
       child: Row(children: [
         if (hasCategory) ...[
-          const Icon(Icons.home_work_outlined, size: 16, color: ProviderListColors.forest),
+          Icon(Icons.home_work_outlined, size: 16, color: iconColor),
           const SizedBox(width: 5),
           Expanded(
             child: Text(
@@ -3552,11 +3556,11 @@ class _HomeScreenState extends State<CustomerScreen>
         ],
         if (hasCategory && hasLocality) ...[
           const SizedBox(width: 10),
-          Container(width: 1, height: 18, color: ProviderListColors.forest.withValues(alpha: 0.35)),
+          Container(width: 1, height: 18, color: iconColor.withValues(alpha: 0.35)),
           const SizedBox(width: 10),
         ],
         if (hasLocality) ...[
-          const Icon(Icons.location_on_outlined, size: 16, color: ProviderListColors.forest),
+          Icon(Icons.location_on_outlined, size: 16, color: iconColor),
           const SizedBox(width: 5),
           Expanded(
             child: Text(
