@@ -3430,42 +3430,24 @@ class _HomeScreenState extends State<CustomerScreen>
                       ],
                     ]),
                     const SizedBox(height: 3),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 2,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        // The category stands out from the place: semi-bold
-                        // emerald, with no box or badge of its own.
-                        if (serviceTypeDisplay.isNotEmpty)
-                          Text(serviceTypeDisplay,
-                              style: TextStyle(
-                                  fontSize: AppText.secondary,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.category)),
-                        if (localityDisplay.isNotEmpty)
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.location_on_outlined,
-                                size: 14, color: colors.pin),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(localityDisplay,
-                                  style: TextStyle(
-                                      fontSize: AppText.secondary,
-                                      color: colors.locationInk)),
+                    if (serviceTypeDisplay.isNotEmpty ||
+                        localityDisplay.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Flexible(
+                            child: _providerMetaRow(
+                              category: serviceTypeDisplay,
+                              locality: localityDisplay,
+                              colors: colors,
                             ),
-                          ]),
-                        // Part of the header, so it opens the details like the rest of it.
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Text(context.l10n.seeMore,
-                              style: TextStyle(
-                                  fontSize: AppText.secondary,
-                                  color: colors.seeMore,
-                                  fontWeight: FontWeight.w700)),
-                        ),
-                      ],
-                    ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -3477,7 +3459,23 @@ class _HomeScreenState extends State<CustomerScreen>
         // Price, experience and services as small, quiet chips.
         if (tags.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 6, children: tags),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ...tags,
+              if (homeService || onlinePay)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(context.l10n.seeMore,
+                      style: TextStyle(
+                          fontSize: AppText.secondary,
+                          color: colors.seeMore,
+                          fontWeight: FontWeight.w600)),
+                ),
+            ],
+          ),
         ],
         const SizedBox(height: 10),
         Divider(color: cs.cardLine, height: 1),
@@ -3514,6 +3512,64 @@ class _HomeScreenState extends State<CustomerScreen>
         ),
       ]),
     ));
+  }
+
+  Widget _providerMetaRow({
+    required String category,
+    required String locality,
+    required ProviderListColors colors,
+  }) {
+    final hasCategory = category.isNotEmpty;
+    final hasLocality = locality.isNotEmpty;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.chipFill,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(children: [
+        if (hasCategory) ...[
+          const Icon(Icons.home_work_outlined, size: 16, color: ProviderListColors.forest),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              category,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              softWrap: false,
+            style: TextStyle(
+              fontSize: AppText.secondary,
+              fontWeight: FontWeight.w500,
+              color: Colors.black,
+            ),
+            ),
+          ),
+        ],
+        if (hasCategory && hasLocality) ...[
+          const SizedBox(width: 10),
+          Container(width: 1, height: 18, color: ProviderListColors.forest.withValues(alpha: 0.35)),
+          const SizedBox(width: 10),
+        ],
+        if (hasLocality) ...[
+          const Icon(Icons.location_on_outlined, size: 16, color: ProviderListColors.forest),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              locality,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              softWrap: false,
+            style: TextStyle(
+              fontSize: AppText.secondary,
+              fontWeight: FontWeight.w500,
+              color: Colors.black,
+            ),
+            ),
+          ),
+        ],
+      ]),
+    );
   }
 
   /// The number on the left and the action on the right. Where a long button
