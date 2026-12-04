@@ -3443,6 +3443,9 @@ class _HomeScreenState extends State<CustomerScreen>
                               category: serviceTypeDisplay,
                               locality: localityDisplay,
                               colors: colors,
+                              labelColor: cs.brightness == Brightness.dark
+                                  ? cs.onSurface
+                                  : Colors.black,
                             ),
                           ),
                         ],
@@ -3518,6 +3521,7 @@ class _HomeScreenState extends State<CustomerScreen>
     required String category,
     required String locality,
     required ProviderListColors colors,
+    required Color labelColor,
   }) {
     final hasCategory = category.isNotEmpty;
     final hasLocality = locality.isNotEmpty;
@@ -3541,7 +3545,7 @@ class _HomeScreenState extends State<CustomerScreen>
             style: TextStyle(
               fontSize: AppText.secondary,
               fontWeight: FontWeight.w500,
-              color: Colors.black,
+              color: labelColor,
             ),
             ),
           ),
@@ -3563,7 +3567,7 @@ class _HomeScreenState extends State<CustomerScreen>
             style: TextStyle(
               fontSize: AppText.secondary,
               fontWeight: FontWeight.w500,
-              color: Colors.black,
+              color: labelColor,
             ),
             ),
           ),
