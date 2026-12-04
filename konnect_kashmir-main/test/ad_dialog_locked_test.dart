@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:konnect_kashmir/screens/ad_watch_dialog.dart';
+import 'package:konnect_kashmir/services/api_service.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 void main() {
@@ -12,7 +13,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(MaterialApp(
-      home: AdWatchDialog(ad: const {
+      home: AdWatchDialog(api: () => ApiService(token: 't'), ad: const {
+        'id': 'ad-1',
         'url': 'https://youtu.be/XFjYIXqWX-4?si=Cx2uAQnI2FBRrkU4',
         'title': 'An ad',
         'credits_reward': 2,

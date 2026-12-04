@@ -20,6 +20,7 @@ import '../services/api_service.dart';
 import 'package:konnect_kashmir/static/privacy_screen.dart';
 import 'package:konnect_kashmir/static/terms_screen.dart';
 import 'ad_watch_dialog.dart';
+import '../services/ad_watch.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -323,85 +324,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
       showAppSnack(context, 'You have already watched this ad the maximum times.', type: SnackType.warning);
       return;
     }
-    final bool? completed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AdWatchDialog(ad: ad),
-    );
-    if (completed == true) await _claimAdCredits(ad);
+    final result = await showAdWatch(context, ad);
+    if (result == null || !mounted) return;
+    final count = result.watchedAfter(adViewCounts[adId] ?? 0, maxViews);
+    setState(() {
+      if (result.status == AdWatchStatus.adGone) {
+        adsList = [
+          for (final a in adsList)
+            if (a['id']?.toString() != adId) a
+        ];
+      }
+      adViewCounts[adId] = count;
+    });
+    if (!result.claimed) return;
+
+    final earned = result.creditsEarned ?? _adCredits(ad);
+    _onAdCompleted(ad, earned, result.newBalance ?? creditBalance + earned);
   }
 
-  Future<void> _claimAdCredits(Map<String, dynamic> ad) async {
-    final String adId           = ad['id']?.toString() ?? '';
-    final int    expectedReward = _adCredits(ad);
-    try {
-      final raw    = await _api.claimAdCredits(adId);
-      final result = raw is Map<String, dynamic>
-          ? raw
-          : Map<String, dynamic>.from(raw as Map);
-
-      debugPrint('claimAdCredits result: $result');
-
-      // Treat alreadyClaimed as a soft success — credits already there
-      if (result['alreadyClaimed'] == true) {
-        setState(() => adViewCounts[adId] = (adViewCounts[adId] ?? 0) + 1);
-        return;
-      }
-
-      // Any response that carries a balance or success flag = success
-      final bool isSuccess = result['success'] == true
-          || result['newBalance'] != null
-          || result['credits_earned'] != null
-          || result['creditsEarned'] != null;
-
-      if (isSuccess) {
-        final int earned = (result['creditsEarned'] as num?)?.toInt()
-            ?? (result['credits_earned'] as num?)?.toInt()
-            ?? expectedReward;
-        final int newBalance = (result['newBalance'] as num?)?.toInt()
-            ?? (creditBalance + earned);
-        _onAdCompleted(ad, earned, newBalance, adId);
-
-        // Sync with server after a short delay
-        Future.delayed(const Duration(seconds: 1), () async {
-          try {
-            final serverCredits = await _api.getUserCredits();
-            if (serverCredits != null && mounted) {
-              setState(() => creditBalance = serverCredits);
-            }
-          } catch (_) {}
-        });
-      } else {
-        // Backend responded but with an error message
-        final errMsg = result['error']?.toString() ?? '';
-        if (errMsg.isNotEmpty && mounted) {
-          showAppSnack(context, errMsg, type: SnackType.warning);
-        } else {
-          // No clear error — assume optimistic success
-          _onAdCompleted(ad, expectedReward, creditBalance + expectedReward, adId);
-        }
-      }
-    } catch (e) {
-      debugPrint('_claimAdCredits error: $e');
-      // Credits likely went through — show optimistic success instead of error
-      _onAdCompleted(ad, expectedReward, creditBalance + expectedReward, adId);
-      // Then verify with server
-      Future.delayed(const Duration(seconds: 2), () async {
-        try {
-          final serverCredits = await _api.getUserCredits();
-          if (serverCredits != null && mounted) {
-            setState(() => creditBalance = serverCredits);
-          }
-        } catch (_) {}
-      });
-    }
-  }
-
-  void _onAdCompleted(Map<String, dynamic> ad, int earned, int newBalance, String adId) {
+  void _onAdCompleted(Map<String, dynamic> ad, int earned, int newBalance) {
     final now = DateTime.now();
     setState(() {
       creditBalance = newBalance;
-      adViewCounts[adId] = (adViewCounts[adId] ?? 0) + 1;
       transactions.insert(0, <String, dynamic>{
         'type': 'ad_reward', 'title': 'Ad Reward',
         'subtitle': 'Watched ${ad['title']} ad', 'amount': earned,

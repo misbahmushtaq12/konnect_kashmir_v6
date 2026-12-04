@@ -16,6 +16,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/lead_loader.dart';
 import 'ad_watch_dialog.dart';
+import '../services/ad_watch.dart';
 import 'vendor_screen.dart';
 import '../static/privacy_screen.dart';
 import '../static/terms_screen.dart';
@@ -393,22 +394,27 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       _snack('You\'ve already watched this ad the maximum times.', AppColors.warning);
       return;
     }
-    final done = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AdWatchDialog(ad: ad));
-    if (done != true) return;
+    final result = await showAdWatch(context, ad);
+    if (result == null || !mounted) return;
+    setState(() {
+      if (result.status == AdWatchStatus.adGone) {
+        _ads = [
+          for (final a in _ads)
+            if (a['id'].toString() != adId) a
+        ];
+      }
+      _adViewCounts[adId] =
+          result.watchedAfter(_adViewCounts[adId] ?? 0, maxV);
+    });
+    if (!result.claimed) return;
 
-    final result = await _api.claimAdCredits(adId);
-    final earned = (result['creditsEarned'] as num?)?.toInt() ??
+    final earned = result.creditsEarned ??
         (ad['credits_reward'] as int? ?? 1);
-    final newBal =
-        (result['newBalance'] as num?)?.toInt() ?? (_credits + earned);
+    final newBal = result.newBalance ?? (_credits + earned);
     final now = DateTime.now();
 
     setState(() {
       _credits = newBal;
-      _adViewCounts[adId] = (_adViewCounts[adId] ?? 0) + 1;
       _transactions.insert(0, {
         'type': 'ad_reward',
         'title': 'Ad Reward',

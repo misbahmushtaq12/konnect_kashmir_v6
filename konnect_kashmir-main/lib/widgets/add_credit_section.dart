@@ -4,6 +4,7 @@ import 'app_snack.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../services/ad_watch.dart';
 import '../services/api_service.dart';
 import '../services/live_sync.dart';
 import '../theme/app_theme.dart';
@@ -27,7 +28,6 @@ class AddCreditSectionState extends State<AddCreditSection> {
   Map<String, int> _counts = {};
   int? _credits;
   bool _loading = true;
-  String? _claimingId;
 
   ApiService get _api {
     final auth = context.read<AuthProvider>();
@@ -79,33 +79,23 @@ class AddCreditSectionState extends State<AddCreditSection> {
 
   Future<void> _watch(Map<String, dynamic> ad) async {
     final id = ad['id'].toString();
-    final claimed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AdWatchDialog(ad: ad),
-    );
-    if (claimed != true || !mounted) return;
+    final result = await showAdWatch(context, ad);
+    if (result == null || !mounted) return;
 
-    setState(() => _claimingId = id);
-    final result = await _api.claimAdCredits(id);
-    if (!mounted) return;
-    setState(() => _claimingId = null);
-
-    if (result['success'] == false) {
-      showAppSnack(context, (result['error'] ?? context.l10n.couldntAddCredits)
-            .toString(), type: SnackType.error);
-      return;
-    }
-
-    final reward = _reward(ad);
+    final reward = result.creditsEarned ?? _reward(ad);
     setState(() {
-      _counts[id] = (_counts[id] ?? 0) + 1;
-      _credits = (result['newBalance'] as num?)?.toInt() ??
-          ((_credits ?? 0) + reward);
+      if (result.status == AdWatchStatus.adGone) {
+        _ads = [
+          for (final a in _ads)
+            if (a['id'].toString() != id) a
+        ];
+      }
+      _counts[id] = result.watchedAfter(_counts[id] ?? 0, _max(ad));
+      if (result.claimed) {
+        _credits = result.newBalance ?? ((_credits ?? 0) + reward);
+      }
     });
-    final live = context.read<LiveSync>();
-    live.setCredits(_credits!);
-    live.transactionHappened();
+    if (!result.claimed) return;
     showAppSnack(context, context.l10n.creditsAdded(reward), type: SnackType.success);
   }
 
@@ -234,7 +224,6 @@ class AddCreditSectionState extends State<AddCreditSection> {
     final max = _max(ad);
     final done = watched >= max;
     final reward = _reward(ad);
-    final busy = _claimingId == id;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -270,16 +259,11 @@ class AddCreditSectionState extends State<AddCreditSection> {
           done
               ? const Icon(Icons.check_circle_rounded,
                   color: AppColors.success, size: 28)
-              : busy
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2.4))
-                  : ElevatedButton(
-                      onPressed: () => _watch(ad),
-                      style: AppButtons.compact(AppButtons.primary),
-                      child: Text(context.l10n.watchBtn),
-                    ),
+              : ElevatedButton(
+                  onPressed: () => _watch(ad),
+                  style: AppButtons.compact(AppButtons.primary),
+                  child: Text(context.l10n.watchBtn),
+                ),
         ]),
       ),
     );

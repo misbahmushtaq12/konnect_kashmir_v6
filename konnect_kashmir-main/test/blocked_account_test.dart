@@ -256,12 +256,13 @@ void main() {
   group('the app\'s actions are stopped for a blocked account', () {
     tearDown(() => ApiService.mayAct = null);
 
-    test('all eight go no further than the check, and say why', () async {
+    test('all nine go no further than the check, and say why', () async {
       ApiService.mayAct = () async => false;
       final api = ApiService(token: 't', userId: 'u');
       final results = <String, Map<String, dynamic>>{
         'unlock': await api.unlockVendorContact('v'),
-        'credits': await api.claimAdCredits('a'),
+        'adStart': await api.startAdWatch('a'),
+        'credits': await api.claimAdCredits('a', 'ticket'),
         'createVendor': await api.createVendor({}),
         'updateVendor': await api.updateVendor('v', {}),
         'review': await api.submitReview('v', 5, 'good'),

@@ -45,6 +45,7 @@ import '../widgets/category_grid_layout.dart';
 import '../widgets/category_meta.dart';
 import '../widgets/category_thumbnail.dart';
 import 'ad_watch_dialog.dart';
+import '../services/ad_watch.dart';
 import 'provider_category.dart';
 
 /// How much the app's Chinar leaf is faded behind Home (see [FadedLeaf]): there
@@ -1164,38 +1165,36 @@ class _HomeScreenState extends State<CustomerScreen>
   int _adMaxViews(Map<String, dynamic> ad) =>
       ad['max_views_per_user'] as int? ?? 1;
 
-  Future<void> _watchAdForCredits(Map<String, dynamic> ad) async {
+  /// Plays [ad], claims its credits and keeps this screen's ads and balance in
+  /// step. The credits earned, or null when none were (the user has been told
+  /// why, unless they closed the ad themselves).
+  Future<int?> _watchAndClaim(Map<String, dynamic> ad) async {
     final adId = ad['id'];
-    final int credits = _adCredits(ad);
-
-    final bool? claimed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AdWatchDialog(ad: ad),
-    );
-    if (claimed != true) return;
-
-    final result = await _api.claimAdCredits(adId.toString());
-    if (result['success'] == false) {
-      if (mounted) {
-        showAppSnack(context,
-            (result['error'] ?? context.l10n.couldntAddCredits).toString(),
-            type: SnackType.error);
-      }
-      return;
-    }
-    final int newBalance =
-        result['newBalance'] as int? ?? (userCredits + credits);
-
-    if (!mounted) return;
+    final result = await showAdWatch(context, ad);
+    if (result == null || !mounted) return null;
+    final earned = result.creditsEarned ?? _adCredits(ad);
     setState(() {
-      _adWatchCounts[adId] = (_adWatchCounts[adId] ?? 0) + 1;
-      userCredits = newBalance;
+      if (result.status == AdWatchStatus.adGone) {
+        _availableAds = [
+          for (final a in _availableAds)
+            if (a['id'] != adId) a
+        ];
+      }
+      _adWatchCounts[adId] =
+          result.watchedAfter(_adWatchCounts[adId] ?? 0, _adMaxViews(ad));
+      if (result.claimed) {
+        userCredits = result.newBalance ?? userCredits + earned;
+      }
     });
-    _syncBalance(newBalance);
+    return result.claimed ? earned : null;
+  }
+
+  Future<void> _watchAdForCredits(Map<String, dynamic> ad) async {
+    final credits = await _watchAndClaim(ad);
+    if (credits == null || !mounted) return;
 
     showAppSnack(context,
-        context.l10n.creditsEarnedBalance(credits, newBalance),
+        context.l10n.creditsEarnedBalance(credits, userCredits),
         type: SnackType.success);
   }
 
@@ -3379,10 +3378,10 @@ class _HomeScreenState extends State<CustomerScreen>
       // The same mint gradient on every card (see providerCardDecoration).
       decoration: providerCardDecoration(cs),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Header: avatar, name, then service, place and "See more" along one
-        // line. What does not fit moves to the next line, so nothing is cut off.
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: Semantics(
+        // Header: avatar, name, then the service and place in one pill. The
+        // share button lies over the name's end, so the pill has the whole width.
+        Stack(children: [
+        Semantics(
           button: true,
           label: name,
           child: InkWell(
@@ -3413,76 +3412,65 @@ class _HomeScreenState extends State<CustomerScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      Flexible(
-                        child: Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: AppText.heading,
-                                height: 1.25,
-                                fontWeight: FontWeight.w700)),
-                      ),
-                      if (vendor['is_verified'] == true) ...[
-                        const SizedBox(width: 5),
-                        const Icon(Icons.verified,
-                            color: Color(0xFF378ADD), size: 18),
-                      ],
-                    ]),
-                    const SizedBox(height: 3),
+                    Padding(
+                      // Room for the share button.
+                      padding: const EdgeInsetsDirectional.only(end: 40),
+                      child: Row(children: [
+                        Flexible(
+                          child: Text(name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: AppText.heading,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                        if (vendor['is_verified'] == true) ...[
+                          const SizedBox(width: 5),
+                          const Icon(Icons.verified,
+                              color: Color(0xFF378ADD), size: 18),
+                        ],
+                      ]),
+                    ),
                     if (serviceTypeDisplay.isNotEmpty ||
                         localityDisplay.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 2,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Flexible(
-                            child: _providerMetaRow(
-                              category: serviceTypeDisplay,
-                              locality: localityDisplay,
-                              colors: colors,
-                              labelColor: cs.brightness == Brightness.dark
-                                  ? cs.onSurface
-                                  : Colors.black,
-                              iconColor: cs.brightness == Brightness.dark
-                                  ? cs.onSurface
-                                  : ProviderListColors.forest,
-                            ),
-                          ),
-                        ],
-                      ),
+                      const SizedBox(height: 9),
+                      _providerMetaPill(serviceTypeDisplay, localityDisplay),
                     ],
                   ],
                 ),
               ),
             ]),
           ),
-        )),
-        ShareBusinessButton(data: shareData),
+        ),
+        PositionedDirectional(
+          top: 0,
+          end: 0,
+          child: ShareBusinessButton(data: shareData),
+        ),
         ]),
-        // Price, experience and services as small, quiet chips.
-        if (tags.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ...tags,
-              if (homeService || onlinePay)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Text(context.l10n.seeMore,
-                      style: TextStyle(
-                          fontSize: AppText.secondary,
-                          color: colors.seeMore,
-                          fontWeight: FontWeight.w600)),
-                ),
-            ],
-          ),
-        ],
+        // Price, experience and services as small, quiet chips, then "See
+        // more". The line is on every card, so cards are the same height.
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ...tags,
+            Padding(
+              // As much above and below as a chip has, so a line with no chips
+              // is as tall as one with them.
+              padding: EdgeInsetsDirectional.fromSTEB(
+                  tags.isEmpty ? 0 : 2, 3, 2, 3),
+              child: Text(context.l10n.seeMore,
+                  style: TextStyle(
+                      fontSize: AppText.secondary,
+                      color: colors.seeMore,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
         Divider(color: cs.cardLine, height: 1),
         const SizedBox(height: 8),
@@ -3520,63 +3508,55 @@ class _HomeScreenState extends State<CustomerScreen>
     ));
   }
 
-  Widget _providerMetaRow({
-    required String category,
-    required String locality,
-    required ProviderListColors colors,
-    required Color labelColor,
-    required Color iconColor,
-  }) {
-    final hasCategory = category.isNotEmpty;
-    final hasLocality = locality.isNotEmpty;
+  /// The service and the place, always on one line and in full: where the two
+  /// are too long for the card they are drawn a little smaller, never cut off.
+  Widget _providerMetaPill(String category, String locality) {
+    final cs = Theme.of(context).colorScheme;
+    final colors = ProviderListColors.of(cs);
+
+    Widget icon(IconData data) => Icon(data, size: 16, color: colors.chipInk);
+    Widget words(String text) => Text(text,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+            fontSize: AppText.secondary,
+            fontWeight: FontWeight.w500,
+            color: cs.onSurface));
+
     return Container(
       width: double.infinity,
+      // One line of this text with the padding, so a pill that had to be drawn
+      // smaller is no shorter than the others.
+      constraints: const BoxConstraints(minHeight: 31),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: colors.chipFill,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(children: [
-        if (hasCategory) ...[
-          Icon(Icons.home_work_outlined, size: 16, color: iconColor),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Text(
-              category,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              softWrap: false,
-            style: TextStyle(
-              fontSize: AppText.secondary,
-              fontWeight: FontWeight.w500,
-              color: labelColor,
-            ),
-            ),
-          ),
-        ],
-        if (hasCategory && hasLocality) ...[
-          const SizedBox(width: 10),
-          Container(width: 1, height: 18, color: iconColor.withValues(alpha: 0.35)),
-          const SizedBox(width: 10),
-        ],
-        if (hasLocality) ...[
-          Icon(Icons.location_on_outlined, size: 16, color: iconColor),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Text(
-              locality,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              softWrap: false,
-            style: TextStyle(
-              fontSize: AppText.secondary,
-              fontWeight: FontWeight.w500,
-              color: labelColor,
-            ),
-            ),
-          ),
-        ],
-      ]),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (category.isNotEmpty) ...[
+            icon(Icons.home_work_outlined),
+            const SizedBox(width: 5),
+            words(category),
+          ],
+          if (category.isNotEmpty && locality.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Container(
+                width: 1,
+                height: 18,
+                color: colors.chipInk.withValues(alpha: 0.35)),
+            const SizedBox(width: 10),
+          ],
+          if (locality.isNotEmpty) ...[
+            icon(Icons.location_on_outlined),
+            const SizedBox(width: 5),
+            words(locality),
+          ],
+        ]),
+      ),
     );
   }
 
@@ -3661,33 +3641,8 @@ class _HomeScreenState extends State<CustomerScreen>
       showAppSnack(context, context.l10n.snackNoCreditsNoAds, type: SnackType.success);
       return;
     }
-    final ad = watchable.first;
-    final adId = ad['id'];
-    final int adCreditReward = _adCredits(ad);
-    final bool? claimed = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AdWatchDialog(ad: ad));
-    if (claimed != true) return;
-
-    final adResult = await _api.claimAdCredits(adId.toString());
-    if (adResult['success'] == false) {
-      if (mounted) {
-        showAppSnack(context,
-            (adResult['error'] ?? context.l10n.couldntAddCredits).toString(),
-            type: SnackType.error);
-      }
-      return;
-    }
-    final int newAdBalance =
-        adResult['newBalance'] as int? ?? (userCredits + adCreditReward);
-
-    if (!mounted) return;
-    setState(() {
-      _adWatchCounts[adId] = (_adWatchCounts[adId] ?? 0) + 1;
-      userCredits = newAdBalance;
-    });
-    _syncBalance(newAdBalance);
+    final adCreditReward = await _watchAndClaim(watchable.first);
+    if (adCreditReward == null || !mounted) return;
 
     showAppSnack(context, context.l10n.creditsEarned(adCreditReward),
         type: SnackType.success, duration: const Duration(seconds: 2));

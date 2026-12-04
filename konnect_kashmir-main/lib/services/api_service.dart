@@ -179,20 +179,38 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>> claimAdCredits(String adId) async {
+  /// Step 1 of `claim-ad-credits`, sent when an ad video starts playing. The
+  /// reply carries `watchTicket` (for this viewing only) and `watchSeconds`.
+  Future<Map<String, dynamic>> startAdWatch(String adId) =>
+      _callAdCredits({'adId': adId, 'action': 'start'});
+
+  /// Step 2, once the video has played for `watchSeconds`: records the view and
+  /// gives the credits (`newBalance` in the reply).
+  Future<Map<String, dynamic>> claimAdCredits(String adId, String watchTicket) =>
+      _callAdCredits({'adId': adId, 'watchTicket': watchTicket});
+
+  /// The function answers HTTP 200 even when it says no: callers check `success`.
+  Future<Map<String, dynamic>> _callAdCredits(Map<String, String> body) async {
     if (!await _allowed()) return _err(_blockedMessage);
+    if (token == null) return _err('Please log in to claim credits');
     try {
-      final res = await sharedHttp.post(
-        Uri.parse('$_baseUrl/functions/v1/claim-ad-credits'),
-        headers: _headers,
-        body: jsonEncode({'adId': adId}),
-      );
+      final res = await sharedHttp
+          .post(
+            Uri.parse('$_baseUrl/functions/v1/claim-ad-credits'),
+            headers: _headers,
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
-      return _err('Claim failed (${res.statusCode})');
-    } catch (e) {
-      return _err('Network error: $e');
+      // An access token the server will not take is turned away before the function.
+      if (res.statusCode == 401) {
+        return _err('Session expired. Please log in again.');
+      }
+      return _err('Claim failed (${res.statusCode}). Please try again.');
+    } catch (_) {
+      return _err('Network error. Please check your internet and try again.');
     }
   }
 

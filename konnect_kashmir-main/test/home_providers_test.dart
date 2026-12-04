@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1303,37 +1304,92 @@ void main() {
       }
     });
 
-    testWidgets('the category stands out in semi-bold emerald; the place is '
-        'softer; "See more" stays deep forest', (tester) async {
-      const emerald = Color(0xFF287A55);
+    testWidgets('the service and the place share one mint pill, with their '
+        'icons; "See more" stays deep forest', (tester) async {
       await list(tester);
       final card = cards().first;
       Finder inCard(Finder f) => find.descendant(of: card, matching: f);
 
-      final name = inCard(find.text('Carpenter'));
-      expect(textColor(tester, name), emerald);
-      expect(tester.widget<Text>(name).style!.fontWeight, FontWeight.w600);
-      expect(tester.widget<Text>(name).style!.fontSize, AppText.secondary);
-      // No pill, badge or box of its own behind it: the nearest box with a
-      // colour of its own would be one.
-      expect(fillAround(name), isNull);
-
-      // The place: the same text size, softer, not bold.
-      final pin = tester.widget<Icon>(
-          inCard(find.byIcon(Icons.location_on_outlined)));
-      final place = inCard(find.text('Noorbagh'));
-      expect(pin.color, const Color(0xFF668575));
-      expect(pin.size, 14);
-      expect(textColor(tester, place), const Color(0xFF526D5E));
-      expect(tester.widget<Text>(place).style!.fontWeight, isNull);
-      expect(tester.widget<Text>(place).style!.fontSize, AppText.secondary);
+      for (final words in ['Carpenter', 'Noorbagh']) {
+        final text = inCard(find.text(words));
+        final style = tester.widget<Text>(text).style!;
+        expect(style.color, AppTheme.light.colorScheme.onSurface,
+            reason: words);
+        expect(style.fontWeight, FontWeight.w500, reason: words);
+        expect(style.fontSize, AppText.secondary, reason: words);
+        expect(fillAround(text), const Color(0xFFD8EEDB), reason: words);
+      }
+      for (final data in [
+        Icons.home_work_outlined,
+        Icons.location_on_outlined,
+      ]) {
+        final icon = tester.widget<Icon>(inCard(find.byIcon(data)));
+        expect(icon.color, forest);
+        expect(icon.size, 16);
+      }
 
       expect(textColor(tester, inCard(find.text('Contact'))),
           const Color(0xFF607568));
       expect(textColor(tester, inCard(find.text('See more'))), forest);
     });
 
-    testWidgets('every card, and every service, gets the category styled the '
+    testWidgets('however long the place is, it stays on one line with the '
+        'service, in full, and every card is as tall', (tester) async {
+      await tester.runAsync(_loadRoboto);
+      const long = 'Chanapora Natipora Bypass Road Extension';
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        for (final width in [320.0, 360.0, 411.0]) {
+          final reason = '$width ${theme.brightness}';
+          await _pumpHome(
+            tester,
+            _Backend([
+              full(1, 'Noor Wood Works'),
+              full(2, 'Wani Furniture and Interiors of Kashmir', verified: true)
+                ..['localities'] = {'name': long},
+              // No chips at all: it still has its "See more" line.
+              _vendor(3, name: 'Pipe Masters'),
+            ]),
+            size: Size(width, 2400),
+            theme: theme,
+            category: carpenter,
+          );
+          expect(tester.takeException(), isNull, reason: reason);
+          expect(cards(), findsNWidgets(3), reason: reason);
+
+          final place = find.text(long);
+          final words = tester.widget<Text>(place);
+          expect(words.maxLines, 1, reason: reason);
+          expect(words.softWrap, isFalse, reason: reason);
+          expect(words.overflow, isNull, reason: 'no ellipsis, $reason');
+          final line = tester.renderObject<RenderParagraph>(place);
+          expect(line.didExceedMaxLines, isFalse, reason: reason);
+          expect(line.size.width,
+              greaterThanOrEqualTo(line.getMaxIntrinsicWidth(double.infinity)),
+              reason: 'laid out whole, $reason');
+
+          // All of it is drawn inside the card, on the service's own line.
+          final card = tester.getRect(cards().at(1));
+          final drawn = tester.getRect(place);
+          final service = tester.getRect(find.descendant(
+              of: cards().at(1), matching: find.text('Carpenter')));
+          expect(drawn.left, greaterThan(service.right), reason: reason);
+          expect(drawn.right, lessThanOrEqualTo(card.right - 14),
+              reason: reason);
+          expect(drawn.center.dy, moreOrLessEquals(service.center.dy),
+              reason: reason);
+
+          final heights = [
+            for (var i = 0; i < 3; i++) tester.getSize(cards().at(i)).height,
+          ];
+          for (final h in heights) {
+            expect(h, moreOrLessEquals(heights.first), reason: reason);
+          }
+          expect(find.text('See more'), findsNWidgets(3), reason: reason);
+        }
+      }
+    });
+
+    testWidgets('every card, and every service, gets the pill styled the '
         'same way', (tester) async {
       await _pumpHome(
         tester,
@@ -1350,7 +1406,8 @@ void main() {
         final card = cards().at(i);
         final name =
             find.descendant(of: card, matching: find.text('Plumber'));
-        expect(textColor(tester, name), const Color(0xFF287A55));
+        expect(textColor(tester, name), AppTheme.light.colorScheme.onSurface);
+        expect(fillAround(name), const Color(0xFFD8EEDB));
       }
       expect(tester.takeException(), isNull);
     });
