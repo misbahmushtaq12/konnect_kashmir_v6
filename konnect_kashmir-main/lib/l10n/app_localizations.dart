@@ -2979,6 +2979,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New providers will show here as they join.'**
   String get categoryEmptyHint;
+
+  /// No description provided for @forceUpdateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update the app to continue.'**
+  String get forceUpdateMessage;
+
+  /// No description provided for @forceUpdateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get forceUpdateButton;
 }
 
 class _AppLocalizationsDelegate

@@ -484,5 +484,7 @@
   "bizNoneHere": "यहाँ कोई लीड नहीं है।",
   "categorySearchHint": "{category} में खोजें",
   "categoryEmptyTitle": "अभी कोई {category} प्रदाता नहीं है",
-  "categoryEmptyHint": "नए प्रदाता जुड़ते ही यहाँ दिखेंगे।"
+  "categoryEmptyHint": "नए प्रदाता जुड़ते ही यहाँ दिखेंगे।",
+  "forceUpdateMessage": "ऐप इस्तेमाल करने के लिए अपडेट करें",
+  "forceUpdateButton": "अपडेट करें"
 }

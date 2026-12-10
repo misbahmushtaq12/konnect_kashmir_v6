@@ -35,6 +35,7 @@ import 'package:facebook_app_events/facebook_app_events.dart';
 import 'theme/app_theme.dart';
 import 'widgets/theme_reveal.dart';
 import 'widgets/force_ltr.dart';
+import 'force_update_gate.dart';
 
 final facebookAppEvents = FacebookAppEvents();
 
@@ -158,8 +159,9 @@ class KonnectKashmirApp extends StatelessWidget {
         // The layout (icons, nav bar, cards, arrows) never mirrors, in any language.
         // Urdu words still run right-to-left inside their text, and the Arabic of
         // the Quran and duas sets its own direction.
-        builder: (context, child) =>
-            ForceLtr(child: ThemeReveal(child: BlockedGate(child: child!))),
+        builder: (context, child) => ForceLtr(
+            child: ThemeReveal(
+                child: ForceUpdateGate(child: BlockedGate(child: child!)))),
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
 

@@ -1711,4 +1711,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryEmptyHint => 'New providers will show here as they join.';
+
+  @override
+  String get forceUpdateMessage => 'Please update the app to continue.';
+
+  @override
+  String get forceUpdateButton => 'Update';
 }

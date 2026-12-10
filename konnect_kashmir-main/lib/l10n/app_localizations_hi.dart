@@ -1702,4 +1702,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get categoryEmptyHint => 'नए प्रदाता जुड़ते ही यहाँ दिखेंगे।';
+
+  @override
+  String get forceUpdateMessage => 'ऐप इस्तेमाल करने के लिए अपडेट करें';
+
+  @override
+  String get forceUpdateButton => 'अपडेट करें';
 }

@@ -1710,4 +1710,10 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get categoryEmptyHint =>
       'نئے فراہم کنندگان شامل ہوتے ہی یہاں نظر آئیں گے۔';
+
+  @override
+  String get forceUpdateMessage => 'ایپ استعمال کرنے کے لیے اپ ڈیٹ کریں';
+
+  @override
+  String get forceUpdateButton => 'اپ ڈیٹ کریں';
 }

@@ -816,5 +816,7 @@
   "@categorySearchHint": {"placeholders": {"category": {"type": "String"}}},
   "categoryEmptyTitle": "No {category} providers yet",
   "@categoryEmptyTitle": {"placeholders": {"category": {"type": "String"}}},
-  "categoryEmptyHint": "New providers will show here as they join."
+  "categoryEmptyHint": "New providers will show here as they join.",
+  "forceUpdateMessage": "Please update the app to continue.",
+  "forceUpdateButton": "Update"
 }
