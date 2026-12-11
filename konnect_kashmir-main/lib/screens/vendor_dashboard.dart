@@ -7,7 +7,6 @@ import '../widgets/app_snack.dart';
 import 'package:flutter/services.dart';
 import '../services/shared_http.dart';
 import 'package:konnect_kashmir/screens/profile2.dart';
-import 'package:konnect_kashmir/screens/profile_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,8 +17,6 @@ import '../services/lead_loader.dart';
 import 'ad_watch_dialog.dart';
 import '../services/ad_watch.dart';
 import 'vendor_screen.dart';
-import '../static/privacy_screen.dart';
-import '../static/terms_screen.dart';
 import 'customer_screen.dart';
 
 const Color _kTealDark    = AppColors.primaryDark;
@@ -614,7 +611,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
 
   Widget _buildScreen(BuildContext context) {
     final theme = Theme.of(context);
-    final auth = context.watch<AuthProvider>();
+    context.watch<AuthProvider>(); // rebuild when the sign-in changes
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       // CHANGE 1: bottomNavigationBar is now static — no AnimatedSlide/AnimatedOpacity
@@ -1644,33 +1641,6 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
         ]),
       ]),
     );
-  }
-
-  Future<void> _confirmSignOut() async {
-    final cs = Theme.of(context).colorScheme;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Sign Out',
-            style: TextStyle(
-                color: cs.onSurface, fontWeight: FontWeight.bold)),
-        content: Text('Are you sure you want to sign out?',
-            style: TextStyle(color: cs.mutedInk)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Cancel',
-                  style: TextStyle(color: cs.mutedInk))),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sign Out',
-                  style: TextStyle(color: AppColors.danger))),
-        ]),
-    );
-    if (ok == true && mounted) {
-      await context.read<AuthProvider>().logout();
-      Navigator.pushReplacementNamed(context, '/login');
-    }
   }
 }
 

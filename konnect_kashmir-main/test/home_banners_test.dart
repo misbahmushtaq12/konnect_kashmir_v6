@@ -557,19 +557,19 @@ void main() {
 
   group('on Home', () {
     double servicesTop(WidgetTester tester) =>
-        tester.getTopLeft(find.text('Our services')).dy;
+        tester.getTopLeft(find.text('Popular Service Categories')).dy;
 
-    testWidgets('one banner sits between the area filters and the services, '
+    testWidgets('one banner sits between the search and the services, '
         'under "Sponsored", its picture whole', (tester) async {
       await tester.runAsync(_loadRoboto);
       await _pictures(tester);
       _server.banners = [_row('one')];
       await _home(tester);
 
-      final chips = tester.getRect(find.text('All districts').first);
+      final search = tester.getRect(find.byType(TextField));
       final label = tester.getRect(find.text('Sponsored'));
       final box = tester.getRect(_slide('one'));
-      expect(label.top, greaterThan(chips.bottom));
+      expect(label.top, greaterThan(search.bottom));
       expect(box.top, greaterThan(label.bottom));
       expect(servicesTop(tester), greaterThan(box.bottom));
       expect(box.width, 411 - 32);
@@ -669,7 +669,7 @@ void main() {
       expect(dot(1), greaterThan(dot(0)));
       // One fewer on the next look: back to one that is there.
       _server.banners = [_row('one')];
-      await tester.fling(find.text('Our services'), const Offset(0, 500), 1500);
+      await tester.fling(find.text('Popular Service Categories'), const Offset(0, 500), 1500);
       await _settle(tester);
       await _settle(tester);
       expect(_slide('one'), findsOneWidget);
@@ -718,7 +718,7 @@ void main() {
       expect(_server.bannerRequests, 3);
 
       _server.banners = [];
-      await tester.fling(find.text('Our services'), const Offset(0, 500), 1500);
+      await tester.fling(find.text('Popular Service Categories'), const Offset(0, 500), 1500);
       await _settle(tester);
       await _settle(tester);
       expect(_server.bannerRequests, 4);

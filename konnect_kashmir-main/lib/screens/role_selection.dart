@@ -184,6 +184,7 @@ class RoleSelectionScreen extends StatelessWidget {
 }
 
 // ── Small account badge (currently unused but kept for opt-in use) ────────────
+// ignore: unused_element
 class _AccountBadge extends StatelessWidget {
   final IconData icon;
   final String label;

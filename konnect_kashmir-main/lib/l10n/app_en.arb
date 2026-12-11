@@ -115,6 +115,16 @@
     }
   },
   "ourServices": "Our services",
+  "popularCategories": "Popular Service Categories",
+  "popularCategoriesHint": "Explore services, filter and sort as per your need.",
+  "sort": "Sort",
+  "sortValue": "Sort: {option}",
+  "@sortValue": {
+    "placeholders": {
+      "option": {"type": "String"}
+    }
+  },
+  "apply": "Apply",
   "showAll": "Show all",
   "showLess": "Show less",
   "showMore": "Show more",
@@ -155,8 +165,8 @@
   "savedProvidersOnly": "Saved providers only",
   "sortBy": "Sort by",
   "sortNewest": "Newest",
-  "sortExperienced": "Most experienced",
-  "sortPriceLow": "Price low to high",
+  "sortVerifiedFirst": "Verified first",
+  "sortName": "Name A–Z",
   "showResults": "Show results",
   "snackNoAds": "No ads available right now.",
   "snackNoCreditsNoAds": "No credits & no ads available. Check back later.",
@@ -773,7 +783,7 @@
   "weatherRainAmount": "{mm} mm",
   "@weatherRainAmount": {"placeholders":{"mm":{"type":"String"}}},
   "homeProvidersTitle": "Local providers",
-  "viewAll": "View all",
+  "viewAll": "View All",
   "viewLess": "View less",
   "homeProvidersSubtitle": "Popular local service providers",
   "deliveringAround": "Delivering around {place}",

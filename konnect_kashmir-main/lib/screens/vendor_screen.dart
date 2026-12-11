@@ -110,7 +110,6 @@ class _ListBusinessScreenState extends State<ListBusinessScreen> {
       (_sw * fraction).clamp(min, max);
 
   // ── CHANGE 2: Safe-area top padding ──────────────────────────────────────
-  double get _topPad => MediaQuery.of(context).padding.top;
 
   // Same categories as the customer screen: built-in list first, replaced by
   // the live service_categories from the API once loaded.

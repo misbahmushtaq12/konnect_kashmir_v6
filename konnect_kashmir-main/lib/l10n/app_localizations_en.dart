@@ -280,6 +280,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ourServices => 'Our services';
 
   @override
+  String get popularCategories => 'Popular Service Categories';
+
+  @override
+  String get popularCategoriesHint =>
+      'Explore services, filter and sort as per your need.';
+
+  @override
+  String get sort => 'Sort';
+
+  @override
+  String sortValue(String option) {
+    return 'Sort: $option';
+  }
+
+  @override
+  String get apply => 'Apply';
+
+  @override
   String get showAll => 'Show all';
 
   @override
@@ -385,10 +403,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortNewest => 'Newest';
 
   @override
-  String get sortExperienced => 'Most experienced';
+  String get sortVerifiedFirst => 'Verified first';
 
   @override
-  String get sortPriceLow => 'Price low to high';
+  String get sortName => 'Name A–Z';
 
   @override
   String get showResults => 'Show results';
@@ -1617,7 +1635,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeProvidersTitle => 'Local providers';
 
   @override
-  String get viewAll => 'View all';
+  String get viewAll => 'View All';
 
   @override
   String get viewLess => 'View less';

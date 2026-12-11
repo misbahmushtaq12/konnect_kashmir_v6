@@ -22,6 +22,9 @@ class ProviderCategory {
   /// The customer chose "All districts": location must not pick one again.
   final bool areaCleared;
 
+  /// The order chosen on Home: newest, verified or name.
+  final String sort;
+
   /// Lists Home already has; the screen asks for any that is empty.
   final List<Map<String, dynamic>> categories;
   final List<Map<String, dynamic>> districts;
@@ -36,6 +39,7 @@ class ProviderCategory {
     this.localityName,
     this.autoDistrictId,
     this.areaCleared = false,
+    this.sort = 'newest',
     this.categories = const [],
     this.districts = const [],
     this.localities = const [],

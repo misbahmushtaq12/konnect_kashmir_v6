@@ -363,7 +363,7 @@ void main() {
         saved(_live());
         await home(tester);
 
-        expect(find.text('Our services'), findsOneWidget);
+        expect(find.text('Popular Service Categories'), findsOneWidget);
         expect(find.text('Featured'), findsOneWidget);
         expect(find.text('Instagram Shops'), findsOneWidget);
         expect(find.text('Home & Repair'), findsOneWidget);
@@ -410,7 +410,7 @@ void main() {
         'are not there', (tester) async {
       saved(_live());
       await home(tester);
-      await tester.tap(find.text('Show all'));
+      await tester.tap(find.text('View All'));
       await tester.pumpAndSettle();
 
       final headings = [
@@ -464,7 +464,7 @@ void main() {
       );
       saved(rows);
       await home(tester);
-      await tester.tap(find.text('Show all'));
+      await tester.tap(find.text('View All'));
       await tester.pumpAndSettle();
 
       // Plumber is under Featured, before Instagram Shops (order -5 against 0), and
@@ -522,7 +522,7 @@ void main() {
       // The very first frame.
       expect(find.byType(Skeleton), findsWidgets);
       expect(find.text('Electrician'), findsNothing);
-      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Popular Service Categories'), findsOneWidget);
     });
 
     testWidgets(

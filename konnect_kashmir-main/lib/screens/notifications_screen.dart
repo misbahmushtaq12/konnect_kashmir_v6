@@ -159,7 +159,6 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final n = notification;
     final (icon, color) = switch (n.kind) {
       InboxKind.photoPending => (

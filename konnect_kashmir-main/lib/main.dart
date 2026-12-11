@@ -30,7 +30,6 @@ import 'static/privacy_screen.dart';
 import 'static/refund_screen.dart';
 import 'static/grevience_screen.dart';
 import 'static/contact_screen.dart';
-import 'screens/role_selection.dart';
 import 'package:facebook_app_events/facebook_app_events.dart';
 import 'theme/app_theme.dart';
 import 'widgets/theme_reveal.dart';

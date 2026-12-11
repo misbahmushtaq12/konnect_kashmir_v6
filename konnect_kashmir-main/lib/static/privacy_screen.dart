@@ -3,9 +3,6 @@ import '../widgets/force_ltr.dart';
 import 'legal_accordion.dart';
 import 'legal_chrome.dart';
 import '../theme/app_theme.dart';
-import 'package:flutter/gestures.dart';
-import 'package:konnect_kashmir/static/privacy_screen.dart';
-import 'package:konnect_kashmir/static/refund_screen.dart';
 
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});

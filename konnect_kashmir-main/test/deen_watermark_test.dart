@@ -172,13 +172,12 @@ Future<Map<String, double>> _greetingOverMosque(
     ),
   ));
   late ByteData pixels;
-  late int w, h;
+  late int w;
   await tester.runAsync(() async {
     final ui.Image image = await (boundary.currentContext!.findRenderObject()!
             as RenderRepaintBoundary)
         .toImage();
     w = image.width;
-    h = image.height;
     pixels = (await image.toByteData())!;
     image.dispose();
   });

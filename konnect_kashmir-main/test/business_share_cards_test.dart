@@ -565,7 +565,7 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await _settle(tester);
       expect(find.byType(BusinessDetailsScreen), findsNothing);
-      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Popular Service Categories'), findsOneWidget);
     });
 
     testWidgets('a business that is gone says so', (tester) async {

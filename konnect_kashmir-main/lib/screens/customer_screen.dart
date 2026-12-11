@@ -6,8 +6,6 @@ import '../l10n/category_names.dart';
 import '../widgets/app_overlays.dart';
 import '../widgets/app_snack.dart';
 import 'package:flutter/services.dart';
-import 'package:konnect_kashmir/screens/profile2.dart';
-import 'package:konnect_kashmir/screens/vendor_dashboard.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -27,7 +25,6 @@ import '../services/customer_location.dart';
 import '../services/map_link.dart';
 import '../services/search_gate.dart';
 import '../providers/auth_provider.dart';
-import 'package:konnect_kashmir/screens/dashboard_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../theme/provider_list_colors.dart';
@@ -234,6 +231,7 @@ class _HomeScreenState extends State<CustomerScreen>
             localityName: selectedLocalityName,
             autoDistrictId: _autoDistrictId,
             areaCleared: _areaOptOut,
+            sort: _sort,
             categories: _serviceCategories,
             districts: _districts,
             localities: _localities,
@@ -297,40 +295,6 @@ class _HomeScreenState extends State<CustomerScreen>
     final query = _searchController.text.trim();
     final border = Border.all(color: colors.cardBorder);
 
-    // Compact filter chip that fills its half of the row.
-    Widget chip(IconData icon, String label, bool active, VoidCallback onTap) {
-      return Expanded(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: colors.filterFill(active),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: colors.filterLine(active)),
-            ),
-            child: Row(children: [
-              Icon(icon, size: 17, color: colors.filterIcon(active)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: AppText.secondary,
-                        fontWeight: FontWeight.w600,
-                        color: colors.filterText(active))),
-              ),
-              Icon(Icons.keyboard_arrow_down_rounded,
-                  size: 18, color: colors.filterIcon(active)),
-            ]),
-          ),
-        ),
-      );
-    }
-
     return Positioned(
       top: 0,
       left: 0,
@@ -354,46 +318,55 @@ class _HomeScreenState extends State<CustomerScreen>
                       bottom: BorderSide(
                           color: cs.cardLine)),
                 ),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  InkWell(
-                    onTap: _focusSearchFromSticky,
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                          color: colors.searchFill,
-                          borderRadius: BorderRadius.circular(999),
-                          border: border),
-                      child: Row(children: [
-                        Icon(Icons.search_rounded,
-                            size: 20,
-                            color: cs.iconSoft),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            query.isEmpty ? context.l10n.searchVendors : query,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: AppText.body,
-                                color: cs.onSurface.withValues(
-                                    alpha: query.isEmpty ? 0.62 : 0.9)),
+                child: Row(children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: _focusSearchFromSticky,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                            color: colors.searchFill,
+                            borderRadius: BorderRadius.circular(999),
+                            border: border),
+                        child: Row(children: [
+                          Icon(Icons.search_rounded,
+                              size: 20, color: cs.iconSoft),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              query.isEmpty
+                                  ? context.l10n.searchVendors
+                                  : query,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: AppText.body,
+                                  color: cs.onSurface.withValues(
+                                      alpha: query.isEmpty ? 0.62 : 0.9)),
+                            ),
                           ),
-                        ),
-                      ]),
+                        ]),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    chip(Icons.location_city_outlined,
-                        selectedDistrictName ?? context.l10n.allDistricts,
-                        selectedDistrictId != null, _showDistrictSheet),
-                    const SizedBox(width: 8),
-                    chip(Icons.place_outlined,
-                        selectedLocalityName ?? context.l10n.allLocalities,
-                        selectedLocalityId != null, _showLocalitySheet),
-                  ]),
+                  const SizedBox(width: 8),
+                  // The area, within reach once the heading has scrolled away.
+                  Tooltip(
+                    message: context.l10n.filters,
+                    child: _controlBox(
+                      active: _areaFilterCount > 0,
+                      child: InkWell(
+                        key: const ValueKey('sticky-filters'),
+                        onTap: () => _showFilterSheet(areaOnly: true),
+                        child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Center(child: _areaFilterIcon())),
+                      ),
+                    ),
+                  ),
                 ]),
               ),
             ),
@@ -442,8 +415,6 @@ class _HomeScreenState extends State<CustomerScreen>
   );
 
   final ScrollController _scrollController = ScrollController();
-
-  int _selectedNavIndex = 0;
 
   int totalVendors = 382;
   int totalDistricts = 234;
@@ -503,7 +474,7 @@ class _HomeScreenState extends State<CustomerScreen>
   // Decides when a text search is sent: 3+ characters, debounced, and not again
   // for the same text in another letter case. `searchQuery` mirrors its result.
   late final SearchGate _search = SearchGate(onSearch: _loadVendors);
-  String _sort = 'newest'; // newest | experience | price_low
+  String _sort = 'newest'; // newest | verified | name
   bool _favoritesOnly = false;
   Set<String> _favorites = {};
   int _vendorReq = 0; // guards against out-of-order API responses
@@ -543,6 +514,7 @@ class _HomeScreenState extends State<CustomerScreen>
       selectedLocalityName = category.localityName;
       _autoDistrictId = category.autoDistrictId;
       _areaOptOut = category.areaCleared;
+      _sort = category.sort;
       _serviceCategories = List.of(category.categories);
       _districts = List.of(category.districts);
       _localities = List.of(category.localities);
@@ -1059,8 +1031,9 @@ class _HomeScreenState extends State<CustomerScreen>
   }
 
   String get _vendorOrder => switch (_sort) {
-        'experience' => 'experience_years.desc.nullslast',
-        'price_low' => 'min_price.asc.nullslast',
+        'verified' => 'is_verified.desc.nullslast,created_at.desc',
+        // Many businesses share a name: the id keeps the pages from overlapping.
+        'name' => 'business_name.asc,id.asc',
         _ => 'created_at.desc',
       };
 
@@ -1323,128 +1296,6 @@ class _HomeScreenState extends State<CustomerScreen>
       ));
   }
 
-  // ── Navigation ──────────────────────────────────────────────
-  void _handleNavTap(int index) {
-    switch (index) {
-      case 0:
-        setState(() => _selectedNavIndex = 0);
-        break;
-      case 1:
-        setState(() => _selectedNavIndex = 1);
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const DashboardScreen()))
-            .then((_) {
-          _loadUserCredits();
-          if (mounted) setState(() => _selectedNavIndex = 0);
-        });
-        break;
-      case 2:
-        setState(() => _selectedNavIndex = 2);
-        Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => const VendorDashboardScreen()));
-        break;
-      case 3:
-      // ── Navigate to the new ProfileScreen ──
-        setState(() => _selectedNavIndex = 3);
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const ProfileScreen()),
-        ).then((_) {
-          _loadUserCredits();
-          if (mounted) setState(() => _selectedNavIndex = 0);
-        });
-        break;
-    }
-  }
-
-  // ── Bottom nav ──────────────────────────────────────────────
-  Widget _buildBottomNavBar() {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final double navHeight =
-    MediaQuery.of(context).textScaleFactor > 1.2 ? 84 : 72;
-    final Color activeColor = cs.primary;
-    final Color inactiveColor = cs.mutedInk;
-
-    final List<_NavItem> items = [
-      _NavItem(
-          icon: Icons.home_outlined,
-          activeIcon: Icons.home_rounded,
-          label: 'Home'),
-      _NavItem(
-          icon: Icons.dashboard_outlined,
-          activeIcon: Icons.dashboard_rounded,
-          label: 'Dashboard'),
-      _NavItem(
-          icon: Icons.store_outlined,
-          activeIcon: Icons.store_rounded,
-          label: 'Register'),
-      _NavItem(
-          icon: Icons.person_outline,
-          activeIcon: Icons.person_rounded,
-          label: 'Profile'),
-    ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.baseBg(theme),
-        border:
-        Border(top: BorderSide(color: cs.cardLine)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: navHeight,
-          child: Row(
-            children: List.generate(items.length, (index) {
-              final item = items[index];
-              final isSelected = _selectedNavIndex == index;
-              return Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _handleNavTap(index),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: isSelected ? 28 : 0,
-                        height: 3,
-                        margin: const EdgeInsets.only(bottom: 4),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? activeColor
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      Icon(
-                        isSelected ? item.activeIcon : item.icon,
-                        color: isSelected ? activeColor : inactiveColor,
-                        size: isSelected ? 26 : 24,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(item.label,
-                          style: TextStyle(
-                            color:
-                            isSelected ? activeColor : inactiveColor,
-                            fontSize: AppText.caption,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w400,
-                          )),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-
   // ── Small helpers used by the redesigned UI ────────────────────────────────
   static double? _asNum(dynamic v) {
     if (v == null) return null;
@@ -1485,6 +1336,9 @@ class _HomeScreenState extends State<CustomerScreen>
         _favorites = (prefs.getStringList('favorite_vendors') ?? []).toSet());
   }
 
+  // Nothing calls this since the save button went; the saved-providers
+  // filter still reads what it writes.
+  // ignore: unused_element
   Future<void> _toggleFavorite(dynamic id) async {
     final key = id.toString();
     setState(() {
@@ -1547,18 +1401,20 @@ class _HomeScreenState extends State<CustomerScreen>
     return list;
   }
 
-  String _sortLabel() {
-    switch (_sort) {
-      case 'experience':
-        return context.l10n.sortExperienced;
-      case 'price_low':
-        return 'Price: low to high';
+  String _sortLabel([String? sort]) {
+    switch (sort ?? _sort) {
+      case 'verified':
+        return context.l10n.sortVerifiedFirst;
+      case 'name':
+        return context.l10n.sortName;
       default:
         return context.l10n.sortNewest;
     }
   }
 
-  Future<void> _showFilterSheet() async {
+  /// Every filter, or with [areaOnly] just the district and locality (Home's
+  /// Filters button).
+  Future<void> _showFilterSheet({bool areaOnly = false}) async {
     String? dId = selectedDistrictId;
     String? lId = selectedLocalityId;
     final origDistrict = selectedDistrictId;
@@ -1567,6 +1423,8 @@ class _HomeScreenState extends State<CustomerScreen>
     bool ver = verifiedOnly;
     bool fav = _favoritesOnly;
     String sort = _sort;
+    var changed = false; // the area was touched in the sheet
+    VoidCallback? redraw;
 
     if (dId != null && _localities.isEmpty) {
       _loadLocalities(dId).then((_) {
@@ -1576,14 +1434,21 @@ class _HomeScreenState extends State<CustomerScreen>
           selectedLocalityId = origLocality;
           selectedLocalityName = origLocalityName;
         });
+        redraw?.call(); // the names have arrived
       });
     }
 
     final applied = await showAppSheet<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        redraw = () {
+          if (ctx.mounted) setSheet(() {});
+        };
         final cs = Theme.of(ctx).colorScheme;
-        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+        // The keyboard, or else the phone's own navigation buttons: the sheet
+        // runs behind both.
+        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom +
+            MediaQuery.of(ctx).padding.bottom;
 
         final districtValue =
             _districts.any((d) => d['id']?.toString() == dId) ? dId : null;
@@ -1614,8 +1479,10 @@ class _HomeScreenState extends State<CustomerScreen>
                   ),
                   TextButton(
                     onPressed: () => setSheet(() {
+                      changed = true;
                       dId = null;
                       lId = null;
+                      if (areaOnly) return;
                       ver = false;
                       fav = false;
                       sort = 'newest';
@@ -1642,6 +1509,7 @@ class _HomeScreenState extends State<CustomerScreen>
                   ],
                   onChanged: (val) async {
                     setSheet(() {
+                      changed = true;
                       dId = val;
                       lId = null;
                     });
@@ -1679,42 +1547,45 @@ class _HomeScreenState extends State<CustomerScreen>
                         ],
                   onChanged: dId == null
                       ? null
-                      : (val) => setSheet(() => lId = val),
+                      : (val) => setSheet(() {
+                            changed = true;
+                            lId = val;
+                          }),
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: ver,
-                  onChanged: (v) => setSheet(() => ver = v),
-                  title: Text(context.l10n.verifiedProvidersOnly),
-                  secondary: Icon(Icons.verified_outlined,
-                      color: context.softBrand),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: fav,
-                  onChanged: (v) => setSheet(() => fav = v),
-                  title: Text(context.l10n.savedProvidersOnly),
-                  secondary: Icon(Icons.favorite_border_rounded,
-                      color: context.softBrand),
-                ),
-                label(context.l10n.sortBy),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final o in [
-                    ['newest', context.l10n.sortNewest],
-                    ['experience', context.l10n.sortExperienced],
-                    ['price_low', 'Price: low to high'],
-                  ])
-                    ChoiceChip(
-                      label: Text(o[1]),
-                      selected: sort == o[0],
-                      onSelected: (_) => setSheet(() => sort = o[0]),
-                    ),
-                ]),
+                if (!areaOnly) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: ver,
+                    onChanged: (v) => setSheet(() => ver = v),
+                    title: Text(context.l10n.verifiedProvidersOnly),
+                    secondary: Icon(Icons.verified_outlined,
+                        color: context.softBrand),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: fav,
+                    onChanged: (v) => setSheet(() => fav = v),
+                    title: Text(context.l10n.savedProvidersOnly),
+                    secondary: Icon(Icons.favorite_border_rounded,
+                        color: context.softBrand),
+                  ),
+                  label(context.l10n.sortBy),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final o in ['newest', 'verified', 'name'])
+                      ChoiceChip(
+                        label: Text(_sortLabel(o)),
+                        selected: sort == o,
+                        onSelected: (_) => setSheet(() => sort = o),
+                      ),
+                  ]),
+                ],
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(context.l10n.showResults),
+                  child: Text(areaOnly
+                      ? context.l10n.apply
+                      : context.l10n.showResults),
                 ),
               ],
             ),
@@ -1738,6 +1609,9 @@ class _HomeScreenState extends State<CustomerScreen>
       }
       return;
     }
+    // Applied with nothing touched: not a choice, so a district found from the
+    // customer's location meanwhile is left alone.
+    if (areaOnly && !changed) return;
 
     String? nameOf(List<Map<String, dynamic>> list, String? id) {
       if (id == null) return null;
@@ -2077,6 +1951,206 @@ class _HomeScreenState extends State<CustomerScreen>
     _loadVendors();
   }
 
+  // ── Home: the services' heading and its controls ───────────────────────────
+
+  /// A rounded box in the app's filter colours, round Filters and Sort.
+  Widget _controlBox({required bool active, required Widget child}) {
+    final colors = ProviderListColors.of(Theme.of(context).colorScheme);
+    return Material(
+      color: colors.filterFill(active),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        side: BorderSide(color: colors.filterLine(active)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _controlContent(List<Widget> children) => Container(
+        constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: children),
+      );
+
+  TextStyle _controlTextStyle(bool active) => TextStyle(
+      fontSize: AppText.secondary,
+      fontWeight: FontWeight.w600,
+      color: ProviderListColors.of(Theme.of(context).colorScheme)
+          .filterText(active));
+
+  /// How many of district and locality are chosen.
+  int get _areaFilterCount =>
+      (selectedDistrictId != null ? 1 : 0) +
+      (selectedLocalityId != null ? 1 : 0);
+
+  /// The Filters icon, with the number chosen: the area itself is in the sheet.
+  Widget _areaFilterIcon() {
+    final cs = Theme.of(context).colorScheme;
+    final count = _areaFilterCount;
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text('$count'),
+      offset: const Offset(9, -9), // clear of the icon, which stays readable
+      backgroundColor: cs.primary,
+      textColor: cs.onPrimary,
+      child: Icon(Icons.tune_rounded,
+          size: 18,
+          color: ProviderListColors.of(cs).filterIcon(count > 0)),
+    );
+  }
+
+  /// How wide one line of [text] is drawn.
+  double _lineWidth(String text, TextStyle style) {
+    var drawn =
+        (Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
+            .merge(style);
+    if (MediaQuery.boldTextOf(context)) {
+      drawn = drawn.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: drawn),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  /// "Popular Service Categories", then Filters, Sort and View All.
+  Widget _buildServicesHeader(double width, {bool withViewAll = true}) {
+    final cs = Theme.of(context).colorScheme;
+    final colors = ProviderListColors.of(cs);
+    final filtered = _areaFilterCount > 0;
+    final sorted = _sort != 'newest';
+    // Wider with the count on the icon, so it does not run into the word.
+    final iconGap = filtered ? 12.0 : 8.0;
+    final viewAllText =
+        _showAllCategories ? context.l10n.showLess : context.l10n.viewAll;
+    // (From the theme, so it is measured in the font it is drawn in.)
+    final viewAllStyle =
+        (Theme.of(context).textTheme.labelLarge ?? const TextStyle()).copyWith(
+            fontSize: AppText.secondary, fontWeight: FontWeight.w700);
+
+    // The room one row leaves for Sort's words: its own box takes 40 more
+    // (padding and arrow), Filters 46 round its word, View All 30.
+    final room = width -
+        (38 +
+            iconGap +
+            _lineWidth(context.l10n.filters, _controlTextStyle(filtered))) -
+        8 -
+        40 -
+        (withViewAll ? 6 + 30 + _lineWidth(viewAllText, viewAllStyle) : 0);
+    // "Sort: Newest" (a longer choice is cut short), else just "Sort"; where
+    // large text leaves no room even for that, the controls wrap.
+    final named = room >=
+        _lineWidth(context.l10n.sortValue(context.l10n.sortNewest),
+            _controlTextStyle(sorted));
+    final wraps = !named &&
+        room < _lineWidth(context.l10n.sort, _controlTextStyle(sorted));
+    final sortText =
+        named || wraps ? context.l10n.sortValue(_sortLabel()) : context.l10n.sort;
+
+    final filters = _controlBox(
+      active: filtered,
+      child: InkWell(
+        key: const ValueKey('home-filters'),
+        onTap: () => _showFilterSheet(areaOnly: true),
+        child: _controlContent([
+          _areaFilterIcon(),
+          SizedBox(width: iconGap),
+          Text(context.l10n.filters, style: _controlTextStyle(filtered)),
+        ]),
+      ),
+    );
+
+    // The order of the providers in the lists opened from here.
+    final sort = _controlBox(
+      active: sorted,
+      child: PopupMenuButton<String>(
+        key: const ValueKey('home-sort'),
+        tooltip: context.l10n.sortBy,
+        position: PopupMenuPosition.under,
+        onSelected: (v) => _setQuickFilter(verified: verifiedOnly, sort: v),
+        itemBuilder: (_) => [
+          for (final o in const ['newest', 'verified', 'name'])
+            CheckedPopupMenuItem<String>(
+                value: o, checked: o == _sort, child: Text(_sortLabel(o))),
+        ],
+        child: _controlContent([
+          Flexible(
+            child: Text(sortText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _controlTextStyle(sorted)),
+          ),
+          const SizedBox(width: 2),
+          Icon(Icons.keyboard_arrow_down_rounded,
+              size: 18, color: colors.filterIcon(sorted)),
+        ]),
+      ),
+    );
+
+    final viewAll = TextButton(
+      key: const ValueKey('home-view-all'),
+      onPressed: () =>
+          setState(() => _showAllCategories = !_showAllCategories),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: viewAllStyle,
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(viewAllText),
+        const SizedBox(width: 4),
+        Icon(
+            _showAllCategories
+                ? Icons.keyboard_arrow_up_rounded
+                : Icons.arrow_forward_rounded,
+            size: 18),
+      ]),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.l10n.popularCategories,
+            style: TextStyle(
+                fontSize: AppText.title,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                color: cs.onSurface)),
+        const SizedBox(height: 4),
+        Text(context.l10n.popularCategoriesHint,
+            style: TextStyle(fontSize: AppText.secondary, color: cs.mutedInk)),
+        const SizedBox(height: 14),
+        if (wraps)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [filters, sort, if (withViewAll) viewAll],
+          )
+        else
+          Row(children: [
+            filters,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                  alignment: AlignmentDirectional.centerStart, child: sort),
+            ),
+            if (withViewAll) ...[const SizedBox(width: 6), viewAll],
+          ]),
+      ],
+    );
+  }
+
   // (The cards are sized for the width the grid really has.)
   Widget _buildCategoriesGrid() =>
       LayoutBuilder(builder: (_, box) => _categoriesIn(box.maxWidth));
@@ -2092,7 +2166,7 @@ class _HomeScreenState extends State<CustomerScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(title: context.l10n.ourServices),
+          _buildServicesHeader(width, withViewAll: false),
           const SizedBox(height: 18),
           GridView.builder(
             gridDelegate: _gridDelegate(layout),
@@ -2141,21 +2215,16 @@ class _HomeScreenState extends State<CustomerScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(
-          title: context.l10n.ourServices,
-          actionLabel: _showAllCategories ? context.l10n.showLess : context.l10n.showAll,
-          onAction: () =>
-              setState(() => _showAllCategories = !_showAllCategories),
-        ),
+        _buildServicesHeader(width),
         // Every section is its heading and its tiles, nothing else: its height
         // follows the number of rows it has. Sections are the same distance
         // apart, and the heading the same distance from its tiles, in all of them.
         for (final (i, g) in sections.indexed) ...[
-          // (Flush with the cards' edge and the "Our services" title.)
+          // (Flush with the cards' edge and the section's heading.)
           Padding(
             padding: EdgeInsets.fromLTRB(
                 0,
-                !grouped ? 8 : (i == 0 ? _firstSectionGap : _sectionGap),
+                grouped ? _sectionGap : (i == 0 ? 14 : 8),
                 0,
                 _headingGap),
             child: !grouped
@@ -2283,11 +2352,6 @@ class _HomeScreenState extends State<CustomerScreen>
   /// tiles to the next group's name), and between a group's name and its tiles.
   static const double _sectionGap = 22;
   static const double _headingGap = 10;
-
-  /// Above the first group's name: less by the room the "Our services" row has
-  /// under its title (its button is taller than the title), so that the space
-  /// seen above every group's name is the same.
-  static const double _firstSectionGap = _sectionGap - 5;
 
   Widget _serviceTile(Map<String, dynamic> c) {
     final cs = Theme.of(context).colorScheme;
@@ -2432,9 +2496,12 @@ class _HomeScreenState extends State<CustomerScreen>
               ),
             ),
           ]),
-          // District / locality filters stay available while searching too.
-          const SizedBox(height: 10),
-          _buildDistrictChip(),
+          // While searching, the services (and their Filters button) are away,
+          // so the district and locality chips are here.
+          if (_searchActive || _searchController.text.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildDistrictChip(),
+          ],
           if (!_searchActive && _searchController.text.isEmpty) ...[
             ListenableBuilder(
               listenable: _homeBanners,
@@ -2520,7 +2587,7 @@ class _HomeScreenState extends State<CustomerScreen>
       );
     }
 
-    final experienced = _sort == 'experience';
+    final byName = _sort == 'name';
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(children: [
@@ -2529,12 +2596,16 @@ class _HomeScreenState extends State<CustomerScreen>
         chip('verified', context.l10n.detailsVerified, verifiedOnly,
             () => _setQuickFilter(verified: !verifiedOnly, sort: _sort)),
         chip(
-            'experienced',
-            context.l10n.sortExperienced,
-            experienced,
+            'name',
+            context.l10n.sortName,
+            byName,
             () => _setQuickFilter(
-                verified: verifiedOnly,
-                sort: experienced ? 'newest' : 'experience')),
+                verified: verifiedOnly, sort: byName ? 'newest' : 'name')),
+        // Only when it was chosen elsewhere, so the order is not a mystery (and
+        // so it does not sit beside "Verified" looking like the same thing).
+        if (_sort == 'verified')
+          chip('verified-first', context.l10n.sortVerifiedFirst, true,
+              () => _setQuickFilter(verified: verifiedOnly, sort: 'newest')),
       ]),
     );
   }
@@ -2850,105 +2921,6 @@ class _HomeScreenState extends State<CustomerScreen>
         ),
         trailing,
       ]),
-    );
-  }
-
-  Widget _buildBrowseByService() {
-    final cs = Theme.of(context).colorScheme;
-
-    if (_serviceCategories.isEmpty) {
-      if (!isLoading) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: SizedBox(
-          height: 40,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: 5,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, __) =>
-                const Skeleton(width: 90, height: 38, radius: 999),
-          ),
-        ),
-      );
-    }
-
-    final chips = <Map<String, dynamic>>[
-      {'slug': 'all', 'name': 'All'},
-      ..._serviceCategories,
-    ];
-
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        itemCount: chips.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final chip = chips[index];
-          final slug =
-              chip['slug'] as String? ?? chip['id']?.toString() ?? 'default';
-          final name = chip['name'] as String? ?? 'Service';
-          final isAll = slug == 'all';
-          final meta = isAll
-              ? null
-              : CategoryMeta.of(
-                  slug,
-                  name: name,
-                  iconName: chip['icon']?.toString() ?? chip['icon_name']?.toString(),
-                  colorHex: chip['color']?.toString() ?? chip['color_hex']?.toString(),
-                );
-          final isSelected = isAll
-              ? selectedBrowseCategory == null
-              : selectedBrowseCategory == slug;
-
-          return GestureDetector(
-            onTap: () {
-              setState(() {
-                selectedBrowseCategory = isAll ? null : slug;
-                selectedServiceSlug = null;
-                selectedServiceName = null;
-              });
-              _loadVendors();
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColors.primary
-                      : cs.cardLine,
-                ),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(
-                  isAll ? Icons.grid_view_rounded : meta!.icon,
-                  size: 17,
-                  color: isSelected
-                      ? Colors.white
-                      : (isAll
-                          ? cs.iconFaint
-                          : meta!.color),
-                ),
-                const SizedBox(width: 6),
-                Text(name,
-                    style: TextStyle(
-                      fontSize: AppText.secondary,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? Colors.white
-                          : cs.bodyInk,
-                    )),
-              ]),
-            ),
-          );
-        },
-      ),
     );
   }
 
@@ -3289,7 +3261,6 @@ class _HomeScreenState extends State<CustomerScreen>
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _resolveUnlockedPhone(vendorId));
     }
-    final isFav = _favorites.contains(vendorId.toString());
     final price = _priceLabel(vendor);
     final exp = _asNum(vendor['experience_years']);
     final homeService = vendor['provides_home_service'] == true;
@@ -4167,14 +4138,4 @@ class _HomeScreenState extends State<CustomerScreen>
 
 
 
-}
-
-class _NavItem {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  const _NavItem(
-      {required this.icon,
-        required this.activeIcon,
-        required this.label});
 }

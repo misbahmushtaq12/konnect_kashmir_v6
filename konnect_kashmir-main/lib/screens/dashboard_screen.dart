@@ -7,10 +7,7 @@ import '../widgets/app_snack.dart';
 import 'package:flutter/services.dart';
 import '../services/shared_http.dart';
 import 'package:konnect_kashmir/screens/customer_screen.dart';
-import 'package:konnect_kashmir/static/grevience_screen.dart';
 import 'package:konnect_kashmir/screens/profile2.dart';
-import 'package:konnect_kashmir/screens/profile_screen.dart';
-import 'package:konnect_kashmir/static/refund_screen.dart';
 import 'package:konnect_kashmir/screens/vendor_dashboard.dart';
 import 'package:konnect_kashmir/screens/vendor_screen.dart';
 import 'package:share_plus/share_plus.dart';
@@ -43,8 +40,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       '.6FCU_FLaHsKsE7G50A7-_zYf46GZiKpecg4l_de3tn4';
 
   final ScrollController _scrollController = ScrollController();
-  bool _isNavBarVisible = true;
-  double _lastScrollOffset = 0;
 
   bool isLoading = true;
   bool referExpanded = false;
@@ -391,32 +386,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  void _showSignOutDialog(AuthProvider auth) {
-    final cs = Theme.of(context).colorScheme;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Sign Out',
-            style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.bold)),
-        content: Text('Are you sure you want to sign out?',
-            style: TextStyle(color: cs.onSurfaceVariant)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: cs.onSurfaceVariant)),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await context.read<AuthProvider>().logout();
-              if (mounted) Navigator.pushReplacementNamed(context, '/login');
-            },
-            child: Text('Sign Out', style: TextStyle(color: cs.onSurfaceVariant)),
-          ),
-        ]),
-    );
-  }
-
   // ── Bottom Nav Bar ────────────────────────────────────────────────────────
   Widget _buildBottomNavBar() {
     final theme = Theme.of(context);
@@ -505,7 +474,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ForceLtr(child: _buildScreen(context));
 
   Widget _buildScreen(BuildContext context) {
-    final auth  = context.watch<AuthProvider>();
+    context.watch<AuthProvider>(); // rebuild when the sign-in changes
     final theme = Theme.of(context);
     final cs    = theme.colorScheme;
 
@@ -598,7 +567,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ── Credit Balance Card ───────────────────────────────────────────────────
   Widget _buildCreditBalanceCard(ThemeData theme, ColorScheme cs) {
-    final deepTeal = cs.primary.withOpacity(0.18);
     // ── CHANGE 10: Content padding proportional to screen width ─────────────
     final double hp = _rs(0.05, min: 14, max: 24);
 

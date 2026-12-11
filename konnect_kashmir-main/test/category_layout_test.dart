@@ -101,8 +101,7 @@ Future<void> _home(
     await tester.pump(const Duration(milliseconds: 200));
   }
   if (!expand) return;
-  final showAll = find.descendant(
-      of: find.byType(SectionHeader), matching: find.byType(TextButton));
+  final showAll = find.byKey(const ValueKey('home-view-all'));
   await tester.ensureVisible(showAll);
   await tester.pump();
   await tester.tap(showAll);

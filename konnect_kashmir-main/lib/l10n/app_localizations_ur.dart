@@ -284,6 +284,24 @@ class AppLocalizationsUr extends AppLocalizations {
   String get ourServices => 'ہماری خدمات';
 
   @override
+  String get popularCategories => 'مقبول سروس کیٹیگریز';
+
+  @override
+  String get popularCategoriesHint =>
+      'خدمات دیکھیں، اپنی ضرورت کے مطابق فلٹر اور ترتیب دیں۔';
+
+  @override
+  String get sort => 'ترتیب';
+
+  @override
+  String sortValue(String option) {
+    return 'ترتیب: $option';
+  }
+
+  @override
+  String get apply => 'لاگو کریں';
+
+  @override
   String get showAll => 'سب دکھائیں';
 
   @override
@@ -389,10 +407,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get sortNewest => 'سب سے نئے';
 
   @override
-  String get sortExperienced => 'سب سے تجربہ کار';
+  String get sortVerifiedFirst => 'تصدیق شدہ پہلے';
 
   @override
-  String get sortPriceLow => 'قیمت کم سے زیادہ';
+  String get sortName => 'نام A–Z';
 
   @override
   String get showResults => 'نتائج دکھائیں';

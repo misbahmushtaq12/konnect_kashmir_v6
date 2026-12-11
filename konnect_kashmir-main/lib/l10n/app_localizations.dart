@@ -580,6 +580,36 @@ abstract class AppLocalizations {
   /// **'Our services'**
   String get ourServices;
 
+  /// No description provided for @popularCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Service Categories'**
+  String get popularCategories;
+
+  /// No description provided for @popularCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore services, filter and sort as per your need.'**
+  String get popularCategoriesHint;
+
+  /// No description provided for @sort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sort;
+
+  /// No description provided for @sortValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {option}'**
+  String sortValue(String option);
+
+  /// No description provided for @apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
   /// No description provided for @showAll.
   ///
   /// In en, this message translates to:
@@ -760,17 +790,17 @@ abstract class AppLocalizations {
   /// **'Newest'**
   String get sortNewest;
 
-  /// No description provided for @sortExperienced.
+  /// No description provided for @sortVerifiedFirst.
   ///
   /// In en, this message translates to:
-  /// **'Most experienced'**
-  String get sortExperienced;
+  /// **'Verified first'**
+  String get sortVerifiedFirst;
 
-  /// No description provided for @sortPriceLow.
+  /// No description provided for @sortName.
   ///
   /// In en, this message translates to:
-  /// **'Price low to high'**
-  String get sortPriceLow;
+  /// **'Name A–Z'**
+  String get sortName;
 
   /// No description provided for @showResults.
   ///
@@ -2827,7 +2857,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewAll.
   ///
   /// In en, this message translates to:
-  /// **'View all'**
+  /// **'View All'**
   String get viewAll;
 
   /// No description provided for @viewLess.

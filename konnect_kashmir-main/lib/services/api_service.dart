@@ -679,32 +679,6 @@ class ApiService {
         'phone': null,
       };
 
-  // Locality ids rarely change; cache per district so repeat filters skip a request.
-  static final Map<String, List<String>> _districtLocalityIds = {};
-
-  Future<List<String>> _getLocalityIdsByDistrict(String districtId,
-      {bool throwOnError = false}) async {
-    final cached = _districtLocalityIds[districtId];
-    if (cached != null) return cached;
-    try {
-      final uri = Uri.parse('$_baseUrl/rest/v1/localities').replace(
-        queryParameters: {'district_id': 'eq.$districtId', 'select': 'id'},
-      );
-      final res = await sharedHttp.get(uri, headers: _headers);
-      if (res.statusCode == 200) {
-        final list = List<Map<String, dynamic>>.from(jsonDecode(res.body));
-        final ids = list.map((l) => l['id'].toString()).toList();
-        if (ids.isNotEmpty) _districtLocalityIds[districtId] = ids;
-        return ids;
-      }
-      if (throwOnError) throw Exception('Server error (${res.statusCode})');
-      return [];
-    } catch (e) {
-      if (throwOnError) rethrow;
-      return [];
-    }
-  }
-
   Future<Map<String, dynamic>?> getVendorById(String vendorId) async {
     try {
       final uri = Uri.parse('$_baseUrl/rest/v1/vendors_public')

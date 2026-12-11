@@ -450,6 +450,31 @@ Future<void> _pick(WidgetTester tester, String chip, String name) async {
   await _settle(tester);
 }
 
+/// Scrolls [finder] to mid-screen: at the top the pinned search covers it.
+Future<void> _reach(WidgetTester tester, Finder finder) =>
+    Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+
+/// Chooses the area on Home: Filters, the district (and locality), Apply.
+Future<void> _filterHome(WidgetTester tester, String district,
+    [String? locality]) async {
+  await _reach(tester, find.byKey(const ValueKey('home-filters')));
+  await _settle(tester);
+  await tester.tap(find.byKey(const ValueKey('home-filters')));
+  await _settle(tester);
+  await tester.tap(find.text('All districts').last);
+  await _settle(tester);
+  await tester.tap(find.text(district).last);
+  await _settle(tester);
+  if (locality != null) {
+    await tester.tap(find.text('All localities').last);
+    await _settle(tester);
+    await tester.tap(find.text(locality).last);
+    await _settle(tester);
+  }
+  await tester.tap(find.text('Apply'));
+  await _settle(tester);
+}
+
 Future<void> _type(WidgetTester tester, String words) async {
   await tester.enterText(find.byType(TextField).first, words);
   await _settle(tester);
@@ -476,7 +501,7 @@ void main() {
       final backend = _Backend(mixed());
       await _pumpHome(tester, backend, size: const Size(390, 2000));
 
-      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Popular Service Categories'), findsOneWidget);
       expect(find.text('Getting started is easy'), findsOneWidget);
       for (final t in ['Discover', 'Compare', 'Connect']) {
         expect(find.text(t), findsOneWidget);
@@ -488,14 +513,17 @@ void main() {
         'Noor Wood Works',
         'Pipe Masters',
         'Verified',
-        'Most experienced',
+        'Name A–Z',
       ]) {
         expect(find.text(gone), findsNothing, reason: gone);
       }
-      for (final id in ['all', 'verified', 'experienced']) {
+      for (final id in ['all', 'verified', 'name']) {
         expect(find.byKey(ValueKey('provider-filter-$id')), findsNothing);
       }
-      expect(find.text('All districts'), findsWidgets);
+      // District and locality are behind the Filters button now.
+      expect(find.byKey(const ValueKey('home-filters')), findsOneWidget);
+      expect(find.text('All districts'), findsNothing);
+      expect(find.text('All localities'), findsNothing);
       expect(backend.asked, isEmpty);
       expect(tester.takeException(), isNull);
     });
@@ -544,7 +572,8 @@ void main() {
 
     testWidgets('search still finds providers of every service', (tester) async {
       final backend = _Backend(mixed());
-      await _pumpHome(tester, backend);
+      // Tall enough for "Getting started", under the services, to be built.
+      await _pumpHome(tester, backend, size: const Size(390, 2000));
       await tester.tap(find.byType(TextField));
       await _settle(tester);
       expect(backend.asked, isEmpty, reason: 'nothing typed or chosen yet');
@@ -590,7 +619,7 @@ void main() {
         'providers', (tester) async {
       final backend = _Backend(mixed());
       await _pumpHome(tester, backend);
-      await _pick(tester, 'All districts', 'Srinagar');
+      await _filterHome(tester, 'Srinagar');
       expect(backend.asked, isEmpty, reason: 'Home lists nothing yet');
 
       await tester.tap(find.byType(TextField));
@@ -742,7 +771,7 @@ void main() {
       expect(find.text('Pet Care'), findsNothing);
       expect(find.text('Featured'), findsOneWidget);
 
-      await tester.tap(find.text('Show all'));
+      await tester.tap(find.text('View All'));
       await _settle(tester);
       expect(_tile('extra-9'), findsOneWidget);
       expect(find.text('Pet Care'), findsOneWidget);
@@ -786,7 +815,7 @@ void main() {
       await _pumpHome(tester, backend, size: const Size(390, 2000));
       expect(backend.catalogAsked, 1);
       expect(backend.tableAsked, 1);
-      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Popular Service Categories'), findsOneWidget);
       // (That list was saved before photos existed: the "Other" photo shows.)
       expect(
           tester
@@ -859,7 +888,7 @@ void main() {
       await _pumpHome(tester, backend);
 
       backend.catalog = catalog(more: [service('mason', 'Mason')]);
-      await tester.fling(find.text('Our services'), const Offset(0, 400), 1200);
+      await tester.fling(find.text('Popular Service Categories'), const Offset(0, 400), 1200);
       await _settle(tester);
       await _settle(tester);
       expect(backend.catalogAsked, 2);
@@ -922,7 +951,7 @@ void main() {
       expect(find.text('Search in Carpenter'), findsOneWidget);
       expect(find.text('All districts'), findsOneWidget);
       expect(find.text('All localities'), findsOneWidget);
-      for (final t in ['All', 'Verified', 'Most experienced']) {
+      for (final t in ['All', 'Verified', 'Name A–Z']) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
       expect(find.text('2 providers'), findsOneWidget);
@@ -934,7 +963,7 @@ void main() {
           {'eq.carpenter'});
 
       await _back(tester);
-      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Popular Service Categories'), findsOneWidget);
       expect(find.text('Noor Wood Works'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -943,7 +972,7 @@ void main() {
         'by its id', (tester) async {
       final backend = _Backend(const [])..live = true;
       await _pumpHome(tester, backend, size: const Size(900, 9000));
-      await tester.tap(find.text('Show all'));
+      await tester.tap(find.text('View All'));
       await _settle(tester);
 
       final rows = [
@@ -1011,8 +1040,8 @@ void main() {
       expect(backend.asked.last['is_verified'], 'eq.true');
       expect(find.text('Noor Wood Works'), findsOneWidget);
       expect(find.text('Wani Furniture'), findsNothing);
-      await _tapFilter(tester, 'experienced');
-      expect(backend.asked.last['order'], 'experience_years.desc.nullslast');
+      await _tapFilter(tester, 'name');
+      expect(backend.asked.last['order'], 'business_name.asc,id.asc');
       expect(backend.asked.last['is_verified'], 'eq.true');
       await _tapFilter(tester, 'all');
       expect(backend.asked.last['order'], 'created_at.desc');
@@ -1076,7 +1105,7 @@ void main() {
     ) async {
       final backend = _Backend(mixed())..services = 3;
       await _pumpHome(tester, backend, shell: true);
-      await _pick(tester, 'All districts', 'Baramulla');
+      await _filterHome(tester, 'Baramulla');
       await _open(tester, 'carpenter');
       expect(backend.asked.single['localities.district_id'], 'eq.d-bar');
       expect(backend.asked.single['service_type'], 'eq.carpenter');
@@ -1085,6 +1114,10 @@ void main() {
       // Changing it on the list does not change Home.
       await _pick(tester, 'Baramulla', 'Srinagar');
       await _back(tester);
+      await _reach(tester, find.byKey(const ValueKey('home-filters')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('home-filters')));
+      await _settle(tester);
       expect(find.text('Baramulla'), findsWidgets);
       expect(find.text('Srinagar'), findsNothing);
     });
@@ -1120,7 +1153,7 @@ void main() {
         'place in the page', (tester) async {
       final backend = _Backend(many(3))..services = 40;
       await _pumpHome(tester, backend, shell: true);
-      await tester.tap(find.text('Show all'));
+      await tester.tap(find.text('View All'));
       await _settle(tester);
       // (In the middle of the screen: at the top, the pinned search is over it.)
       await Scrollable.ensureVisible(tester.element(_tile('s30')),
@@ -1150,7 +1183,7 @@ void main() {
       await _settle(tester);
       await _back(tester);
       expect(find.byType(BackButton), findsNothing);
-      expect(find.text('Our services'), findsOneWidget);
+      expect(find.text('Popular Service Categories'), findsOneWidget);
     });
 
     testWidgets('further pages come as the list is scrolled, still of the '
@@ -1454,7 +1487,7 @@ void main() {
       expect(quick('all').color, forest);
       expect(textColor(tester, find.text('All')), Colors.white);
       expect(quick('verified').color, warmWhite);
-      expect(quick('experienced').color, warmWhite);
+      expect(quick('name').color, warmWhite);
       final border = tester
           .widget<Container>(find.descendant(
               of: find.byKey(const ValueKey('provider-filter-verified')),
@@ -1522,5 +1555,207 @@ void main() {
         expect(cards(), findsOneWidget);
       }
     });
+  });
+
+  group('the services heading: Filters, Sort and View All', () {
+    final filtersButton = find.byKey(const ValueKey('home-filters'));
+    final sortButton = find.byKey(const ValueKey('home-sort'));
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await _settle(tester);
+    }
+
+    String badge(WidgetTester tester) {
+      final b = tester.widget<Badge>(
+          find.descendant(of: filtersButton, matching: find.byType(Badge)));
+      return b.isLabelVisible ? (b.label! as Text).data! : '';
+    }
+
+    testWidgets('heading, subtitle, and a sheet with district and locality '
+        'only; Apply keeps the choice and Reset clears it', (tester) async {
+      final backend = _Backend(mixed())..services = 3;
+      await _pumpHome(tester, backend);
+      expect(find.text('Popular Service Categories'), findsOneWidget);
+      expect(find.text('Explore services, filter and sort as per your need.'),
+          findsOneWidget);
+      expect(find.text('Our services'), findsNothing);
+      expect(badge(tester), '');
+
+      await tap(tester, filtersButton);
+      expect(find.text('District'), findsOneWidget);
+      expect(find.text('Locality'), findsOneWidget);
+      expect(find.text('Reset'), findsOneWidget);
+      expect(find.text('Apply'), findsOneWidget);
+      for (final other in [
+        'Verified providers only',
+        'Saved providers only',
+        'Sort by',
+        'Show results',
+      ]) {
+        expect(find.text(other), findsNothing, reason: other);
+      }
+      await tap(tester, find.text('Apply'));
+
+      await _filterHome(tester, 'Srinagar', 'Noorbagh');
+      expect(badge(tester), '2');
+
+      // Left without Apply: nothing changes.
+      await tap(tester, filtersButton);
+      await tap(tester, find.text('Reset'));
+      await tester.tapAt(const Offset(10, 10));
+      await _settle(tester);
+      expect(badge(tester), '2');
+
+      // The next service opens in that area.
+      await _open(tester, 'carpenter');
+      expect(backend.asked.last['locality_id'], 'eq.loc-1');
+      await _back(tester);
+
+      await _reach(tester, filtersButton);
+      await _settle(tester);
+      await tap(tester, filtersButton);
+      await tap(tester, find.text('Reset'));
+      await tap(tester, find.text('Apply'));
+      expect(badge(tester), '');
+      await _open(tester, 'carpenter');
+      expect(backend.asked.last.containsKey('locality_id'), isFalse);
+      expect(backend.asked.last.containsKey('localities.district_id'), isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (choice, order, chip) in [
+      (
+        'Verified first',
+        'is_verified.desc.nullslast,created_at.desc',
+        'verified-first'
+      ),
+      ('Name A–Z', 'business_name.asc,id.asc', 'name'),
+      ('Newest', 'created_at.desc', 'all'),
+    ]) {
+      testWidgets('Sort "$choice" orders the list opened from Home',
+          (tester) async {
+        final backend = _Backend(mixed())..services = 3;
+        await _pumpHome(tester, backend);
+        await tap(tester, sortButton);
+        // Three orders, each on something businesses really have.
+        expect(find.byType(CheckedPopupMenuItem<String>), findsNWidgets(3));
+        await tap(
+            tester,
+            find.widgetWithText(CheckedPopupMenuItem<String>, choice));
+        expect(find.text('Sort: $choice'), findsOneWidget);
+        expect(backend.asked, isEmpty, reason: 'Home lists nothing');
+
+        await _open(tester, 'carpenter');
+        expect(backend.asked.last['order'], order);
+        expect(find.byKey(ValueKey('provider-filter-$chip')), findsOneWidget);
+        // Its chip, tapped again, goes back to the newest.
+        if (chip != 'all') {
+          await _tapFilter(tester, chip);
+          expect(backend.asked.last['order'], 'created_at.desc');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Apply stays above the phone\'s navigation buttons',
+        (tester) async {
+      await _pumpHome(tester, _Backend(mixed())..services = 3,
+          size: const Size(411, 731));
+      tester.view.padding = const FakeViewPadding(bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+      addTearDown(tester.view.reset);
+      await _settle(tester);
+      await _reach(tester, filtersButton);
+      await _settle(tester);
+      await tap(tester, filtersButton);
+      expect(tester.getRect(find.byType(ElevatedButton).last).bottom,
+          lessThanOrEqualTo(731 - 48));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('View All opens every service, Show less closes them',
+        (tester) async {
+      final backend = _Backend(mixed())..services = 40;
+      await _pumpHome(tester, backend, size: const Size(390, 6000));
+      final cards = find.byType(CategoryThumbnail);
+      final collapsed = cards.evaluate().length;
+      await tap(tester, find.text('View All'));
+      expect(cards.evaluate().length, greaterThan(collapsed));
+      await tap(tester, find.text('Show less'));
+      expect(cards.evaluate().length, collapsed);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the pinned bar keeps the filters within reach once the '
+        'heading has scrolled away', (tester) async {
+      final backend = _Backend(mixed())..services = 40;
+      await _pumpHome(tester, backend);
+      await tap(tester, find.text('View All'));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+      await _settle(tester);
+      await tap(tester, find.byKey(const ValueKey('sticky-filters')));
+      expect(find.text('District'), findsOneWidget);
+      expect(find.text('Apply'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('nothing overflows with the count on Filters', (tester) async {
+      for (final width in [320.0, 360.0, 411.0]) {
+        for (final scale in [1.0, 1.3]) {
+          await _pumpHome(tester, _Backend(mixed())..services = 3,
+              size: Size(width, 2400), textScale: scale);
+          await _filterHome(tester, 'Srinagar', 'Noorbagh');
+          await _reach(tester, sortButton);
+          await _settle(tester);
+          await tap(tester, sortButton);
+          await tap(
+              tester, find.byType(CheckedPopupMenuItem<String>).at(1));
+          expect(badge(tester), '2');
+          for (final control in [
+            filtersButton,
+            sortButton,
+            find.byKey(const ValueKey('home-view-all')),
+          ]) {
+            final rect = tester.getRect(control);
+            expect(rect.left, greaterThanOrEqualTo(0), reason: '$width x$scale');
+            expect(rect.right, lessThanOrEqualTo(width),
+                reason: '$width x$scale');
+          }
+          expect(tester.takeException(), isNull, reason: '$width x$scale');
+        }
+      }
+    });
+
+    for (final locale in ['en', 'hi', 'ur']) {
+      testWidgets('nothing overflows on small phones ($locale)',
+          (tester) async {
+        for (final width in [320.0, 360.0, 411.0]) {
+          for (final scale in [1.0, 1.3, 2.0]) {
+            await _pumpHome(tester, _Backend(mixed())..services = 3,
+                size: Size(width, 2400),
+                textScale: scale,
+                locale: Locale(locale));
+            await tap(tester, sortButton);
+            await tap(
+                tester,
+                find.byType(CheckedPopupMenuItem<String>).at(1));
+            expect(tester.takeException(), isNull,
+                reason: '$locale $width x$scale');
+            for (final control in [
+              filtersButton,
+              sortButton,
+              find.byKey(const ValueKey('home-view-all')),
+            ]) {
+              final rect = tester.getRect(control);
+              expect(rect.left, greaterThanOrEqualTo(0),
+                  reason: '$locale $width x$scale');
+              expect(rect.right, lessThanOrEqualTo(width),
+                  reason: '$locale $width x$scale');
+            }
+          }
+        }
+      });
+    }
   });
 }

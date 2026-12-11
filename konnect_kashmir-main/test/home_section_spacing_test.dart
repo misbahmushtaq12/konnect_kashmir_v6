@@ -144,13 +144,8 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    // "Show all", in whatever language the page is in.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SectionHeader),
-        matching: find.byType(TextButton),
-      ),
-    );
+    // "View All", in whatever language the page is in.
+    await tester.tap(find.byKey(const ValueKey('home-view-all')));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
@@ -205,7 +200,7 @@ void main() {
           sec.tiles.map((r) => r.left).reduce((a, b) => a < b ? a : b);
       expect(sec.heading.left, closeTo(edge, 0.1), reason: sec.title);
       expect(
-        tester.getTopLeft(find.text('Our services')).dx,
+        tester.getTopLeft(find.text('Popular Service Categories')).dx,
         closeTo(edge, 0.1),
         reason: sec.title,
       );
@@ -298,8 +293,10 @@ void main() {
       });
       await home(tester, _rows(mixed));
       final s = sections(tester, mixed);
-      final title = tester.getRect(find.text('Our services'));
-      expect(s.first.heading.top - title.bottom, closeTo(sectionGap, 2.5));
+      // Under the heading's Filters / Sort / View All row.
+      final controls =
+          tester.getRect(find.byKey(const ValueKey('home-filters')));
+      expect(s.first.heading.top - controls.bottom, closeTo(sectionGap, 2.5));
     });
 
     testWidgets('the leaf is fainter behind Home, and only there', (
